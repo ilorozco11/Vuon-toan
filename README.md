@@ -110,7 +110,8 @@ Chữ/nút theo thang lớn hiện có; iPad và điện thoại đặt sân kh�
 ## Deploy Cloudflare Workers
 
 - Worker: `vuon-toan`, account `ndung-trn`.
-- URL: https://vuon-toan.ndung-trn.workers.dev
+- Custom domain: https://betienbo.xyz (cần zone Cloudflare active).
+- URL dự phòng: https://vuon-toan.ndung-trn.workers.dev
 - Cấu hình deploy qua REST API: `cloudflare.deploy.json`; entrypoint build là `build/server/index.js` (22 assets nhúng, tất cả đi qua cổng đăng nhập).
 - `SITE_PASSWORD` (chỉ chữ số theo form hiện tại) và `SESSION_SECRET` là Worker secrets, không phải vars plaintext. Không ghi giá trị vào source, log hoặc issue.
 - Logs bật; traces lấy mẫu 10%; preview URL tắt.
@@ -129,3 +130,11 @@ Lệnh build, chạy tests rồi upload qua Cloudflare API; bảo toàn các sec
 Sau deploy, kiểm tra trang login, assets bị chặn trước login, đăng nhập, trả lời một câu, reload/resume, đảo/xưởng và logout. Đổi hostname không tự chuyển localStorage; nếu có tiến độ trên site cũ, xuất bản sao ở đó rồi nhập trên URL mới.
 
 Các bug đã review vẫn theo dõi ở issues #1–#6; cấu hình deploy này không sửa các bug đó.
+
+### Domain betienbo.xyz
+
+Custom domain đã gắn vào Worker `vuon-toan`. Zone ID `5b82ce340959db33b43be9f06ad60599` thuộc account `ndung-trn`. Tại thời điểm setup, zone đang pending do nameserver còn ở Vercel.
+
+Đổi nameserver tại Spaceship thành `mack.ns.cloudflare.com` và `sarah.ns.cloudflare.com`. Sau khi zone active, xác minh HTTPS/login/logout trên domain mới. Chỉ thêm CNAME ở Vercel không thay thế bước kích hoạt zone Cloudflare.
+
+Đã sao chép bản ghi Clerk (5 CNAME), TXT Google verification, 3 CAA và wildcard Vercel sang Cloudflare. Apex được Cloudflare quản lý để chạy Worker; các subdomain hiện có giữ đích cũ. `www` chưa được chuyển thành Worker custom domain. Deploy script gắn lại custom domain từ `custom_domains` sau mỗi lần upload; token cần quyền quản lý Worker custom domains trên account/zone tương ứng. Không đổi mật khẩu hoặc session secret khi gắn domain.

@@ -1,0 +1,6 @@
+*.png
+node_modules/
+__pycache__/
+*.tar.gz
+build/
+.env*

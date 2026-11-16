@@ -4,3 +4,6 @@ __pycache__/
 *.tar.gz
 build/
 .env*
+
+.dev.vars*
+.cloudflare-secrets*

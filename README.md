@@ -10,7 +10,7 @@ SPA tiếng Việt cho bé học Toán 2 cả năm. 84 bài, gồm 36 bài theo 
 - `python tests/browser.py`: kiểm tra 30 mẫu tương tác bằng chạm, buổi học 6 câu chọn + 2 hoạt động, các cấp sân chơi, lưu/tiếp tục, sửa sai, sao lưu và bố cục. Cần máy chủ đang chạy, Python Playwright và Chromium.
 - `python scripts/package-worker.py`: đóng gói `.openai/hosting.json` và `dist/server/index.js` tại gốc archive. Không đóng gói các tài nguyên học thành static public assets.
 
-Đẩy đúng source commit trước khi save/deploy bằng Sites. Secrets `SITE_PASSWORD` và `SESSION_SECRET` chỉ cấu hình trong Sites. Không ghi vào Git.
+Đẩy đúng source commit trước khi save/deploy bằng Sites. Secrets `SITE_PASSWORD` và `SESSION_SECRET` cấu hình trong Sites hoặc Cloudflare Worker tương ứng. Không ghi vào Git.
 
 ## Học tập
 
@@ -105,3 +105,27 @@ Chữ/nút theo thang lớn hiện có; iPad và điện thoại đặt sân kh�
 - Migration v7 → v8 giữ nguyên kết quả, sao, đảo, xưởng, ví pin và phiên đang dở; chỉ thêm sổ kỹ năng trống. Sao lưu chấp nhận các bài 1–84 và xác thực sổ kỹ năng. Không lấy dữ liệu cũ để tự hoàn thành mảng mới.
 - [Ma trận kiến thức, tài liệu đối chiếu và giới hạn thực hành](docs/grade2-coverage.md).
 - Kiểm thử thêm: 12.960 câu được sinh với hạt giống cố định; kiểm tra đáp án toán học, lựa chọn, giới hạn nhớ/đổi một lượt, cấp độ, bộ luyện không lặp; mô hình tiến độ và tương tác DOM của bài mới, chơi 6 câu, tải lại và sao lưu. DOM không thay thế kiểm tra bố cục Safari/iPad. Môi trường managed hiện không có `cua_repl.js`, nên không chạy trình duyệt theo quy định Sites.
+
+
+## Deploy Cloudflare Workers
+
+- Worker: `vuon-toan`, account `ndung-trn`.
+- URL: https://vuon-toan.ndung-trn.workers.dev
+- Cấu hình deploy qua REST API: `cloudflare.deploy.json`; entrypoint build là `build/server/index.js` (22 assets nhúng, tất cả đi qua cổng đăng nhập).
+- `SITE_PASSWORD` (chỉ chữ số theo form hiện tại) và `SESSION_SECRET` là Worker secrets, không phải vars plaintext. Không ghi giá trị vào source, log hoặc issue.
+- Logs bật; traces lấy mẫu 10%; preview URL tắt.
+
+### Deploy lại Worker đã setup
+
+Cung cấp `CLOUDFLARE_API_TOKEN` qua secret store của shell/CI, giới hạn quyền Workers Scripts Edit trên đúng account trong config. Chạy:
+
+```sh
+npm ci
+npm run deploy:cloudflare
+```
+
+Lệnh build, chạy tests rồi upload qua Cloudflare API; bảo toàn các secret bindings hiện có. Script dừng nếu Worker chưa tồn tại hoặc thiếu hai secret bắt buộc. Lần đầu cần provision Worker và secrets bằng Cloudflare dashboard/API; bản setup hiện tại đã được provision. Chưa cấu hình auto-deploy khi push GitHub.
+
+Sau deploy, kiểm tra trang login, assets bị chặn trước login, đăng nhập, trả lời một câu, reload/resume, đảo/xưởng và logout. Đổi hostname không tự chuyển localStorage; nếu có tiến độ trên site cũ, xuất bản sao ở đó rồi nhập trên URL mới.
+
+Các bug đã review vẫn theo dõi ở issues #1–#6; cấu hình deploy này không sửa các bug đó.

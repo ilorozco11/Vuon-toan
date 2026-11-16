@@ -1,0 +1,16 @@
+{
+  "account_id": "0bcdfccc170ce6a1a6a0493187029989",
+  "script_name": "vuon-toan",
+  "workers_dev": true,
+  "previews_enabled": false,
+  "metadata": {
+    "main_module": "worker.js",
+    "compatibility_date": "2026-11-16",
+    "keep_bindings": ["secret_text"],
+    "observability": {
+      "enabled": true,
+      "logs": { "enabled": true, "invocation_logs": true },
+      "traces": { "enabled": true, "head_sampling_rate": 0.1 }
+    }
+  }
+}

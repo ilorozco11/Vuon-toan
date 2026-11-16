@@ -28,4 +28,7 @@ form.append('metadata', new Blob([JSON.stringify(config.metadata)], {type: 'appl
 form.append('worker.js', new Blob([source], {type: 'application/javascript+module'}), 'worker.js');
 const deployed = await request(path, 'PUT', form);
 await request(path + '/subdomain', 'POST', {enabled: config.workers_dev, previews_enabled: config.previews_enabled});
+for (const domain of config.custom_domains || []) {
+  await request('/workers/domains', 'PUT', {hostname: domain.hostname, zone_id: domain.zone_id, service: config.script_name, environment: 'production', enabled: true, previews_enabled: false});
+}
 console.log(JSON.stringify({worker: config.script_name, account: config.account_id, deployment_id: deployed.deployment_id}));

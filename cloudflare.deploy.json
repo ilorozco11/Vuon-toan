@@ -6,11 +6,25 @@
   "metadata": {
     "main_module": "worker.js",
     "compatibility_date": "2026-11-16",
-    "keep_bindings": ["secret_text"],
+    "keep_bindings": [
+      "secret_text"
+    ],
     "observability": {
       "enabled": true,
-      "logs": { "enabled": true, "invocation_logs": true },
-      "traces": { "enabled": true, "head_sampling_rate": 0.1 }
+      "logs": {
+        "enabled": true,
+        "invocation_logs": true
+      },
+      "traces": {
+        "enabled": true,
+        "head_sampling_rate": 0.1
+      }
     }
-  }
+  },
+  "custom_domains": [
+    {
+      "hostname": "betienbo.xyz",
+      "zone_id": "5b82ce340959db33b43be9f06ad60599"
+    }
+  ]
 }

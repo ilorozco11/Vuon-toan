@@ -6,4 +6,5 @@ archive=root.parent/'vuon-toan-activities.tar.gz'
 with tarfile.open(archive,'w:gz') as tar:
     tar.add(root/'build/.openai',arcname='.openai')
     tar.add(root/'build/server',arcname='dist/server')
+    tar.add(root/'drizzle',arcname='drizzle')
 print(archive)

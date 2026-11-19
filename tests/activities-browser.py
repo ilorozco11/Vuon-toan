@@ -43,12 +43,38 @@ with sync_playwright() as p:
   elif f=='time':
    if d['mode']<3:action('hour',d['h']);action('minute',d['m'])
    else:action('day',q['answer'])
+  elif f=='place1000':
+   for key in ['h','t','u']:
+    for _ in range(d[key]):action(key,1)
+   action('value',q['answer'])
+  elif f=='regroup1000':
+   if d['subtract']:
+    while state()['session']['interaction']['u']<d['B']['u']:
+     if state()['session']['interaction']['t']<1:action('borrow-hundreds')
+     action('borrow-tens')
+    while state()['session']['interaction']['t']<d['B']['t']:action('borrow-hundreds')
+    action('remove-subtrahend')
+   else:
+    if state()['session']['interaction']['u']>=10:action('carry-ones')
+    if state()['session']['interaction']['t']>=10:action('carry-tens')
+   action('value',q['answer'])
+  elif f=='groups':
+   for _ in range(d['total']):action('group-add')
+   action('value',q['answer'])
+  elif f=='wallet':
+   ids=next([i for i in range(len(d['bills'])) if mask&(1<<i)] for mask in range(1,1<<len(d['bills'])) if sum(d['bills'][i] for i in range(len(d['bills'])) if mask&(1<<i))==d['need'])
+   for i in ids:action('pick-bill',i)
+  elif f=='clock15':
+   action('hour',d['h']);action('minute',d['m'])
   page.locator('#activity-check').click();assert state()['session']['answered'];assert not state()['session']['wrong'],q
- for f in ['ten','line','shop','shape','time']:
+ for f in ['ten','line','shop','shape','time','place1000','regroup1000','groups','wallet','clock15']:
   for v in range(6):
    fixture(f,v)
    if v==0:page.screenshot(path='/workspace/sites/vuon-toan/activity-'+f+'.png',full_page=True)
    solve_activity()
+ # Pointer drag works for clock hands while touch buttons remain the fallback.
+ fixture('clock15',3);action('drag-hand','minute');box=page.locator('[data-clock-drag]').bounding_box();page.mouse.move(box['x']+box['width']/2,box['y']+box['height']/2);page.mouse.down();page.mouse.move(box['x'],box['y']+box['height']/2);page.mouse.up();assert state()['session']['interaction']['minute']==45
+ action('drag-hand','hour');box=page.locator('[data-clock-drag]').bounding_box();page.mouse.move(box['x']+box['width']/2,box['y']+box['height']/2);page.mouse.down();page.mouse.move(box['x']+box['width'],box['y']+box['height']/2);page.mouse.up();assert state()['session']['interaction']['hour']==3
  # Resume in-progress manipulation.
  fixture('ten',0);action('move');page.reload();page.locator('[data-resume]').click();assert state()['session']['interaction']['moved']==1
  # Two errors -> worked demonstration -> similar unscored task.
@@ -83,21 +109,22 @@ with sync_playwright() as p:
    fixture(f,v);assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),(size,f,v)
  # v1 current question remains available with earned stars.
  payload=page.evaluate('''async()=>{const {fresh}=await import('./state.js');const {makeQuestion}=await import('./content.js');const s=fresh();s.version=1;s.rewards=['test:1'];s.session={lesson:1,phase:'practice',questions:[makeQuestion('number',0)],index:0,score:0,answered:false,wrong:false,matched:[]};return JSON.stringify(s)}''')
- seed(payload);page.locator('[data-resume]').click();assert page.locator('.question-title').is_visible();assert '5 ngôi sao' in page.locator('.pill').inner_text()
+ seed(payload);page.locator('[data-resume]').click();assert page.locator('.question-title').is_visible();assert '5 ngôi sao' in page.locator('.top-actions > span.pill').inner_text()
  # Backup export/import, invalid JSON, and storage failure.
  page.locator('[data-nav="parent"]:visible').first.click()
+ gate=page.locator('.parent-gate');nums=[int(x) for x in __import__('re').findall(r'\d+',gate.inner_text())[:2]];gate.locator('[data-parent-answer="'+str(nums[0]*nums[1])+'"]').click()
  with page.expect_download() as event:page.locator('#export').click()
  download=event.value;download.save_as('/tmp/vuon-v2-backup.json')
  page.locator('#import-file').set_input_files({'name':'broken.json','mimeType':'application/json','buffer':b'{bad'})
  expect(page.locator('#import-status')).to_contain_text('JSON')
  page.locator('#import-file').set_input_files('/tmp/vuon-v2-backup.json');page.locator('#confirm-dialog').click()
- assert state()['version']==7 and state()['rewards']==['test:1']
+ assert state()['version']==11 and state()['rewards']==['test:1']
  page.locator('#reset').click();page.locator('#cancel-dialog').click();assert state()['rewards']==['test:1']
  # New island: new math progress unlocks individual material types, persistent three-world builder.
  current_size={'width':1194,'height':834}
  seed(page.evaluate("async()=>JSON.stringify((await import('./state.js')).fresh())"))
  page.locator('.nav [data-nav="island"]').click();expect(page.locator('h1')).to_contain_text('Đảo phát minh')
- page.locator('[data-tab="missions"]').click();page.locator('[data-act="mission"][data-mission="m01"]').click()
+ page.locator('[data-tab="missions"]').first.click();page.locator('[data-act="mission"][data-mission="m01"]').click()
  for i in range(3):
   s=state()['session'];q=s['questions'][s['index']];assert q['type']=='choice'
   page.locator('[data-answer="'+str(q['choices'].index(q['answer']))+'"]').click();page.locator('#next').click()
@@ -108,10 +135,10 @@ with sync_playwright() as p:
  assert state()['island']['worlds'][0]['voxels']['7,7,0']['material']=='grass'
  page.locator('[data-act="undo"]').click();assert '7,7,0' not in state()['island']['worlds'][0]['voxels']
  page.locator('[data-act="redo"]').click();page.reload();page.locator('.nav [data-nav="island"]').click()
- assert state()['version']==7 and state()['island']['worlds'][0]['voxels']['7,7,0']['material']=='grass'
- page.locator('[data-tab="missions"]').click();expect(page.locator('[data-act="mission"][data-mission="m02"]')).to_be_enabled()
+ assert state()['version']==11 and state()['island']['worlds'][0]['voxels']['7,7,0']['material']=='grass'
+ page.locator('[data-tab="missions"]').first.click();expect(page.locator('[data-act="mission"][data-mission="m02"]')).to_be_enabled()
  context=browser.new_context();context.add_init_script("Storage.prototype.setItem=function(){throw new DOMException('full','QuotaExceededError')}")
  denied=context.new_page();denied.goto(BASE_URL);denied.locator('[data-daily]').click();expect(denied.locator('#storage-note')).to_contain_text('không lưu')
  assert not errors,errors
- print('PASS: all 30 touch templates; lessons, quests and island; rewards, persistent building, backup and responsive layout.')
+ print('PASS: all 60 touch templates; lessons, quests and island; rewards, persistent building, backup and responsive layout.')
  browser.close()

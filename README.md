@@ -7,14 +7,14 @@ SPA tiếng Việt cho bé học Toán 2 cả năm. 84 bài, gồm 36 bài theo 
 - `npm start`: trong môi trường portable, xem giao diện tại http://localhost:4173 (chỉ dùng kiểm tra nội bộ, máy chủ tĩnh này không có cổng mật khẩu).
 - `npm run build`: tạo Worker chứa các tài nguyên từ `dist/` tại `build/server/index.js`.
 - `npm test`: kiểm tra câu hỏi, hoạt động trực quan, tiến độ và cổng mật khẩu; chạy build trước.
-- `python tests/browser.py`: kiểm tra 30 mẫu tương tác bằng chạm, buổi học 6 câu chọn + 2 hoạt động, các cấp sân chơi, lưu/tiếp tục, sửa sai, sao lưu và bố cục. Cần máy chủ đang chạy, Python Playwright và Chromium.
+- `python tests/browser.py`: kiểm tra 60 mẫu tương tác bằng chạm, buổi học, các cấp sân chơi, đảo/xưởng, lưu/tiếp tục, sửa sai, sao lưu và bố cục ở iPad dọc/ngang cùng điện thoại. Cần máy chủ đang chạy, Python Playwright và Chromium.
 - `python scripts/package-worker.py`: đóng gói `.openai/hosting.json` và `dist/server/index.js` tại gốc archive. Không đóng gói các tài nguyên học thành static public assets.
 
 Đẩy đúng source commit trước khi save/deploy bằng Sites. Secrets `SITE_PASSWORD` và `SESSION_SECRET` cấu hình trong Sites hoặc Cloudflare Worker tương ứng. Không ghi vào Git.
 
 ## Học tập
 
-Ví dụ → 8 nhiệm vụ luyện tập (hai lượt 4) → 5 câu kiểm tra. Khởi động hằng ngày thêm 3 câu ôn. Năm hoạt động: khay chục, tia số, cửa hàng kg/l, hình học, đồng hồ/lịch; mỗi hoạt động có 6 mẫu. Các bài 1–36 có 6 câu chọn và 2 hoạt động chạm; bài 37–84 có 8 câu chọn với minh họa; không lặp nguyên câu trong lượt; ưu tiên tránh 20 câu gần đây cùng kỹ năng. Chọn bối cảnh sau lượt đầu không thay đổi mục tiêu toán học.
+Ví dụ → 8 nhiệm vụ luyện tập (hai lượt 4) → 5 câu kiểm tra. Khởi động hằng ngày thêm 3 câu ôn. Mười họ hoạt động, mỗi họ 6 mẫu: khay chục, tia số, cửa hàng kg/l, hình học, đồng hồ/lịch, ghép số đến 1.000, cộng trừ đổi hàng, nhân chia theo nhóm, ví tiền Việt Nam và đồng hồ 15 phút. Luyện tự do ưu tiên 6 hoạt động chạm; bài học vẫn giữ nhịp 6 câu chọn + 2 hoạt động phù hợp chủ đề. Không lặp nguyên câu trong lượt và ưu tiên tránh 20 câu gần đây cùng kỹ năng.
 
 Luyện tập sai lần đầu: gợi ý và thử lại; sai lần hai: lời giải từng bước, hoạt động trực quan có nút làm mẫu, tiếp đến một câu tương tự không tính điểm tự làm. Kiểm tra chấm câu đầu tiên, không mở gợi ý, đạt >=4/5 là đạt lượt thử tài; trạng thái kỹ năng cần bằng chứng qua nhiều ngày. 3 sao luyện tập, 5 sao kiểm tra chỉ tặng một lần mỗi bài; không mất sao khi nghỉ.
 
@@ -22,11 +22,11 @@ Mục lục đối chiếu: https://vietjack.com/toan-2-ket-noi/index.jsp . Sác
 
 ## Dữ liệu và tương thích
 
-Giữ khóa `vuontoan-v1`, hiện dùng schema 8. Chuyển từ v1–v5 giữ sao, kết quả, ngày học, chặng đã mở và phiên học ngoài đảo. Đảo v4/v5 cùng phiên nhiệm vụ đảo cũ được chép vào `legacyIsland` (chỉ tải xuống làm kỷ niệm); đảo đang chơi luôn bắt đầu lại với ba thế giới trống và `rulesVersion: 2`. Không quy đổi vật liệu, nhiệm vụ hay đồ chơi cũ thành quyền mở mới. Chuyển đổi chỉ chạy một lần; v6 tải lại và nhập sao lưu giữ tiến độ mới. Nhập bản v1–v5 vẫn tạo đảo mới và lưu đảo cũ riêng. Nhập sao lưu không khôi phục phiên đang dở.
+Giữ khóa `vuontoan-v1`, hiện dùng schema 11. Chuyển từ v1–v10 giữ sao, kết quả, ngày học, sổ kỹ năng, đảo/xưởng và phiên hợp lệ đang dở. Đảo v4/v5 cùng phiên nhiệm vụ đảo cũ được chép vào `legacyIsland` (chỉ tải xuống làm kỷ niệm); đảo đang chơi luôn bắt đầu lại với ba thế giới trống và `rulesVersion: 2`. Không quy đổi vật liệu, nhiệm vụ hay đồ chơi cũ thành quyền mở mới. Nhập sao lưu không khôi phục phiên đang dở.
 
 Ghi bản cập nhật và bản kỷ niệm cùng một lần `localStorage.setItem`, không xóa bản cũ trước. Nếu không lưu được, chặn chơi với màn hình tải bản sao gốc/thử lưu lại; các sự kiện ẩn trang không ghi đè bản cũ. Nhập sao lưu cũng chỉ thay trạng thái trong RAM sau khi lưu thành công.
 
-Không đồng bộ thiết bị, không thu thập thông tin cá nhân, không API bên ngoài. Font Google có fallback hệ thống. Không cam kết offline. Kiểm thử trình duyệt mô phỏng iPad không thay thế thử trên iPad vật lý.
+Sao lưu thiết bị chéo là tính năng chủ động trong Góc phụ huynh: Hộ Chiếu 130 bit sinh tại máy, tách khóa bằng HKDF và mã hóa AES-GCM trước khi gửi; máy chủ chỉ giữ ciphertext, verifier và ba revision gần nhất. Mã Hộ Chiếu thô không được gửi hoặc lưu trên máy chủ. Bưu thiếp đảo là bản chỉ đọc, không có tên/lời nhắn tự do và tự hết hạn sau 30 ngày. Ứng dụng không quảng cáo hay yêu cầu thông tin cá nhân. Không cam kết offline; kiểm thử Chromium mô phỏng iPad không thay thế thử trên Safari iPad vật lý.
 
 ## Đảo phát minh kỳ quặc — dữ liệu phiên bản 6
 
@@ -71,7 +71,7 @@ Mỗi chặng nhận 1 sao khi hoàn thành, 2 sao khi tự làm đúng 4–5 c�
 
 Mọi câu hỏi toán đều trả lời bằng chạm, không dùng ô nhập số. Cấp 1 (Khởi đầu) có 3 đáp án, cấp 2–3 có 4; câu nhị phân giữ 2. Các hoạt động khay chục/đếm cạnh cũng dùng nút chọn số. Sân chơi có 4 câu chọn + 2 hoạt động mỗi chặng, riêng Thám tử là 6 câu chọn. Cấp 1 nhận biết/tính trực tiếp; cấp 2 vận dụng một bước; cấp 3 mới có số bị che, quy luật, nhiều bước, đo từ vạch khác 0 và thời gian trôi qua. Ba vùng đảo tương ứng ba mức. Bài học/kiểm tra và luyện tự do dùng kiến thức cơ bản theo đúng chủ đề bài.
 
-question-policy.js quản lý lựa chọn, learning-session.js chuyển câu nhập số cũ sang chọn và đơn giản hóa câu chưa làm vượt cấp. Câu đã chấm, điểm, vật liệu, sao và mã chặng giữ nguyên. policyVersion trên câu hỏi bảo đảm chỉ chuyển một lần; schema lưu trữ hiện là 8.
+question-policy.js quản lý lựa chọn, learning-session.js chuyển câu nhập số cũ sang chọn và đơn giản hóa câu chưa làm vượt cấp. Câu đã chấm, điểm, vật liệu, sao và mã chặng giữ nguyên. policyVersion trên câu hỏi bảo đảm chỉ chuyển một lần; schema lưu trữ hiện là 11.
 
 
 ## Chữ to mặc định
@@ -83,17 +83,17 @@ Bảng chọn khối chuyển xuống dưới bàn xây ở màn hình ≤1440px
 
 ## Xưởng máy kỳ quặc — dữ liệu phiên bản 7
 
-Tab Xưởng máy trong đảo điều khiển trực tiếp đồ chơi đã mở và đặt trên đảo. Mỗi đảo giữ một chương trình, tối đa 12 thẻ tính cả thẻ con: Bật đồ chơi (chọn vật và thiết lập), Chờ 1–2 nhịp, Lặp 2–3 lần với tối đa 4 thẻ con Bật/Chờ. Không lồng vòng lặp; bộ mô phỏng giới hạn 32 bước sau mở rộng và yêu cầu ít nhất một bước Bật. Chạm để thêm/sửa, lên/xuống để đổi thứ tự; 30 bước hoàn tác/làm lại thẻ trong phiên. Chương trình có vật đã xóa được giữ để sửa, nhưng không được chạy.
+Tab Xưởng máy trong đảo điều khiển trực tiếp đồ chơi đã mở và đặt trên đảo. Mỗi đảo giữ một chương trình, tối đa 12 thẻ tính cả thẻ con: Bật đồ chơi, Chờ, Lặp, Lặp phép nhân/chia và Chuỗi nối theo dây trên đảo. Không lồng vòng lặp; bộ mô phỏng giới hạn 32 bước sau mở rộng và yêu cầu ít nhất một bước Bật. Chạm để thêm/sửa, lên/xuống để đổi thứ tự; 30 bước hoàn tác/làm lại thẻ trong phiên. Chương trình có vật đã xóa được giữ để sửa, nhưng không được chạy.
 
 Tự trả lời đúng ngay 3 câu, không gợi ý và không phải câu sửa sai, nhận 1 pin. Bài học, ôn tập, kiểm tra, sân chơi và nhiệm vụ đảo cùng đóng góp; một bài ghép đôi hoặc thao tác tương tác hoàn chỉnh chỉ tính một câu. `pinCredited` của câu hiện tại được lưu cùng đáp án, pin và số dư, ngăn nhận trùng khi chạm lại/tải lại. Điểm hoặc câu đã chấm trước cập nhật không chuyển thành pin. Mỗi câu mới đặt lại dấu nhận thưởng; phần dư 0–2 được giữ qua các buổi học.
 
 Xem trước miễn phí hiển thị thứ tự và số lần bật từng đồ chơi. Chạy phép màu dùng 1 pin. `startRun` kiểm tra chương trình rồi tạo bản chụp thế giới và chương trình; ứng dụng chỉ bắt đầu hoạt cảnh sau khi lưu thành công cả khoản trừ pin và lượt chạy. Mỗi bước lưu vị trí trước khi hiển thị. Tạm dừng, đi từng bước hoặc tiếp tục sau tải lại không trừ thêm; rời màn hình/ẩn tab tự tạm dừng. Kết thúc lượt dở yêu cầu xác nhận, không hoàn pin. Mô phỏng dùng bản chụp, không sửa công trình hoặc cấu hình máy, không chạy theo đường nối cũ.
 
-24 đơn đặt máy: 8 nhóm × 3 biến thể — bóng bay, cầu vồng, nấm chơi nhạc, bánh qua cổng, sân nhún, bánh hình học, chuyến đi kết hợp, máy theo quy luật. Chấm chuỗi bước Bật đã mở rộng, bỏ qua thẻ Chờ; có thể dùng Lặp hoặc thẻ riêng. Thiếu máy đã mở thì hướng dẫn đặt máy; máy chưa mở dẫn tới nhiệm vụ đảo tiếp theo. Chỉ đơn hoàn thành lần đầu tăng bộ sưu tập. Mốc 1/3/6/10/15/24 đơn mở mưa bánh, bong bóng ngôi sao, nấm đồng ca, tàu bánh qua cổng, đảo nhún nhảy và lễ hội cầu vồng. Hiệu ứng không cấp quyền xây mới.
+30 đơn đặt máy gồm 24 đơn cổ điển và 6 đơn yêu cầu dùng Lặp phép nhân/chia. Chấm chuỗi bước Bật bỏ qua thẻ Chờ nhưng kiểm tra đúng loại phép lặp ở đơn toán. Thiếu máy đã mở thì hướng dẫn đặt máy; máy chưa mở dẫn tới nhiệm vụ đảo tiếp theo. Chỉ đơn hoàn thành lần đầu tăng bộ sưu tập. Mốc 1/3/6/10/15/24 đơn mở sáu màn kết thúc; hiệu ứng không cấp quyền xây mới.
 
 `workshop.js` là logic thuần: kiểm tra chương trình, mô phỏng, chấm đơn, nạp pin và chuyển trạng thái lượt. `workshop-ui.js` phụ trách thẻ, sân khấu, âm thanh và thời gian chạy. `state.workshop` gồm pins, remainder, programs/orders theo ba world ID, completed, effect và run. V6 lên V7 giữ nguyên đảo mới, bản kỷ niệm và phiên học; thêm xưởng trống với 0 pin. V1–V5 vẫn đi qua chuyển đổi đảo riêng. Sao lưu V7 giữ lượt đã trả pin và cho tiếp tục ở trạng thái tạm dừng; kiểm tra toàn bộ bản chụp, quyền mở, chương trình và vị trí bước trước khi nhập.
 
-Chữ/nút theo thang lớn hiện có; iPad và điện thoại đặt sân khấu phía trên thẻ. Âm thanh theo nút chung, giảm chuyển động dùng trạng thái tĩnh, sau khoảng 15 phút tương tác hiện nhắc nghỉ và nút lưu. Kiểm thử logic/DOM bao gồm cả 24 đơn, mốc sáu hiệu ứng, dữ liệu cũ, mọi nguồn câu học, pin, lưu thất bại, tiếp tục lượt, giới hạn lặp, tham chiếu bị xóa và bảo toàn công trình. Kiểm thử DOM không thay thế kiểm tra bố cục Safari/iPad.
+Chữ/nút theo thang lớn hiện có; iPad và điện thoại đặt sân khấu phía trên thẻ. Âm thanh theo nút chung, giảm chuyển động dùng trạng thái tĩnh, sau khoảng 15 phút tương tác hiện nhắc nghỉ và nút lưu. Kiểm thử logic/DOM bao gồm cả 30 đơn, sáu hiệu ứng, dữ liệu cũ, mọi nguồn câu học, pin, lưu thất bại, tiếp tục lượt, giới hạn lặp, tham chiếu bị xóa và bảo toàn công trình. Kiểm thử DOM không thay thế kiểm tra bố cục Safari/iPad.
 
 
 ## Rà soát cả năm — phiên bản dữ liệu 8
@@ -111,7 +111,7 @@ Chữ/nút theo thang lớn hiện có; iPad và điện thoại đặt sân kh�
 
 - Worker: `vuon-toan`, account `ndung-trn`.
 - URL: https://vuon-toan.ndung-trn.workers.dev
-- Cấu hình deploy qua REST API: `cloudflare.deploy.json`; entrypoint build là `build/server/index.js` (22 assets nhúng, tất cả đi qua cổng đăng nhập).
+- Cấu hình deploy qua REST API: `cloudflare.deploy.json`; entrypoint build là `build/server/index.js` (số assets được báo khi build, tất cả đi qua cổng đăng nhập).
 - `SITE_PASSWORD` (chỉ chữ số theo form hiện tại) và `SESSION_SECRET` là Worker secrets, không phải vars plaintext. Không ghi giá trị vào source, log hoặc issue.
 - Logs bật; traces lấy mẫu 10%; preview URL tắt.
 
@@ -124,7 +124,7 @@ npm ci
 npm run deploy:cloudflare
 ```
 
-Lệnh build, chạy tests rồi upload qua Cloudflare API; bảo toàn các secret bindings hiện có. Script dừng nếu Worker chưa tồn tại hoặc thiếu hai secret bắt buộc. Lần đầu cần provision Worker và secrets bằng Cloudflare dashboard/API; bản setup hiện tại đã được provision. Chưa cấu hình auto-deploy khi push GitHub.
+Lệnh build, chạy tests rồi upload qua Cloudflare API; bảo toàn secret và D1 binding hiện có. Script dừng nếu Worker chưa tồn tại, thiếu hai secret bắt buộc hoặc chưa bind D1 tên `VUON_DB`. Cần áp dụng `migrations/0001_vaults.sql` trước khi phát hành. CI GitHub hiện build và chạy toàn bộ test Node 24 trên push/PR; deploy sản xuất vẫn là thao tác chủ động.
 
 Sau deploy, kiểm tra trang login, assets bị chặn trước login, đăng nhập, trả lời một câu, reload/resume, đảo/xưởng và logout. Đổi hostname không tự chuyển localStorage; nếu có tiến độ trên site cũ, xuất bản sao ở đó rồi nhập trên URL mới.
 

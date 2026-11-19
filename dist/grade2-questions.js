@@ -22,6 +22,8 @@ export function readNumber(n){
  return s.trim();
 }
 export function regroupings(a,b,subtract=false){let carry=0,count=0;for(let p=1;p<=100;p*=10){const x=Math.floor(a/p)%10,y=Math.floor(b/p)%10;carry=subtract?Number(x-carry<y):Number(x+y+carry>=10);count+=carry}return count}
+export const daysInMonth=(year,month)=>new Date(Date.UTC(year,month,0)).getUTCDate();
+export const firstWeekdayOffset=(year,month)=>(new Date(Date.UTC(year,month-1,1)).getUTCDay()+6)%7;
 function operands(subtract,carry){
  for(let i=0;i<1000;i++){const a=rand(100,899),b=rand(10,899);if((subtract?a>=b:a+b<=1000)&&regroupings(a,b,subtract)===carry)return [a,b]}
  return subtract?(carry?[352,126]:[684,231]):carry?[246,138]:[246,132];
@@ -47,7 +49,7 @@ function solid(kind){const art=[
  '<path d="M25 65L80 30L195 65L140 100Z" fill="#c9e8aa"/><path d="M25 65V110L140 145V100Z" fill="#8fbb70"/><path d="M140 100L195 65V110L140 145Z" fill="#a9d38f"/>'
  ];return `<svg class="concept-picture" viewBox="0 0 220 190" role="img" aria-label="Mô hình khối để bé quan sát"><g stroke="#30291f" stroke-width="3" stroke-linejoin="round">${art[kind]}</g></svg>`}
 function flat(kind){return `<svg class="concept-picture" viewBox="0 0 260 180" role="img" aria-label="Hình phẳng để bé đếm cạnh"><polygon points="${['130,20 30,150 230,150','40,35 220,35 220,145 40,145','60,25 195,50 225,145 25,125','45,45 195,30 230,100 155,155 30,130'][kind]}" fill="#f9da64" stroke="#30291f" stroke-width="4"/></svg>`}
-function calendar(year,month,marked){const first=(new Date(Date.UTC(year,month-1,1)).getUTCDay()+6)%7,days=new Date(Date.UTC(year,month,0)).getUTCDate();return `<div class="calendar-heading">Tháng ${month} năm ${year}</div><div class="math-scroll" tabindex="0" role="region" aria-label="Lịch tháng, vuốt ngang để xem đủ"><div class="mini-calendar">${['T2','T3','T4','T5','T6','T7','CN'].map(x=>`<b>${x}</b>`).join('')}${'<span></span>'.repeat(first)}${Array.from({length:days},(_,i)=>`<span class="${i+1===marked?'marked':''}">${i+1}</span>`).join('')}</div></div>`}
+function calendar(year,month,marked){const first=firstWeekdayOffset(year,month),days=daysInMonth(year,month);return `<div class="calendar-heading">Tháng ${month} năm ${year}</div><div class="math-scroll" tabindex="0" role="region" aria-label="Lịch tháng, vuốt ngang để xem đủ"><div class="mini-calendar">${['T2','T3','T4','T5','T6','T7','CN'].map(x=>`<b>${x}</b>`).join('')}${'<span></span>'.repeat(first)}${Array.from({length:days},(_,i)=>`<span class="${i+1===marked?'marked':''}">${i+1}</span>`).join('')}</div></div>`}
 const pictureChart=rows=>`<div class="picture-chart"><p>Mỗi ★ biểu thị 1 đồ vật.</p>${rows.map(([label,n])=>`<div><b>${label}</b><span aria-label="${n} đồ vật">${'★ '.repeat(n)}</span></div>`).join('')}</div>`;
 const weekdays=['Chủ nhật','thứ Hai','thứ Ba','thứ Tư','thứ Năm','thứ Sáu','thứ Bảy'];
 

@@ -7,7 +7,7 @@ with sync_playwright() as p:
  page=browser.new_page(viewport={'width':1194,'height':834},has_touch=True)
  errors=[];page.on('pageerror',lambda e:errors.append(str(e)));page.goto(BASE_URL)
  payload=page.evaluate('''async()=>{const {fresh}=await import('./state.js');const {MISSIONS,recordMission}=await import('./island.js');const {editWorld,buildAccess}=await import('./creative.js');const s=fresh();for(const m of MISSIONS)recordMission(s.island,m.id,3,2);const w=s.island.worlds[0];editWorld(w,{type:'object',kind:'robot',position:{x:7,y:7,z:0},color:2},buildAccess(s.island));editWorld(w,{type:'object',kind:'mushroom',position:{x:10,y:7,z:0},color:3},buildAccess(s.island));s.workshop.pins=1;return JSON.stringify(s)}''')
- page.evaluate('(s)=>localStorage.setItem("vuontoan-v1",s)',payload);page.reload();page.locator('.nav [data-nav="island"]').click()
+ page.close();page=browser.new_page(viewport={'width':1194,'height':834},has_touch=True);page.on('pageerror',lambda e:errors.append(str(e)));page.add_init_script('if(!sessionStorage.getItem("creative-seeded")){localStorage.setItem("vuontoan-v1",'+json.dumps(payload)+');sessionStorage.setItem("creative-seeded","1")}');page.goto(BASE_URL);page.locator('.nav [data-nav="island"]').click()
  def state():return page.evaluate('JSON.parse(localStorage.getItem("vuontoan-v1"))')
  page.locator('[data-tool="link"]').click();page.locator('rect[data-object="o1"]').click();page.locator('rect[data-object="o2"]').click()
  assert state()['island']['worlds'][0]['links']['o1']=='o2'

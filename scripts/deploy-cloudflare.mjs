@@ -23,6 +23,8 @@ const existing = new Set((settings.bindings || []).filter(b => b.type === 'secre
 for (const name of ['SITE_PASSWORD', 'SESSION_SECRET']) {
   if (!existing.has(name)) throw Error(`Configure ${name} as a Worker secret before deploying.`);
 }
+const d1 = (settings.bindings || []).find(b => b.type === 'd1' && b.name === 'VUON_DB');
+if (!d1) throw Error('Bind a Cloudflare D1 database as VUON_DB and apply migrations before deploying.');
 const form = new FormData();
 form.append('metadata', new Blob([JSON.stringify(config.metadata)], {type: 'application/json'}));
 form.append('worker.js', new Blob([source], {type: 'application/javascript+module'}), 'worker.js');

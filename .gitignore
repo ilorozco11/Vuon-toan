@@ -1,4 +1,7 @@
 *.png
+!dist/*.png
+*.swp
+.DS_Store
 node_modules/
 __pycache__/
 *.tar.gz

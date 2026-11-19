@@ -1,0 +1,84 @@
+{
+  "version": 8,
+  "learning": {
+    "skills": {}
+  },
+  "workshop": {
+    "pins": 0,
+    "remainder": 0,
+    "programs": {
+      "world-1": [],
+      "world-2": [],
+      "world-3": []
+    },
+    "orders": {
+      "world-1": null,
+      "world-2": null,
+      "world-3": null
+    },
+    "completed": [],
+    "effect": null,
+    "run": null
+  },
+  "legacyIsland": null,
+  "quests": {},
+  "island": {
+    "rulesVersion": 2,
+    "missions": {},
+    "dailyBonus": null,
+    "activeWorldId": "world-1",
+    "worlds": [
+      {
+        "id": "world-1",
+        "name": "Đảo của bé",
+        "voxels": {},
+        "objects": [],
+        "links": {},
+        "nextId": 1,
+        "camera": {
+          "zoom": 1,
+          "rotation": 0,
+          "panX": 0,
+          "panY": 0
+        }
+      },
+      {
+        "id": "world-2",
+        "name": "Vườn trên mây",
+        "voxels": {},
+        "objects": [],
+        "links": {},
+        "nextId": 1,
+        "camera": {
+          "zoom": 1,
+          "rotation": 0,
+          "panX": 0,
+          "panY": 0
+        }
+      },
+      {
+        "id": "world-3",
+        "name": "Xưởng bất ngờ",
+        "voxels": {},
+        "objects": [],
+        "links": {},
+        "nextId": 1,
+        "camera": {
+          "zoom": 1,
+          "rotation": 0,
+          "panX": 0,
+          "panY": 0
+        }
+      }
+    ]
+  },
+  "recent": {},
+  "seenActivities": [],
+  "results": {},
+  "days": [],
+  "rewards": [],
+  "mistakes": {},
+  "seconds": 0,
+  "sound": false,
+  "session": null
+}

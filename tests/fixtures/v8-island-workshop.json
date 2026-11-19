@@ -1,0 +1,286 @@
+{
+  "version": 8,
+  "learning": {
+    "skills": {}
+  },
+  "workshop": {
+    "pins": 2,
+    "remainder": 0,
+    "programs": {
+      "world-1": [
+        {
+          "type": "activate",
+          "objectId": "o1",
+          "setting": 0
+        },
+        {
+          "type": "wait",
+          "beats": 1
+        }
+      ],
+      "world-2": [],
+      "world-3": []
+    },
+    "orders": {
+      "world-1": null,
+      "world-2": null,
+      "world-3": null
+    },
+    "completed": [],
+    "effect": null,
+    "run": {
+      "worldId": "world-1",
+      "world": {
+        "id": "world-1",
+        "name": "Đảo của bé",
+        "voxels": {
+          "1,1,0": {
+            "material": "grass",
+            "color": 0
+          }
+        },
+        "objects": [
+          {
+            "id": "o1",
+            "kind": "balloon",
+            "x": 2,
+            "y": 2,
+            "z": 0,
+            "color": 1,
+            "rotation": 0,
+            "setting": 0
+          },
+          {
+            "id": "o2",
+            "kind": "rainbow",
+            "x": 4,
+            "y": 2,
+            "z": 0,
+            "color": 2,
+            "rotation": 0,
+            "setting": 0
+          },
+          {
+            "id": "o3",
+            "kind": "mushroom",
+            "x": 6,
+            "y": 2,
+            "z": 0,
+            "color": 3,
+            "rotation": 0,
+            "setting": 0
+          },
+          {
+            "id": "o4",
+            "kind": "portal",
+            "x": 8,
+            "y": 2,
+            "z": 0,
+            "color": 4,
+            "rotation": 0,
+            "setting": 0,
+            "partnerId": "o5"
+          },
+          {
+            "id": "o5",
+            "kind": "portal",
+            "x": 10,
+            "y": 2,
+            "z": 0,
+            "color": 4,
+            "rotation": 0,
+            "setting": 0,
+            "partnerId": "o4"
+          }
+        ],
+        "links": {
+          "o1": "o2"
+        },
+        "nextId": 6,
+        "camera": {
+          "zoom": 1,
+          "rotation": 0,
+          "panX": 0,
+          "panY": 0
+        }
+      },
+      "program": [
+        {
+          "type": "activate",
+          "objectId": "o1",
+          "setting": 0
+        },
+        {
+          "type": "wait",
+          "beats": 1
+        }
+      ],
+      "orderId": null,
+      "cursor": 1,
+      "status": "active",
+      "effect": null
+    }
+  },
+  "legacyIsland": null,
+  "quests": {},
+  "island": {
+    "rulesVersion": 2,
+    "missions": {
+      "m01": {
+        "completed": true,
+        "best": 3,
+        "attempts": 1
+      },
+      "m02": {
+        "completed": true,
+        "best": 3,
+        "attempts": 1
+      },
+      "m03": {
+        "completed": true,
+        "best": 3,
+        "attempts": 1
+      },
+      "m04": {
+        "completed": true,
+        "best": 3,
+        "attempts": 1
+      },
+      "m05": {
+        "completed": true,
+        "best": 3,
+        "attempts": 1
+      },
+      "m06": {
+        "completed": true,
+        "best": 3,
+        "attempts": 1
+      },
+      "m07": {
+        "completed": true,
+        "best": 3,
+        "attempts": 1
+      },
+      "m08": {
+        "completed": true,
+        "best": 3,
+        "attempts": 1
+      }
+    },
+    "dailyBonus": null,
+    "activeWorldId": "world-1",
+    "worlds": [
+      {
+        "id": "world-1",
+        "name": "Đảo của bé",
+        "voxels": {
+          "1,1,0": {
+            "material": "grass",
+            "color": 0
+          }
+        },
+        "objects": [
+          {
+            "id": "o1",
+            "kind": "balloon",
+            "x": 2,
+            "y": 2,
+            "z": 0,
+            "color": 1,
+            "rotation": 0,
+            "setting": 0
+          },
+          {
+            "id": "o2",
+            "kind": "rainbow",
+            "x": 4,
+            "y": 2,
+            "z": 0,
+            "color": 2,
+            "rotation": 0,
+            "setting": 0
+          },
+          {
+            "id": "o3",
+            "kind": "mushroom",
+            "x": 6,
+            "y": 2,
+            "z": 0,
+            "color": 3,
+            "rotation": 0,
+            "setting": 0
+          },
+          {
+            "id": "o4",
+            "kind": "portal",
+            "x": 8,
+            "y": 2,
+            "z": 0,
+            "color": 4,
+            "rotation": 0,
+            "setting": 0,
+            "partnerId": "o5"
+          },
+          {
+            "id": "o5",
+            "kind": "portal",
+            "x": 10,
+            "y": 2,
+            "z": 0,
+            "color": 4,
+            "rotation": 0,
+            "setting": 0,
+            "partnerId": "o4"
+          }
+        ],
+        "links": {
+          "o1": "o2"
+        },
+        "nextId": 6,
+        "camera": {
+          "zoom": 1,
+          "rotation": 0,
+          "panX": 0,
+          "panY": 0
+        }
+      },
+      {
+        "id": "world-2",
+        "name": "Vườn trên mây",
+        "voxels": {},
+        "objects": [],
+        "links": {},
+        "nextId": 1,
+        "camera": {
+          "zoom": 1,
+          "rotation": 0,
+          "panX": 0,
+          "panY": 0
+        }
+      },
+      {
+        "id": "world-3",
+        "name": "Xưởng bất ngờ",
+        "voxels": {},
+        "objects": [],
+        "links": {},
+        "nextId": 1,
+        "camera": {
+          "zoom": 1,
+          "rotation": 0,
+          "panX": 0,
+          "panY": 0
+        }
+      }
+    ]
+  },
+  "recent": {},
+  "seenActivities": [],
+  "results": {},
+  "days": [],
+  "rewards": [],
+  "mistakes": {},
+  "seconds": 0,
+  "sound": false,
+  "session": null
+}

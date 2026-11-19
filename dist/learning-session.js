@@ -3,10 +3,12 @@ import {makeQuestion,lessons} from './content.js';
 import {basicActivity} from './activities.js';
 import {questQuestion,parseStage} from './quests.js';
 import {MISSIONS,missionQuestion} from './island.js';
+import {makeSpotErrorQuestion} from './bunny-tutor.js';
 export function replacementQuestion(old,index=0){
  if(old.quest)return questQuestion(old.quest.world,old.quest.level,old.quest.variant+index,old.quest.interactive);
  if(old.islandMission)return missionQuestion(old.islandMission,index);
  if(old.type==='activity')return basicActivity(old.family,index,old.skill);
+ if(old.type==='spot-error')return makeSpotErrorQuestion(old.misconception,index);
  return makeQuestion(old.skill,index,old.level||1);
 }
 export function upgradeSession(s){

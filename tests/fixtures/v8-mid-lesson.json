@@ -1,0 +1,225 @@
+{
+  "version": 8,
+  "learning": {
+    "skills": {}
+  },
+  "workshop": {
+    "pins": 0,
+    "remainder": 0,
+    "programs": {
+      "world-1": [],
+      "world-2": [],
+      "world-3": []
+    },
+    "orders": {
+      "world-1": null,
+      "world-2": null,
+      "world-3": null
+    },
+    "completed": [],
+    "effect": null,
+    "run": null
+  },
+  "legacyIsland": null,
+  "quests": {},
+  "island": {
+    "rulesVersion": 2,
+    "missions": {},
+    "dailyBonus": null,
+    "activeWorldId": "world-1",
+    "worlds": [
+      {
+        "id": "world-1",
+        "name": "Đảo của bé",
+        "voxels": {},
+        "objects": [],
+        "links": {},
+        "nextId": 1,
+        "camera": {
+          "zoom": 1,
+          "rotation": 0,
+          "panX": 0,
+          "panY": 0
+        }
+      },
+      {
+        "id": "world-2",
+        "name": "Vườn trên mây",
+        "voxels": {},
+        "objects": [],
+        "links": {},
+        "nextId": 1,
+        "camera": {
+          "zoom": 1,
+          "rotation": 0,
+          "panX": 0,
+          "panY": 0
+        }
+      },
+      {
+        "id": "world-3",
+        "name": "Xưởng bất ngờ",
+        "voxels": {},
+        "objects": [],
+        "links": {},
+        "nextId": 1,
+        "camera": {
+          "zoom": 1,
+          "rotation": 0,
+          "panX": 0,
+          "panY": 0
+        }
+      }
+    ]
+  },
+  "recent": {},
+  "seenActivities": [],
+  "results": {},
+  "days": [],
+  "rewards": [],
+  "mistakes": {},
+  "seconds": 0,
+  "sound": false,
+  "session": {
+    "engine": 2,
+    "lesson": 3,
+    "phase": "practice",
+    "questions": [
+      {
+        "prompt": "Trong 12 + 6 = 18, số hạng thứ nhất là số nào?",
+        "answer": "12",
+        "explanation": "số hạng thứ nhất: 12; số hạng thứ hai: 6; tổng: 18",
+        "visual": "12 + 6 = 18",
+        "choices": [
+          "14",
+          "22",
+          "12"
+        ],
+        "type": "choice",
+        "skill": "terms",
+        "minLevel": 1,
+        "level": 1,
+        "policyVersion": 1
+      },
+      {
+        "prompt": "Trong 28 − 5 = 23, số trừ là số nào?",
+        "answer": "5",
+        "explanation": "số bị trừ: 28; số trừ: 5; hiệu: 23",
+        "visual": "28 − 5 = 23",
+        "choices": [
+          "15",
+          "5",
+          "6"
+        ],
+        "type": "choice",
+        "skill": "terms",
+        "minLevel": 1,
+        "level": 1,
+        "policyVersion": 1
+      },
+      {
+        "prompt": "Trong 25 + 9 = 34, tổng là số nào?",
+        "answer": "34",
+        "explanation": "số hạng thứ nhất: 25; số hạng thứ hai: 9; tổng: 34",
+        "visual": "25 + 9 = 34",
+        "choices": [
+          "34",
+          "33",
+          "24"
+        ],
+        "type": "choice",
+        "skill": "terms",
+        "minLevel": 1,
+        "level": 1,
+        "policyVersion": 1
+      },
+      {
+        "prompt": "Trong 15 − 6 = 9, hiệu là số nào?",
+        "answer": "9",
+        "explanation": "số bị trừ: 15; số trừ: 6; hiệu: 9",
+        "visual": "15 − 6 = 9",
+        "choices": [
+          "0",
+          "9",
+          "11"
+        ],
+        "type": "choice",
+        "skill": "terms",
+        "minLevel": 1,
+        "level": 1,
+        "policyVersion": 1
+      },
+      {
+        "prompt": "Trong 15 + 5 = 20, số hạng thứ hai là số nào?",
+        "answer": "5",
+        "explanation": "số hạng thứ nhất: 15; số hạng thứ hai: 5; tổng: 20",
+        "visual": "15 + 5 = 20",
+        "choices": [
+          "15",
+          "5",
+          "0"
+        ],
+        "type": "choice",
+        "skill": "terms",
+        "minLevel": 1,
+        "level": 1,
+        "policyVersion": 1
+      },
+      {
+        "prompt": "Trong 12 − 9 = 3, số trừ là số nào?",
+        "answer": "9",
+        "explanation": "số bị trừ: 12; số trừ: 9; hiệu: 3",
+        "visual": "12 − 9 = 3",
+        "choices": [
+          "9",
+          "19",
+          "8"
+        ],
+        "type": "choice",
+        "skill": "terms",
+        "minLevel": 1,
+        "level": 1,
+        "policyVersion": 1
+      },
+      {
+        "prompt": "Trong 13 + 4 = 17, số hạng thứ hai là số nào?",
+        "answer": "4",
+        "explanation": "số hạng thứ nhất: 13; số hạng thứ hai: 4; tổng: 17",
+        "visual": "13 + 4 = 17",
+        "choices": [
+          "4",
+          "0",
+          "5"
+        ],
+        "type": "choice",
+        "skill": "terms",
+        "minLevel": 1,
+        "level": 1,
+        "policyVersion": 1
+      },
+      {
+        "prompt": "Trong 25 − 8 = 17, hiệu là số nào?",
+        "answer": "17",
+        "explanation": "số bị trừ: 25; số trừ: 8; hiệu: 17",
+        "visual": "25 − 8 = 17",
+        "choices": [
+          "16",
+          "18",
+          "17"
+        ],
+        "type": "choice",
+        "skill": "terms",
+        "minLevel": 1,
+        "level": 1,
+        "policyVersion": 1
+      }
+    ],
+    "index": 2,
+    "score": 2,
+    "answered": false,
+    "wrong": false,
+    "matched": [],
+    "context": "garden",
+    "attempts": 0
+  }
+}

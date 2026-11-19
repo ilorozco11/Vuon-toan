@@ -82,6 +82,7 @@ with sync_playwright() as p:
   page.locator('[data-world="time"]').click()
  page.locator('[data-nav="garden"]').click();assert page.locator('.quest-badge').count()==6
  page.locator('[data-nav="parent"]:visible').first.click()
+ gate=page.locator('.parent-gate');nums=[int(x) for x in __import__('re').findall(r'\d+',gate.inner_text())[:2]];gate.locator('[data-parent-answer="'+str(nums[0]*nums[1])+'"]').click()
  with page.expect_download() as event:page.locator('#export').click()
  event.value.save_as('/tmp/vuon-v3-quests.json');before=state()['quests'];page.locator('#import-file').set_input_files('/tmp/vuon-v3-quests.json');page.locator('#confirm-dialog').click();assert state()['quests']==before
  assert not errors,errors

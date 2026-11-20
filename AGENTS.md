@@ -1,0 +1,8 @@
+# Project principles
+
+- Present one primary next action for children; keep alternatives discoverable.
+- Explain controls in context and let children reopen help; rendering alone must not mark help complete.
+- Check mathematical content against independent examples, including all generated variants.
+- Parent conclusions require dated evidence and must disclose insufficient coverage and assistance.
+- Commit progress and rewards before announcing success; preserve old saves and verify migrations.
+- Add a regression test for every reproducible user-reported issue.

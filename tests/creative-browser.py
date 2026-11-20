@@ -3,7 +3,7 @@ import os,json
 from playwright.sync_api import sync_playwright,expect
 BASE_URL=os.environ.get('BASE_URL','http://127.0.0.1:4173')
 with sync_playwright() as p:
- browser=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
+ browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH', '/usr/bin/chromium' if os.path.exists('/usr/bin/chromium') else None),args=['--no-sandbox'])
  page=browser.new_page(viewport={'width':1194,'height':834},has_touch=True)
  errors=[];page.on('pageerror',lambda e:errors.append(str(e)));page.goto(BASE_URL)
  payload=page.evaluate('''async()=>{const {fresh}=await import('./state.js');const {MISSIONS,recordMission}=await import('./island.js');const {editWorld,buildAccess}=await import('./creative.js');const s=fresh();for(const m of MISSIONS)recordMission(s.island,m.id,3,2);const w=s.island.worlds[0];editWorld(w,{type:'object',kind:'robot',position:{x:7,y:7,z:0},color:2},buildAccess(s.island));editWorld(w,{type:'object',kind:'mushroom',position:{x:10,y:7,z:0},color:3},buildAccess(s.island));s.workshop.pins=1;return JSON.stringify(s)}''')

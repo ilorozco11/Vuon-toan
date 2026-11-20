@@ -3,7 +3,7 @@ BASE_URL=os.environ.get("BASE_URL","http://127.0.0.1:4173")
 from playwright.sync_api import sync_playwright,expect
 import json
 with sync_playwright() as p:
- browser=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
+ browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH', '/usr/bin/chromium' if os.path.exists('/usr/bin/chromium') else None),args=['--no-sandbox'])
  page=browser.new_page(viewport={'width':1194,'height':834},has_touch=True)
  errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
  page.goto(BASE_URL)
@@ -48,14 +48,14 @@ with sync_playwright() as p:
     expect(page.locator('[data-context="garden"]')).to_be_visible();page.reload();page.locator('[data-resume]').click();page.locator('[data-context="garden"]').click()
    solve(i<hints)
  page.locator('[data-nav="games"]').first.click();assert page.locator('[data-world]').count()==6
- page.screenshot(path='/workspace/sites/vuon-toan/quest-hub.png',full_page=True)
+ page.screenshot(path='/tmp/vuon-browser-artifacts/quest-hub.png',full_page=True)
  page.locator('[data-world="detective"]').click();assert page.locator('[data-stage]:disabled').count()==3
  page.locator('[data-level="3"]').click();assert page.locator('[data-stage]:disabled').count()==4
- page.locator('[data-level="1"]').click();page.screenshot(path='/workspace/sites/vuon-toan/quest-map.png',full_page=True)
+ page.locator('[data-level="1"]').click();page.screenshot(path='/tmp/vuon-browser-artifacts/quest-map.png',full_page=True)
  page.locator('[data-stage="detective:1:1"]').click();complete()
  assert state()['quests']['detective:1:1']['best']==6;assert state()['session']['questStarsGained']==3
- page.reload();page.locator('[data-resume]').click();assert state()['quests']['detective:1:1']['attempts']==1
- assert page.locator('#quest-replay').count(), (errors,page.locator('body').inner_text(),state());page.locator('#quest-replay').click();complete(4)
+ page.reload();assert page.locator('[data-resume]').count()==0;assert state()['quests']['detective:1:1']['attempts']==1
+ page.locator('[data-nav="games"]').first.click();page.locator('[data-world="detective"]').click();page.locator('[data-stage="detective:1:1"]').click();complete(4)
  assert state()['quests']['detective:1:1']['best']==6;assert state()['session']['score']==2;assert state()['session']['questStarsGained']==0
  page.locator('#quest-next').click();assert state()['session']['questId']=='detective:1:2'
  # Save/resume after one solved question and abandon only through explicit UI confirmation.

@@ -21,6 +21,10 @@ export function upgradeSession(s){
    if(i===s.index)Object.assign(s,{interaction:null,matched:[],attempts:0,hintLevel:0,usedHint:false,wrong:false,needsRepair:false,retryMessage:'',demoStep:0,spotPhase:'find-bug',spotFoundStep:null,learningRecorded:false});
    return makeSpotErrorQuestion(old.misconception,i);
   }
+  if(old.type==='activity'&&old.family==='time'&&old.data?.mode>=3&&i>=s.index&&!(i===s.index&&s.answered)&&s.phase!=='result'){
+   const corrected=`Chọn ngày ${old.answer} tháng ${old.data.month} năm ${old.data.year}.`;
+   if(old.steps?.[2]!==corrected){const steps=[...old.steps];steps[2]=corrected;changed=true;old={...old,steps,explanation:steps.join(' ')}}
+  }
   if(old.policyVersion===QUESTION_POLICY)return old;
   changed=true;let q=old;
   // Completed answers remain intact; only pending challenges can be simplified.

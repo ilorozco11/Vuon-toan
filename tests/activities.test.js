@@ -18,3 +18,18 @@ test('wallet never accepts repeated or out-of-range bill indexes',()=>{const q=a
 
 test('free-play number lines never require a negative endpoint',()=>{for(let i=0;i<3000;i++){const q=activityQuestion('line',i%6);assert.ok(q.data.end>=0);assert.ok(q.data.end>=q.data.min&&q.data.end<=q.data.max)}});
 test('dynamic UTC calendars cover 2026–2028 with the exact number of selectable days',()=>{const years=new Set();for(let i=0;i<500;i++){const q=activityQuestion('time',3+i%3),x=initialInteraction(q),html=renderActivity(q,x),selectable=(html.match(/data-action="day"/g)||[]).length;years.add(q.data.year);assert.ok(Number(q.answer)>=1&&Number(q.answer)<=selectable);assert.ok([28,29,30,31].includes(selectable))}assert.deepEqual(years,new Set([2026,2027,2028]))});
+test('calendar explanations agree with the generated day/month/year in all calendar variants',t=>{
+ // Control only the year/month draws, keeping day draws in the valid middle of each month.
+ for(let year=2026;year<=2028;year++)for(let month=1;month<=12;month++)for(let mode=3;mode<=5;mode++){
+  const draws=[.25,(year-2026+.1)/3,(month-1+.1)/12,.5];let i=0;
+  const original=Math.random;Math.random=()=>draws[i++]??.5;let q;try{q=activityQuestion('time',mode)}finally{Math.random=original}
+  assert.equal(q.data.year,year);assert.equal(q.data.month,month);
+  const expected=q.data.day+(mode===4?1:mode===5?-1:0);
+  assert.equal(q.answer,String(expected));assert.equal(q.steps[2],`Chọn ngày ${expected} tháng ${month} năm ${year}.`);assert.ok(q.explanation.includes(q.steps[2]));
+ }
+});
+test('only pending calendar explanations migrate; scores and completed questions are preserved',async()=>{
+ const {upgradeSession}=await import('../dist/learning-session.js');const q=activityQuestion('time',3);q.steps[2]='Chọn ngày 3 tháng 10.';q.explanation=q.steps.join(' ');
+ const s={...{lesson:7,phase:'practice',index:0,score:0,answered:false},questions:[q]};assert.equal(upgradeSession(s),true);assert.equal(s.questions[0].steps[2],`Chọn ngày ${q.answer} tháng ${q.data.month} năm ${q.data.year}.`);assert.equal(upgradeSession(s),false);
+ const done={...s,answered:true,score:1,questions:[q]};upgradeSession(done);assert.equal(done.questions[0].steps[2],'Chọn ngày 3 tháng 10.');assert.equal(done.score,1);
+});

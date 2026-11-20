@@ -1,6 +1,6 @@
 const COOKIE='__Host-vuon_session';
 const TTL=12*60*60;
-const attempts=new Map();
+
 const encoder=new TextEncoder();
 async function digest(value){return new Uint8Array(await crypto.subtle.digest('SHA-256',encoder.encode(value)))}
 async function digestHex(value){return Array.from(await digest(value),x=>x.toString(16).padStart(2,'0')).join('')}
@@ -43,16 +43,24 @@ export default {async fetch(request,env){
  if(request.method==='POST'&&(path==='/login'||path==='/logout')){
   if(request.headers.get('Origin')!==url.origin)return response('Yêu cầu không hợp lệ.',403);
   if(path==='/logout')return response(null,303,{Location:'/', 'Set-Cookie':`${COOKIE}=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0`});
-  const ip=request.headers.get('CF-Connecting-IP');const now=Date.now();
-  const record=ip?attempts.get(ip):null;if(record&&record.until>now&&record.count>=5)return login('Bé đợi vài phút rồi thử lại nhé.',429,{'Retry-After':String(Math.ceil((record.until-now)/1000))});
   if(Number(request.headers.get('Content-Length')||0)>1024)return response('Yêu cầu quá lớn.',413);
   const reader=request.body?.getReader();let body='',size=0;if(reader){const decoder=new TextDecoder();while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>1024){await reader.cancel();return response('Yêu cầu quá lớn.',413)}body+=decoder.decode(value,{stream:true})}body+=decoder.decode()}
+  const now=Date.now();
+  // Reserve before password verification. A single SQLite upsert serializes concurrent
+  // attempts across Worker instances. Every bounded attempt counts, even a correct one;
+  // success does not reset the budget and cannot race with in-flight wrong attempts.
+  if(!env.VUON_DB)return login('Chưa kết nối được bộ bảo vệ đăng nhập. Hãy thử lại sau.',503);
+  try{
+   const bucket=await sign('login-rate|'+(request.headers.get('CF-Connecting-IP')||'unknown'),env);
+   await env.VUON_DB.prepare('DELETE FROM login_attempts WHERE bucket IN (SELECT bucket FROM login_attempts WHERE expires_at<=? LIMIT 100)').bind(now).run();
+   const reserved=await env.VUON_DB.prepare(`INSERT INTO login_attempts (bucket,count,expires_at) VALUES (?,1,?)
+    ON CONFLICT(bucket) DO UPDATE SET count=CASE WHEN login_attempts.expires_at<=? THEN 1 ELSE login_attempts.count+1 END,
+    expires_at=CASE WHEN login_attempts.expires_at<=? THEN excluded.expires_at ELSE login_attempts.expires_at END
+    WHERE login_attempts.expires_at<=? OR login_attempts.count<5 RETURNING expires_at`).bind(bucket,now+600000,now,now,now).first();
+   if(!reserved){const blocked=await env.VUON_DB.prepare('SELECT expires_at FROM login_attempts WHERE bucket=?').bind(bucket).first();return login('Bé đợi vài phút rồi thử lại nhé.',429,{'Retry-After':String(Math.max(1,Math.ceil(((blocked?.expires_at||now+600000)-now)/1000)))})}
+  }catch{return login('Chưa kết nối được bộ bảo vệ đăng nhập. Hãy thử lại sau.',503)}
   const password=new URLSearchParams(body).get('password')||'';
-  if(!await equal(password,env.SITE_PASSWORD)){
-   if(ip){if(attempts.size>=5000){for(const [k,r] of attempts)if(r.until<=now)attempts.delete(k);if(attempts.size>=5000)attempts.delete(attempts.keys().next().value)}attempts.set(ip,{count:record&&record.until>now?record.count+1:1,until:record&&record.until>now?record.until:now+600000})}
-   return login('Mật khẩu chưa đúng. Hãy kiểm tra rồi nhập lại nhé.',401);
-  }
-  if(ip)attempts.delete(ip);
+  if(!await equal(password,env.SITE_PASSWORD))return login('Mật khẩu chưa đúng. Hãy kiểm tra rồi nhập lại nhé.',401);
   const expires=String(Math.floor(now/1000)+TTL),nonce=crypto.randomUUID().replaceAll('-',''),payload=expires+'.'+nonce,token=payload+'.'+await sign(payload,env);
   return response(null,303,{Location:'/', 'Set-Cookie':`${COOKIE}=${token}; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=${TTL}`});
  }

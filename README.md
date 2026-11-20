@@ -129,3 +129,7 @@ Lệnh build, chạy tests rồi upload qua Cloudflare API; bảo toàn secret v
 Sau deploy, kiểm tra trang login, assets bị chặn trước login, đăng nhập, trả lời một câu, reload/resume, đảo/xưởng và logout. Đổi hostname không tự chuyển localStorage; nếu có tiến độ trên site cũ, xuất bản sao ở đó rồi nhập trên URL mới.
 
 Các bug đã review vẫn theo dõi ở issues #1–#6; cấu hình deploy này không sửa các bug đó.
+
+### Bản sửa độ ổn định
+
+Xem [quy trình kiểm thử và phát hành](docs/stability-release.md). Bản này cần thêm migration `0002_login_attempts.sql` trên D1 trước khi deploy. Chạy toàn bộ browser suite bằng `python3 scripts/test-browser.py`; script tự quản lý server local. Khi mở nhiều tab, chỉ một tab giữ quyền sửa tiến độ; các tab còn lại có thể tải bản nháp và mở lại sau khi đóng tab đang học.

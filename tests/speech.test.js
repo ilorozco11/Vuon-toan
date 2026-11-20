@@ -20,3 +20,21 @@ test('speech selects Vietnamese voice, cancels queue and stays unavailable safel
  stopSpeech(synth);assert.equal(synth.cancelled,2);
  assert.equal(speakPrompt('2 + 2',{synth:{getVoices:()=>[]},Utterance}),false);
 });
+
+test('division with two digits is not time; money and blanks read without a solution',()=>{
+ assert.equal(cleanMathSpeech('20:10 = □'),'20 chia 10 bằng ô trống');
+ assert.equal(cleanMathSpeech('12:30',{context:'division'}),'12 chia 30');
+ assert.equal(cleanMathSpeech('Lúc 8:15, bé đọc sách.',{context:'time'}),'Lúc 8 giờ 15 phút, bé đọc sách.');
+ assert.equal(cleanMathSpeech('1.000 đ + 2.000 đồng = □'),'1000 đồng cộng 2000 đồng bằng ô trống');
+});
+test('speech controls handle late voices, stop/end/error and unmount without autoplay',async()=>{
+ const {bindSpeechButton}=await import('../dist/speech.js');const {parseHTML}=await import('linkedom');
+ const {document}=parseHTML('<button>🔊 Nghe đề</button>'),button=document.querySelector('button');
+ let voices=[],listener,spoken=[];const synth={getVoices:()=>voices,cancel(){},speak:u=>spoken.push(u),addEventListener:(name,f)=>listener=f,removeEventListener:(name,f)=>{assert.equal(f,listener);listener=null}};
+ class Utterance{constructor(text){this.text=text}}
+ const dispose=bindSpeechButton(button,'2 × 4 = □',{synth,Utterance});assert.equal(button.disabled,true);assert.equal(spoken.length,0);
+ voices=[{lang:'vi-VN'}];listener();assert.equal(button.disabled,false);assert.equal(spoken.length,0);
+ button.click();assert.equal(spoken.length,1);assert.equal(spoken[0].text,'2 nhân 4 bằng ô trống');assert.match(button.textContent,/Dừng/);
+ button.click();assert.match(button.textContent,/Nghe/);button.click();spoken.at(-1).onend();assert.match(button.textContent,/Nghe/);
+ button.click();spoken.at(-1).onerror();assert.match(button.textContent,/Nghe/);dispose();assert.equal(listener,null);assert.equal(button.onclick,null);
+});

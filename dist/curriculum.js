@@ -1,3 +1,4 @@
+import {recordFirstAttempt} from './learning-history.js';
 import {lessons,makeQuestion} from './content.js';
 const mixed=new Set(['review1','mix20','review20','addmix','mix100','geometry','time','finalcalc','finalmeasure','final']);
 export const topics=lessons.filter((l,i)=>!mixed.has(l.skill)&&lessons.findIndex(x=>x.skill===l.skill)===i);
@@ -15,10 +16,11 @@ export function skillStatus(data,skill){
  return samples.length>=8&&correct>=Math.ceil(samples.length*.8)&&days.size>=2?'secure':'learning';
 }
 export function learningStats(data){return {total:coreTopics.length,seen:coreTopics.filter(t=>data.skills[t.skill]).length,secure:coreTopics.filter(t=>skillStatus(data,t.skill)==='secure').length}}
-export function recordLearning(data,session,q,correct,day){
+export function recordLearning(data,session,q,correct,day,history){
  if(session.learningRecorded||session.isRepair)return false;
  session.learningRecorded=true;
  if(!topicBySkill.has(q.skill)||!dateOK(day)||q.type==='match')return false;
+ if(history&&!recordFirstAttempt(history,session,q,correct,day))return false;
  const key=JSON.stringify([q.prompt,q.answer,q.type,q.data||q.model||null]).slice(0,3000);
  const r=data.skills[q.skill]||{attempts:0,correct:0,samples:[]};
  // The same question on the same day cannot inflate evidence; a first wrong answer stays wrong.

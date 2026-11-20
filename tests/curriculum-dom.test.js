@@ -13,7 +13,7 @@ test('full-year map filters and plays a trip; first-attempt evidence and pins su
  t.mock.timers.enable({apis:['setInterval','setTimeout']});
  const old={...fresh(),version:7,results:{36:{best:5,last:5,attempts:2}},rewards:['test:36']};delete old.learning;
  const {document,state,click,answer}=setup(old);await import('../dist/app.js?curriculum-map');
- assert.equal(state().version,11);assert.deepEqual(state().learning.skills,{});click('.curriculum-link');
+ assert.equal(state().version,12);assert.deepEqual(state().learning.skills,{});click('.curriculum-link');
  assert.equal(document.querySelectorAll('[data-drill]').length,57);assert.equal(document.querySelector('[data-drill="perimeter"]'),null);
  click('[data-curriculum-scope="extension"]');assert.equal(document.querySelectorAll('[data-drill]').length,12);assert.ok(document.querySelector('[data-drill="perimeter"]'));
  click('[data-curriculum-scope="core"]');click('[data-curriculum-level="3"]');click('[data-drill="mult2"]');assert.equal(state().session.curriculum.level,3);

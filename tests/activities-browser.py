@@ -3,7 +3,7 @@ BASE_URL=os.environ.get("BASE_URL","http://127.0.0.1:4173")
 from playwright.sync_api import sync_playwright,expect
 import json
 with sync_playwright() as p:
- browser=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
+ browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH', '/usr/bin/chromium' if os.path.exists('/usr/bin/chromium') else None),args=['--no-sandbox'])
  page=browser.new_page(viewport={'width':834,'height':1194},has_touch=True)
  errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
  page.goto(BASE_URL)
@@ -13,7 +13,7 @@ with sync_playwright() as p:
   page.close();page=browser.new_page(viewport=current_size,has_touch=True);page.on('pageerror',lambda e:errors.append(str(e)));page.add_init_script("if(!localStorage.getItem('vuontoan-v1'))localStorage.setItem('vuontoan-v1',"+json.dumps(payload)+");");page.goto(BASE_URL)
  current_size={'width':834,'height':1194}
  def fixture(family,variant):
-  payload=page.evaluate('''async ([family,v])=>{const {fresh}=await import('./state.js');const {activityQuestion}=await import('./activities.js');const st=fresh();st.session={engine:2,lesson:7,phase:'practice',questions:[activityQuestion(family,v)],index:0,score:0,answered:false,wrong:false,matched:[],game:family,context:'garden',attempts:0};return JSON.stringify(st)}''',[family,variant])
+  payload=page.evaluate('''async ([family,v])=>{const {fresh}=await import('./state.js');const {activityQuestion,initialInteraction}=await import('./activities.js');const st=fresh();st.session={engine:2,lesson:7,phase:'practice',questions:[activityQuestion(family,v)],index:0,score:0,answered:false,wrong:false,matched:[],game:family,context:'garden',attempts:0};st.session.interaction=initialInteraction(st.session.questions[0]);return JSON.stringify(st)}''',[family,variant])
   seed(payload);page.locator('[data-resume]').click()
  def action(a,v=None):
   sel='[data-action="'+a+'"]'+('[data-value="'+str(v)+'"]' if v is not None else '')
@@ -70,7 +70,7 @@ with sync_playwright() as p:
  for f in ['ten','line','shop','shape','time','place1000','regroup1000','groups','wallet','clock15']:
   for v in range(6):
    fixture(f,v)
-   if v==0:page.screenshot(path='/workspace/sites/vuon-toan/activity-'+f+'.png',full_page=True)
+   if v==0:page.screenshot(path='/tmp/vuon-browser-artifacts/activity-'+f+'.png',full_page=True)
    solve_activity()
  # Pointer drag works for clock hands while touch buttons remain the fallback.
  fixture('clock15',3);action('drag-hand','minute');box=page.locator('[data-clock-drag]').bounding_box();page.mouse.move(box['x']+box['width']/2,box['y']+box['height']/2);page.mouse.down();page.mouse.move(box['x'],box['y']+box['height']/2);page.mouse.up();assert state()['session']['interaction']['minute']==45
@@ -119,7 +119,7 @@ with sync_playwright() as p:
  expect(page.locator('#import-status')).to_contain_text('JSON')
  page.locator('#import-file').set_input_files('/tmp/vuon-v2-backup.json');page.locator('#confirm-dialog').click()
  assert state()['version']==12 and state()['rewards']==['test:1']
- page.locator('#reset').click();page.locator('#cancel-dialog').click();assert state()['rewards']==['test:1']
+ page.locator('summary').filter(has_text='Về nội dung học và quản lý dữ liệu').click();page.locator('#reset').click();page.locator('#cancel-dialog').click();assert state()['rewards']==['test:1']
  # New island: new math progress unlocks individual material types, persistent three-world builder.
  current_size={'width':1194,'height':834}
  seed(page.evaluate("async()=>JSON.stringify((await import('./state.js')).fresh())"))

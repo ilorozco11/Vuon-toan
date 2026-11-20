@@ -50,3 +50,10 @@ test('activity help survives render and reload until acknowledgement, and can be
  const v=setup(JSON.stringify(old));await import('../dist/app.js?activity-help-first');v.click('[data-resume]');assert.deepEqual(v.state().seenActivities,[]);assert.ok(v.document.querySelector('.help-target'));v.click('[data-action="move"]');assert.deepEqual(v.state().seenActivities,[]);
  await import('../dist/app.js?activity-help-reload');v.click('[data-resume]');assert.ok(v.document.querySelector('#activity-understood'));v.click('#activity-understood');assert.deepEqual(v.state().seenActivities,['ten']);assert.equal(v.document.querySelector('#activity-help'),null);v.click('#activity-help-again');assert.ok(v.document.querySelector('#activity-help'));
 });
+test('parent weekly report routes to the evidence-based six-question drill and preserves family isolation',async t=>{
+ t.mock.timers.enable({apis:['setInterval','setTimeout']});const {emptyLearningHistory,localDay,shiftDay}=await import('../dist/learning-history.js');const {recordLearning}=await import('../dist/curriculum.js');const old=fresh(),day=localDay();old.learningHistory=emptyLearningHistory(shiftDay(day,-6));
+ for(let i=0;i<6;i++)recordLearning(old.learning,{phase:'test'},{skill:'mult2',type:'choice',prompt:'Bài '+i,answer:'2'},false,shiftDay(day,-i%2),old.learningHistory);
+ const v=setup(JSON.stringify(old));await import('../dist/app.js?weekly-parent');v.click('[data-nav="parent"]');const gate=v.document.querySelector('.parent-gate'),numbers=gate.textContent.match(/[0-9]+/g).map(Number);v.click(`[data-parent-answer="${numbers[0]*numbers[1]}"]`);
+ assert.equal(v.document.querySelector('[data-weekly-drill]').dataset.weeklyDrill,'mult2');v.click('[data-weekly-drill]');assert.equal(v.state().session.curriculum.skill,'mult2');assert.equal(v.state().session.questions.length,6);
+ v.click('.nav [data-nav="games"]');const before=JSON.stringify(v.state().learningHistory);v.click('[data-free="family"]');for(const side of ['adult','child'])v.click(`[data-family-answer="${side}:0"]`);assert.equal(JSON.stringify(v.state().learningHistory),before);assert.ok(v.document.querySelector('.family-complete'));
+});

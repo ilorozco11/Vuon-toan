@@ -57,3 +57,17 @@ jobs:
           name: browser-evidence
           path: /tmp/vuon-browser-artifacts
           if-no-files-found: warn
+
+  island-webkit:
+    name: Island flow (WebKit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: pip install playwright==1.62.0
+      - run: python -m playwright install --with-deps webkit
+      - name: Exercise island in WebKit
+        run: ISLAND_BROWSER_ONLY=1 BROWSER_ENGINE=webkit python3 scripts/test-browser.py

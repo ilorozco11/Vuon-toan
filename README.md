@@ -4,9 +4,9 @@ SPA tiếng Việt cho bé học Toán 2 cả năm. 84 bài, gồm 36 bài theo 
 
 ## Phát triển và kiểm tra
 
-- `npm start`: trong môi trường portable, xem giao diện tại http://localhost:4173 (chỉ dùng kiểm tra nội bộ, máy chủ tĩnh này không có cổng mật khẩu).
+- `npm start`: trong môi trường portable, xem giao diện tại http://localhost:4173 (máy chủ tĩnh không có các API sao lưu/bưu thiếp).
 - `npm run build`: tạo Worker chứa các tài nguyên từ `dist/` tại `build/server/index.js`.
-- `npm test`: kiểm tra câu hỏi, hoạt động trực quan, tiến độ và cổng mật khẩu; chạy build trước.
+- `npm test`: kiểm tra câu hỏi, hoạt động trực quan, tiến độ, truy cập trực tiếp và xác thực Hộ Chiếu; chạy build trước.
 - `python tests/browser.py`: kiểm tra 60 mẫu tương tác bằng chạm, buổi học, các cấp sân chơi, đảo/xưởng, lưu/tiếp tục, sửa sai, sao lưu và bố cục ở iPad dọc/ngang cùng điện thoại. Cần máy chủ đang chạy, Python Playwright và Chromium.
 - `python scripts/package-worker.py`: đóng gói `.openai/hosting.json` và `dist/server/index.js` tại gốc archive. Không đóng gói các tài nguyên học thành static public assets.
 
@@ -57,9 +57,9 @@ Chạm hai đồ chơi để nối một đường có hướng. Mỗi món có 
 
 `npm test` gồm kiểm thử logic, chuyển dữ liệu, xác thực bản sao, chuỗi đồ chơi và DOM/event qua LinkeDOM (không kiểm tra bố cục trình duyệt). Các kiểm thử Playwright có thể dùng `BASE_URL` để trỏ tới máy chủ đã được môi trường cho phép; không tự khởi động máy chủ. Khi môi trường Sites managed thiếu công cụ browser/preview, bỏ qua browser QA và ghi rõ giới hạn; không thay thế bằng máy chủ riêng.
 
-## Cổng mật khẩu
+## Truy cập app
 
-Worker kiểm tra cookie trước khi trả mọi tài nguyên, gửi `no-store`. Cookie HMAC, HttpOnly, Secure, SameSite=Lax, hết hạn sau 12 giờ. Đổi mật khẩu làm mất hiệu lực cookie cũ. POST yêu cầu cùng origin. Nút khóa không xóa tiến độ. Giới hạn thử sai theo IP trong bộ nhớ isolate là lớp giảm thử nhanh, không phải hạn mức toàn cục bền vững.
+Worker trả app và tài nguyên trực tiếp, không yêu cầu mật khẩu hoặc cookie. Phản hồi gửi `no-store`. Đường dẫn `/login` và `/logout` cũ chuyển về trang chủ và xóa cookie cũ. API ghi yêu cầu cùng origin; bản sao mã hóa vẫn cần mã Hộ Chiếu riêng. Việc bỏ cổng đăng nhập không thay đổi tiến độ trên thiết bị.
 
 ## Hành trình phá đảo — phiên bản dữ liệu 3
 

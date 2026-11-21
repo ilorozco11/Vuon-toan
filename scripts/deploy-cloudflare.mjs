@@ -19,14 +19,14 @@ async function request(path, method = 'GET', body) {
 }
 const path = `/workers/scripts/${encodeURIComponent(config.script_name)}`;
 const settings = await request(path + '/settings');
-const existing = new Set((settings.bindings || []).filter(b => b.type === 'secret_text').map(b => b.name));
-for (const name of ['SITE_PASSWORD', 'SESSION_SECRET']) {
-  if (!existing.has(name)) throw Error(`Configure ${name} as a Worker secret before deploying.`);
-}
 const d1 = (settings.bindings || []).find(b => b.type === 'd1' && b.name === 'VUON_DB');
 if (!d1) throw Error('Bind a Cloudflare D1 database as VUON_DB and apply migrations before deploying.');
-const migration = await request(`/d1/database/${encodeURIComponent(d1.id)}/query`, 'POST', {sql: "SELECT name FROM sqlite_master WHERE type='table' AND name='login_attempts'"});
-if (!migration[0]?.results?.length) throw Error('Apply migrations/0002_login_attempts.sql before deploying the login limiter.');
+const tables = await request(`/d1/database/${encodeURIComponent(d1.id)}/query`, 'POST', {sql: "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('vaults','vault_history','postcards')"});
+if (tables[0]?.results?.length !== 3) throw Error('Apply migrations/0001_vaults.sql before deploying backup and postcard APIs.');
+const safeguards = await request(`/d1/database/${encodeURIComponent(d1.id)}/query`, 'POST', {sql: "SELECT name FROM sqlite_master WHERE (type='table' AND name IN ('api_write_limits','api_storage_quota')) OR (type='trigger' AND name IN ('quota_vaults_insert','quota_vaults_update','quota_vaults_delete','quota_vault_history_insert','quota_vault_history_update','quota_vault_history_delete','quota_postcards_insert','quota_postcards_update','quota_postcards_delete'))"});
+if (safeguards[0]?.results?.length !== 11) throw Error('Apply migrations/0003_public_api_limits.sql before deploying public writes.');
+const quota = await request(`/d1/database/${encodeURIComponent(d1.id)}/query`, 'POST', {sql: 'SELECT id FROM api_storage_quota WHERE id=1'});
+if (!quota[0]?.results?.length) throw Error('Storage quota is not initialized. Do not deploy until migration 0003 is complete.');
 const form = new FormData();
 form.append('metadata', new Blob([JSON.stringify(config.metadata)], {type: 'application/json'}));
 form.append('worker.js', new Blob([source], {type: 'application/javascript+module'}), 'worker.js');

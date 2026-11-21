@@ -1,16 +1,16 @@
 # Vườn Toán
 
-SPA tiếng Việt cho bé học Toán 2 cả năm. 84 bài, gồm 36 bài theo mục lục Kết nối tri thức tập 1 và 48 bài bổ sung; tiến độ lưu tại trình duyệt. Triển khai bằng Worker ESM có cổng mật khẩu phía máy chủ, không công khai tài nguyên học khi chưa đăng nhập.
+SPA tiếng Việt cho bé học Toán 2 cả năm. 84 bài, gồm 36 bài theo mục lục Kết nối tri thức tập 1 và 48 bài bổ sung; tiến độ lưu tại trình duyệt. Triển khai bằng Worker ESM, mở app trực tiếp không cần mật khẩu đăng nhập. Mã Hộ Chiếu vẫn bảo vệ bản sao tiến độ riêng của bé.
 
 ## Phát triển và kiểm tra
 
-- `npm start`: trong môi trường portable, xem giao diện tại http://localhost:4173 (chỉ dùng kiểm tra nội bộ, máy chủ tĩnh này không có cổng mật khẩu).
+- `npm start`: trong môi trường portable, xem giao diện tại http://localhost:4173 (máy chủ tĩnh không có các API sao lưu/bưu thiếp).
 - `npm run build`: tạo Worker chứa các tài nguyên từ `dist/` tại `build/server/index.js`.
-- `npm test`: kiểm tra câu hỏi, hoạt động trực quan, tiến độ và cổng mật khẩu; chạy build trước.
+- `npm test`: kiểm tra câu hỏi, hoạt động trực quan, tiến độ, truy cập trực tiếp và xác thực Hộ Chiếu; chạy build trước.
 - `python tests/browser.py`: kiểm tra 60 mẫu tương tác bằng chạm, buổi học, các cấp sân chơi, đảo/xưởng, lưu/tiếp tục, sửa sai, sao lưu và bố cục ở iPad dọc/ngang cùng điện thoại. Cần máy chủ đang chạy, Python Playwright và Chromium.
 - `python scripts/package-worker.py`: đóng gói `.openai/hosting.json` và `dist/server/index.js` tại gốc archive. Không đóng gói các tài nguyên học thành static public assets.
 
-Đẩy đúng source commit trước khi save/deploy bằng Sites. Secrets `SITE_PASSWORD` và `SESSION_SECRET` cấu hình trong Sites hoặc Cloudflare Worker tương ứng. Không ghi vào Git.
+Đẩy đúng source commit trước khi save/deploy bằng Sites. Không cần secrets đăng nhập để mở app. Không ghi thông tin bí mật vào Git.
 
 ## Học tập
 
@@ -57,9 +57,9 @@ Chạm hai đồ chơi để nối một đường có hướng. Mỗi món có 
 
 `npm test` gồm kiểm thử logic, chuyển dữ liệu, xác thực bản sao, chuỗi đồ chơi và DOM/event qua LinkeDOM (không kiểm tra bố cục trình duyệt). Các kiểm thử Playwright có thể dùng `BASE_URL` để trỏ tới máy chủ đã được môi trường cho phép; không tự khởi động máy chủ. Khi môi trường Sites managed thiếu công cụ browser/preview, bỏ qua browser QA và ghi rõ giới hạn; không thay thế bằng máy chủ riêng.
 
-## Cổng mật khẩu
+## Truy cập app
 
-Worker kiểm tra cookie trước khi trả mọi tài nguyên, gửi `no-store`. Cookie HMAC, HttpOnly, Secure, SameSite=Lax, hết hạn sau 12 giờ. Đổi mật khẩu làm mất hiệu lực cookie cũ. POST yêu cầu cùng origin. Nút khóa không xóa tiến độ. Giới hạn thử sai theo IP trong bộ nhớ isolate là lớp giảm thử nhanh, không phải hạn mức toàn cục bền vững.
+Worker trả app và tài nguyên trực tiếp, không yêu cầu mật khẩu hoặc cookie. Phản hồi gửi `no-store`. Đường dẫn `/login` và `/logout` cũ chuyển về trang chủ và xóa cookie cũ. API ghi yêu cầu cùng origin; bản sao mã hóa vẫn cần mã Hộ Chiếu riêng. Việc bỏ cổng đăng nhập không thay đổi tiến độ trên thiết bị. API ghi có hạn mức D1 dùng chung (300 lần/giờ toàn dịch vụ, 30 lần/10 phút mỗi IP) và ngân sách dữ liệu 64 MiB, tính cả lịch sử. Khi chạm hạn mức, app vẫn mở và cho xuất tiến độ trên máy. Chi tiết trong [hướng dẫn phát hành](docs/stability-release.md#public-api-abuse-controls).
 
 ## Hành trình phá đảo — phiên bản dữ liệu 3
 
@@ -111,8 +111,8 @@ Chữ/nút theo thang lớn hiện có; iPad và điện thoại đặt sân kh�
 
 - Worker: `vuon-toan`, account `ndung-trn`.
 - URL: https://vuon-toan.ndung-trn.workers.dev
-- Cấu hình deploy qua REST API: `cloudflare.deploy.json`; entrypoint build là `build/server/index.js` (số assets được báo khi build, tất cả đi qua cổng đăng nhập).
-- `SITE_PASSWORD` (chỉ chữ số theo form hiện tại) và `SESSION_SECRET` là Worker secrets, không phải vars plaintext. Không ghi giá trị vào source, log hoặc issue.
+- Cấu hình deploy qua REST API: `cloudflare.deploy.json`; entrypoint build là `build/server/index.js` (số assets được báo khi build, truy cập trực tiếp).
+- Không cần `SITE_PASSWORD` hoặc `SESSION_SECRET`; các secret cũ được giữ nguyên khi deploy nhưng không còn được sử dụng.
 - Logs bật; traces lấy mẫu 10%; preview URL tắt.
 
 ### Deploy lại Worker đã setup
@@ -124,12 +124,12 @@ npm ci
 npm run deploy:cloudflare
 ```
 
-Lệnh build, chạy tests rồi upload qua Cloudflare API; bảo toàn secret và D1 binding hiện có. Script dừng nếu Worker chưa tồn tại, thiếu hai secret bắt buộc hoặc chưa bind D1 tên `VUON_DB`. Cần áp dụng `migrations/0001_vaults.sql` trước khi phát hành. CI GitHub hiện build và chạy toàn bộ test Node 24 trên push/PR; deploy sản xuất vẫn là thao tác chủ động.
+Lệnh build, chạy tests rồi upload qua Cloudflare API; bảo toàn secret và D1 binding hiện có. Script dừng nếu Worker chưa tồn tại, chưa bind D1 tên `VUON_DB` hoặc thiếu bảng sao lưu/bưu thiếp. Cần áp dụng `migrations/0001_vaults.sql` và `migrations/0003_public_api_limits.sql` trước khi phát hành. Script kiểm tra bảng hạn mức và các trigger tính dung lượng. CI GitHub hiện build và chạy toàn bộ test Node 24 trên push/PR; deploy sản xuất vẫn là thao tác chủ động.
 
-Sau deploy, kiểm tra trang login, assets bị chặn trước login, đăng nhập, trả lời một câu, reload/resume, đảo/xưởng và logout. Đổi hostname không tự chuyển localStorage; nếu có tiến độ trên site cũ, xuất bản sao ở đó rồi nhập trên URL mới.
+Sau deploy, kiểm tra app mở trực tiếp trong cửa sổ ẩn danh, trả lời một câu, reload/resume, đảo/xưởng và Hộ Chiếu. Đổi hostname không tự chuyển localStorage; nếu có tiến độ trên site cũ, xuất bản sao ở đó rồi nhập trên URL mới.
 
 Các bug đã review vẫn theo dõi ở issues #1–#6; cấu hình deploy này không sửa các bug đó.
 
 ### Bản sửa độ ổn định
 
-Xem [quy trình kiểm thử và phát hành](docs/stability-release.md). Bản này cần thêm migration `0002_login_attempts.sql` trên D1 trước khi deploy. Chạy toàn bộ browser suite bằng `python3 scripts/test-browser.py`; script tự quản lý server local. Khi mở nhiều tab, chỉ một tab giữ quyền sửa tiến độ; các tab còn lại có thể tải bản nháp và mở lại sau khi đóng tab đang học.
+Xem [quy trình kiểm thử và phát hành](docs/stability-release.md). Migration `0002_login_attempts.sql` là lịch sử của cổng đăng nhập đã bỏ; không còn cần cho bản mới. Chạy toàn bộ browser suite bằng `python3 scripts/test-browser.py`; script tự quản lý server local. Khi mở nhiều tab, chỉ một tab giữ quyền sửa tiến độ; các tab còn lại có thể tải bản nháp và mở lại sau khi đóng tab đang học.

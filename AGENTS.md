@@ -6,3 +6,5 @@
 - Parent conclusions require dated evidence and must disclose insufficient coverage and assistance.
 - Commit progress and rewards before announcing success; preserve old saves and verify migrations.
 - Add a regression test for every reproducible user-reported issue.
+- Open the app directly without a site password; keep encrypted backup authentication independent of app access.
+- Public cloud writes need durable service-wide admission and storage limits; Origin and self-selected backup tokens are not abuse controls. Test concurrent writes and quota rollback.

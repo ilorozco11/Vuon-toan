@@ -19,14 +19,10 @@ async function request(path, method = 'GET', body) {
 }
 const path = `/workers/scripts/${encodeURIComponent(config.script_name)}`;
 const settings = await request(path + '/settings');
-const existing = new Set((settings.bindings || []).filter(b => b.type === 'secret_text').map(b => b.name));
-for (const name of ['SITE_PASSWORD', 'SESSION_SECRET']) {
-  if (!existing.has(name)) throw Error(`Configure ${name} as a Worker secret before deploying.`);
-}
 const d1 = (settings.bindings || []).find(b => b.type === 'd1' && b.name === 'VUON_DB');
 if (!d1) throw Error('Bind a Cloudflare D1 database as VUON_DB and apply migrations before deploying.');
-const migration = await request(`/d1/database/${encodeURIComponent(d1.id)}/query`, 'POST', {sql: "SELECT name FROM sqlite_master WHERE type='table' AND name='login_attempts'"});
-if (!migration[0]?.results?.length) throw Error('Apply migrations/0002_login_attempts.sql before deploying the login limiter.');
+const tables = await request(`/d1/database/${encodeURIComponent(d1.id)}/query`, 'POST', {sql: "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('vaults','vault_history','postcards')"});
+if (tables[0]?.results?.length !== 3) throw Error('Apply migrations/0001_vaults.sql before deploying backup and postcard APIs.');
 const form = new FormData();
 form.append('metadata', new Blob([JSON.stringify(config.metadata)], {type: 'application/json'}));
 form.append('worker.js', new Blob([source], {type: 'application/javascript+module'}), 'worker.js');

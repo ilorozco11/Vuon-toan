@@ -8,13 +8,13 @@ This change addresses the bug/reliability tranche (#1–#8 and #24). Creative fe
 
 A newer/corrupt/unreadable save is never automatically replaced. Invalid active sessions are discarded without changing achievements, world or learning history. Session validation is phase-specific: result requires its corresponding record, active index must address a question, and manipulation data must have the required structure. Calendar corrections update only unanswered questions; already scored work is preserved.
 
-## Login policy and migration
+## Public access
 
-Apply `migrations/0002_login_attempts.sql` to the existing `VUON_DB` **before deploying**. It is additive and idempotent. The deployment script checks that the table exists and refuses to upload otherwise. No new Cloudflare binding is required.
+The app and embedded assets open directly without a site password, session cookie, or login database. Legacy `/login` and `/logout` routes redirect home and expire the old cookie. The toolbar no longer offers a lock action. Encrypted backups still require their independent `X-Sync-Auth` token; API mutations still require the same origin. Postcards remain limited to validated world data.
 
-Each bounded same-origin login attempt reserves one of five slots in a fixed ten-minute window using one D1 upsert with `RETURNING`. Attempts include correct passwords; successful login does not reset the window. This prevents a success reset from racing concurrent failures. Existing authenticated sessions do not consume login slots. A missing platform IP shares an `unknown` bucket rather than bypassing the limit. Buckets are keyed by HMAC; no passwords or raw IPs are stored. Each attempt cleans up at most 100 expired records. Missing database/table or database errors return 503, never fail open. Keep the limiter database primary binding (do not replace it with a read-replica-only connection).
+Only `migrations/0001_vaults.sql` and the `VUON_DB` binding are required for backup/postcard APIs. The deployment script verifies all three tables. `0002_login_attempts.sql` is historical: leave an existing table in place, but new deployments do not need it. Existing site secrets may remain unused; deployment preserves bindings.
 
-The Node test uses two independent Worker module instances sharing SQLite; the Miniflare test exercises actual workerd/D1 bindings with a 20-request burst. The pinned local workerd supports compatibility through 2026-08-06; that test uses this date. Deployment retains 2026-11-16, so release verification in Cloudflare remains necessary.
+Node tests cover anonymous assets, legacy routes, API authorization and origin checks. Miniflare verifies public access and authenticated vault creation/read with real workerd/D1 and no site secrets. The pinned runtime uses compatibility date 2026-08-06; production retains 2026-11-16.
 
 ## Verification
 
@@ -23,6 +23,7 @@ The Node test uses two independent Worker module instances sharing SQLite; the M
 - `python3 scripts/test-browser.py` owns the HTTP server, checks readiness, runs all five suites and always shuts it down. CI installs OS browser dependencies separately.
 - Browser logs/screenshots/traces are written to `/tmp/vuon-browser-artifacts`, uploaded by CI even on failure. Timeouts are bounded per suite. DOM tests model one writer; the real-browser storage suite verifies contention.
 
-Before release: export an existing schema-12 save, apply the migration to a staging D1, deploy a staging Worker, verify exact 5/10-minute policy there, and smoke-test login → daily trip → reload → parent report → export/import. Also verify an existing paid workshop run resumes without another debit. Do not send test bursts to production. No schema rollback is needed for the additive table; leave it in place if reverting Worker code. A rollback to code without the coordinated writer is not safe to mix with already open new tabs; require users to reload after release/rollback.
+Before release: export an existing schema-12 save and smoke-test anonymous app access → daily trip → reload → parent report → export/import. Also verify an existing paid workshop run resumes without another debit. No storage migration is needed for public access. A rollback to code without the coordinated writer is not safe to mix with already open new tabs; require users to reload after release/rollback.
+
 
 Physical Safari/iPad touch, speech, focus, downloads and the five-family pilot remain manual checks. Follow `feedback-validation.md`; Chromium does not substitute for these observations.

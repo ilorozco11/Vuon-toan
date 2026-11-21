@@ -53,7 +53,7 @@ Pure transitions already live in `workshop.js`; scheduling/rendering in `worksho
 
 | Original inventory groups | Owner | Automated evidence / gap |
 |---|---|---|
-| 1–2 login/cookie/limiter | worker/gate.js + D1 | Node + local workerd; staging Cloudflare release smoke remains |
+| 1–2 legacy login/cookie/limiter (removed) | worker/gate.js redirects old routes; app is public | Node + local workerd verify direct access and independent vault authorization |
 | 3–6 persistence/recovery/import | storage modules, state.js, app.js | migration/quota/reset/real two-tab tests |
 | 7–9 navigation/filter/session replace | app.js | DOM and browser; physical Safari focus remains |
 | 10–13 lesson/question/hints/matching | question-state.js, session-validation.js, app.js | answer→reload→correction, invalid state; no formal proof of all sequences |

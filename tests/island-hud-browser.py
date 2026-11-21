@@ -1,9 +1,10 @@
 """Browser smoke test. Run with the app served at http://localhost:4173 and Playwright installed."""
+import os
 from playwright.sync_api import sync_playwright
 
 
 def island(page):
-    page.goto('http://localhost:4173')
+    page.goto(os.environ.get('BASE_URL', 'http://127.0.0.1:4173'))
     page.locator('[data-nav=island]').first.evaluate('(e) => e.click()')
     assert page.locator('#creative-stage').is_visible()
 
@@ -13,7 +14,7 @@ def session(page):
 
 
 with sync_playwright() as p:
-    browser = p.chromium.launch(headless=True, executable_path='/usr/bin/chromium', args=['--no-sandbox'])
+    browser = p.chromium.launch(headless=True, executable_path=os.environ.get('CHROMIUM_PATH', '/usr/bin/chromium' if os.path.exists('/usr/bin/chromium') else None), args=['--no-sandbox'])
     for width, height in [(360, 640), (390, 844), (844, 390), (768, 1024), (1024, 768), (1440, 900)]:
         page = browser.new_page(viewport={'width': width, 'height': height})
         island(page)
@@ -52,11 +53,24 @@ with sync_playwright() as p:
     page.locator('[data-act=hud-close-help]').first.click()
     page.locator('[data-act=hud-camera]').click()
     page.locator('[data-act=camera-home]').click()
-    page.locator('[data-cell="7,7"]').click(force=True)
+    page.locator('[data-cell="7,7"]').click()
     saved = page.evaluate('Object.values(localStorage).map(x=>{try{return JSON.parse(x)}catch{return null}}).find(x=>x?.island).island')
     assert saved['worlds'][0]['voxels']['7,7,0']['material'] == 'grass'
+    page.locator('[data-block="7,7,0"][data-face=top]').click()
+    page.locator('[data-cell="10,10"]').click()
+    saved = page.evaluate('Object.values(localStorage).map(x=>{try{return JSON.parse(x)}catch{return null}}).find(x=>x?.island).island')
+    assert '10,10,0' in saved['worlds'][0]['voxels'] and '10,10,1' not in saved['worlds'][0]['voxels']
+    page.locator('[data-act=undo]').click()
+    page.locator('[data-act=undo]').click()
     page.locator('[data-act=undo]').click()
     saved = page.evaluate('Object.values(localStorage).map(x=>{try{return JSON.parse(x)}catch{return null}}).find(x=>x?.island).island')
     assert '7,7,0' not in saved['worlds'][0]['voxels']
+    page.set_viewport_size({'width': 360, 'height': 640})
+    page.locator('[data-act=redo]').click()
+    saved = page.evaluate('Object.values(localStorage).map(x=>{try{return JSON.parse(x)}catch{return null}}).find(x=>x?.island).island')
+    assert '7,7,0' in saved['worlds'][0]['voxels']
+    page.locator('.island-hotbar [data-act=hud-inventory]').first.click()
+    assert page.locator('.creative-advanced [data-tool=link]').is_visible()
+    page.locator('.creative-advanced [data-tool=link]').click()
     browser.close()
 print('Island HUD browser smoke test passed')

@@ -1,5 +1,6 @@
 import {choiceQuestion} from './question-policy.js';
 import {rand,shuffle,clockSvg} from './content.js';
+import {daysInMonth} from './grade2-questions.js';
 import {activityQuestion,activitySkills,fingerprint,remember} from './activities.js';
 export const levels=[{id:1,name:'Khởi đầu',icon:'🌱',detail:'Nhận biết và tính trực tiếp · chạm chọn'},{id:2,name:'Khám phá',icon:'🌼',detail:'Vận dụng một bước · chạm chọn'},{id:3,name:'Chinh phục',icon:'🏆',detail:'Suy luận nhiều bước · vẫn chạm chọn'}];
 export const worlds=[
@@ -93,6 +94,15 @@ if(world==='ten'){
 return choiceQuestion({...numberQuestion(prompt,answer,explanation,skill,hint,model,v),minLevel:level},level);
 }
 export function equation(m){if(m.op==='add')return `${m.a} + ${m.b} = ${m.a+m.b}`;if(m.op==='subtract')return `${m.a} − ${m.b} = ${m.a-m.b}`;if(m.op==='missingAdd')return `${m.total} − ${m.a} = ${m.total-m.a}`;if(m.op==='sequence')return `Mỗi bước thêm ${m.step}; ${m.a+(m.count-1)*m.step} + ${m.step} = ${m.a+m.count*m.step}`;if(m.op==='sum3')return `${m.a} + ${m.b} + ${m.c} = ${m.a+m.b+m.c}`;return `${m.a} + ${m.b} − ${m.c} = ${m.a+m.b-m.c}`}
+// Keep both the clue and its two-day answer inside the displayed month.
+export function repairTimeQuestCalendar(q){
+ const d=q.data,day=Math.max(3,Math.min(daysInMonth(d.year,d.month)-2,d.day)),delta=d.mode===4?2:-2,answer=String(day+delta);
+ const prompt=`Hôm nay ngày ${day} tháng ${d.month} năm ${d.year}. Chạm ngày ${delta>0?'sau':'trước'} đó 2 ngày.`;
+ const steps=[`Tìm ngày ${day}.`,`Đi ${delta>0?'tới':'lùi'} hai ngày.`,`Chọn ngày ${answer} tháng ${d.month} năm ${d.year}.`],explanation=steps.join(' ');
+ if(day===d.day&&q.answer===answer&&q.prompt===prompt&&q.explanation===explanation&&JSON.stringify(q.steps)===JSON.stringify(steps))return q;
+ const repaired={...q,data:{...d,day},answer,prompt,steps,explanation,hints:[q.hints?.[0]||'Đếm từng ngày trên lịch.',steps[0]]};
+ repaired.choices=[answer,...(q.choices||[]).filter(x=>String(x)!==answer)].slice(0,4);repaired.fingerprint=fingerprint(repaired);return repaired;
+}
 function leveledActivity(world,level,variant){let v=variant%6;if(world==='ten')v=level===1?[0,4][v%2]:level===3?[2,3,5][v%3]:[0,1,4][v%3];if(world==='shape')v=level===1?[0,1,3,5][v%4]:level===3?[2,4,5][v%3]:[0,1,3,4,5][v%5];if(world==='time')v=level===1?[0,3][v%2]:level===2?[1,3,4,5][v%4]:[2,4,5][v%3];let q;
  for(let n=0;n<300;n++){q=activityQuestion(world,v);if(world!=='ten'||level!==1||q.data.a>=8&&q.data.b<=4)break}
  const d=q.data;
@@ -103,7 +113,7 @@ function leveledActivity(world,level,variant){let v=variant%6;if(world==='ten')v
  const packs=level===3?shuffle([2,3,5,7,10,12]):shuffle([1,2,3,4,5,6]);const need=level===1?rand(2,6):packs[0]+packs[1],start=rand(1,level===3?12:5),mode=level===1?v%2:level===2?2+v%2:4+v%2;Object.assign(d,{packages:packs,start,extra:need,target:mode<2?need:start+need,remove:mode>=4,mode,need});q.answer=String(need);q.prompt=mode<2?`Chọn đủ ${need} ${d.unit} cho đơn hàng của Sóc.`:mode<4?`Có ${start} ${d.unit}, cần đủ ${start+need} ${d.unit}. Chọn phần cần thêm.`:`Có ${start+need} ${d.unit}. Chọn phần lấy ra để còn ${start} ${d.unit}.`;q.steps=[`Các nhãn đều dùng ${d.unit}.`,mode<2?`Cần tổng ${need} ${d.unit}.`:`Tìm phần chênh lệch: ${start+need} − ${start} = ${need}.`,`Chọn các gói có tổng ${need} ${d.unit}; có thể có nhiều cách đúng.`];
  }
  if(world==='shape'&&level===3){if(d.mode===2){d.lengths=[rand(6,12),rand(6,12),rand(6,12)];q.answer=String(d.lengths.reduce((a,b)=>a+b));q.steps=['Quan sát đủ ba đoạn.',`Cộng ${d.lengths.join(' + ')}.`,`Độ dài là ${q.answer} cm.`]}if(d.mode===5){d.start=rand(1,4);d.length=rand(2,6);q.prompt=`Đầu đoạn ở vạch ${d.start} cm. Chọn hai vạch để vẽ đoạn dài ${d.length} cm.`;q.answer=String(d.length);q.steps=[`Chọn đầu tại ${d.start}.`,`Tính vạch cuối: ${d.start} + ${d.length} = ${d.start+d.length}.`,`Chọn vạch ${d.start+d.length}; độ dài vẫn là ${d.length} cm.`]}}
- if(world==='time'&&level===3){if(d.mode<3){const h=rand(1,10),m=choose([0,30]),delta=choose([30,60]),total=h*60+m+delta;Object.assign(d,{h:Math.floor(total/60),m:total%60,startHour:h,startMinute:m});q.answer=`${d.h}:${d.m}`;q.prompt=`Bây giờ ${h} giờ ${m?'30':'00'} phút. Chỉnh đồng hồ đến lúc ${delta} phút nữa.`;q.steps=[`Bắt đầu từ ${h} giờ ${m} phút.`,`Thêm ${delta} phút. Mỗi 60 phút tăng 1 giờ.`,`Đồng hồ mới chỉ ${d.h} giờ ${d.m} phút.`]}else{const delta=d.mode===4?2:-2;q.answer=String(d.day+delta);q.prompt=`Hôm nay ngày ${d.day} tháng 10. Chạm ngày ${delta>0?'sau':'trước'} đó 2 ngày.`;q.steps=[`Tìm ngày ${d.day}.`,`Đi ${delta>0?'tới':'lùi'} hai ngày.`,`Chạm ngày ${q.answer}.`]}}
+ if(world==='time'&&level===3){if(d.mode<3){const h=rand(1,10),m=choose([0,30]),delta=choose([30,60]),total=h*60+m+delta;Object.assign(d,{h:Math.floor(total/60),m:total%60,startHour:h,startMinute:m});q.answer=`${d.h}:${d.m}`;q.prompt=`Bây giờ ${h} giờ ${m?'30':'00'} phút. Chỉnh đồng hồ đến lúc ${delta} phút nữa.`;q.steps=[`Bắt đầu từ ${h} giờ ${m} phút.`,`Thêm ${delta} phút. Mỗi 60 phút tăng 1 giờ.`,`Đồng hồ mới chỉ ${d.h} giờ ${d.m} phút.`]}else{q=repairTimeQuestCalendar(q)}}
  q.explanation=q.steps.join(' ');q.hints=[q.hints[0],q.steps[0]];q.minLevel=level;const ready=choiceQuestion(q,level);ready.fingerprint=fingerprint(ready);return ready;
 }
 export function questQuestion(world,level,variant,interactive=true){if(!worlds.some(w=>w.id===world)||![1,2,3].includes(level))throw Error('Unknown challenge');const q=interactive&&world!=='detective'?leveledActivity(world,level,variant):wordQuest(world,level,variant);q.quest={world,level,variant,interactive};q.templateId=`quest-${world}-${interactive?'touch':'puzzle'}-${variant%6}`;return q}

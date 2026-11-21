@@ -1,7 +1,7 @@
 import {choiceQuestion,minimumLevel,QUESTION_POLICY} from './question-policy.js';
 import {makeQuestion,lessons} from './content.js';
 import {basicActivity} from './activities.js';
-import {questQuestion,parseStage} from './quests.js';
+import {questQuestion,parseStage,repairTimeQuestCalendar} from './quests.js';
 import {MISSIONS,missionQuestion} from './island.js';
 import {makeSpotErrorQuestion,BUNNY_CONTENT_VERSION} from './bunny-tutor.js';
 export function replacementQuestion(old,index=0){
@@ -20,6 +20,9 @@ export function upgradeSession(s){
    changed=true;
    if(i===s.index)Object.assign(s,{interaction:null,matched:[],attempts:0,hintLevel:0,usedHint:false,wrong:false,needsRepair:false,retryMessage:'',demoStep:0,spotPhase:'find-bug',spotFoundStep:null,learningRecorded:false});
    return makeSpotErrorQuestion(old.misconception,i);
+  }
+  if(old.type==='activity'&&old.family==='time'&&[4,5].includes(old.data?.mode)&&s.questId&&parseStage(s.questId)?.world==='time'&&level===3&&i>=s.index&&!(i===s.index&&s.answered)&&s.phase!=='result'){
+   const repaired=repairTimeQuestCalendar(old);if(repaired!==old){changed=true;old=repaired;if(i===s.index)Object.assign(s,{interaction:null,matched:[],retryMessage:'',demoStep:0})}
   }
   if(old.type==='activity'&&old.family==='time'&&old.data?.mode>=3&&i>=s.index&&!(i===s.index&&s.answered)&&s.phase!=='result'){
    const corrected=`Chọn ngày ${old.answer} tháng ${old.data.month} năm ${old.data.year}.`;

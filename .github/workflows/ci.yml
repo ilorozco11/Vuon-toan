@@ -40,7 +40,7 @@ jobs:
   browser:
     name: Feedback flow (Chromium)
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
@@ -48,5 +48,12 @@ jobs:
           python-version: '3.12'
       - run: pip install playwright==1.62.0
       - run: python -m playwright install --with-deps chromium
-      - run: python3 -m http.server 4173 -d dist > /tmp/vuon-server.log 2>&1 &
-      - run: python3 tests/improvements-browser.py
+      - name: Run all browser suites with an owned local server
+        run: python3 scripts/test-browser.py
+      - name: Upload browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-evidence
+          path: /tmp/vuon-browser-artifacts
+          if-no-files-found: warn

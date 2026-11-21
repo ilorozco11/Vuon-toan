@@ -1,6 +1,7 @@
 -- Durable write admission and a 64 MiB payload budget, including retained history.
 -- A per-row allowance also bounds tiny-record growth. Existing data is preserved.
 
+-- Quota initialization is last: guarded writes fail closed until all triggers exist.
 -- statement
 CREATE TABLE IF NOT EXISTS api_write_limits (
  bucket TEXT PRIMARY KEY,
@@ -17,9 +18,6 @@ CREATE TABLE IF NOT EXISTS api_storage_quota (
  used_bytes INTEGER NOT NULL CHECK(used_bytes>=0),
  limit_bytes INTEGER NOT NULL CHECK(limit_bytes>=0)
 );
-
--- statement
-INSERT INTO api_storage_quota(id,used_bytes,limit_bytes) VALUES (1,(SELECT COALESCE(SUM(length(CAST(vaults.iv AS BLOB))+length(CAST(vaults.ciphertext AS BLOB))+256),0) FROM vaults)+(SELECT COALESCE(SUM(length(CAST(vault_history.iv AS BLOB))+length(CAST(vault_history.ciphertext AS BLOB))+128),0) FROM vault_history)+(SELECT COALESCE(SUM(length(CAST(postcards.payload AS BLOB))+128),0) FROM postcards),67108864) ON CONFLICT(id) DO NOTHING;
 
 -- statement
 CREATE TRIGGER IF NOT EXISTS quota_vaults_insert
@@ -110,3 +108,6 @@ BEGIN
    THEN RAISE(ABORT, 'storage_quota_exceeded') END;
  UPDATE api_storage_quota SET used_bytes=used_bytes+(-(length(CAST(OLD.payload AS BLOB))+128)) WHERE id=1;
 END;
+-- statement
+INSERT INTO api_storage_quota(id,used_bytes,limit_bytes) VALUES (1,(SELECT COALESCE(SUM(length(CAST(vaults.iv AS BLOB))+length(CAST(vaults.ciphertext AS BLOB))+256),0) FROM vaults)+(SELECT COALESCE(SUM(length(CAST(vault_history.iv AS BLOB))+length(CAST(vault_history.ciphertext AS BLOB))+128),0) FROM vault_history)+(SELECT COALESCE(SUM(length(CAST(postcards.payload AS BLOB))+128),0) FROM postcards),67108864) ON CONFLICT(id) DO NOTHING;
+

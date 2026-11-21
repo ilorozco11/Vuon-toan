@@ -17,7 +17,11 @@ with sync_playwright() as p:
     browser = p.chromium.launch(headless=True, executable_path=os.environ.get('CHROMIUM_PATH', '/usr/bin/chromium' if os.path.exists('/usr/bin/chromium') else None), args=['--no-sandbox'])
     for width, height in [(360, 640), (390, 844), (844, 390), (768, 1024), (1024, 768), (1440, 900)]:
         page = browser.new_page(viewport={'width': width, 'height': height})
+        page.goto(os.environ.get('BASE_URL', 'http://127.0.0.1:4173'))
+        page.evaluate("""async()=>{const {fresh}=await import('./state.js');const {MISSIONS,recordMission}=await import('./island.js');const s=fresh();for(const m of MISSIONS)recordMission(s.island,m.id,3,2);localStorage.setItem('vuontoan-v1',JSON.stringify(s))}""")
         island(page)
+        unobscured = page.evaluate("""()=>{const rects=[...document.querySelectorAll('.island-hud-top button,.island-hotbar,.creative-tools button,.creative-action-row button,.creative-camera button,.creative-camera span,.creative-stage-hint,.creative-status')].filter(e=>getComputedStyle(e).display!=='none'&&e.getClientRects().length).map(e=>e.getBoundingClientRect()).map(r=>({x1:Math.max(0,r.left),x2:Math.min(innerWidth,r.right),y1:Math.max(0,r.top),y2:Math.min(innerHeight,r.bottom)}));let xs=[...new Set(rects.flatMap(r=>[r.x1,r.x2]))].sort((a,b)=>a-b),area=0;for(let i=1;i<xs.length;i++){const a=xs[i-1],z=xs[i],ys=rects.filter(r=>r.x1<z&&r.x2>a).map(r=>[r.y1,r.y2]).sort((a,b)=>a[0]-b[0]);let total=0,start=-1,end=-1;for(const [y1,y2] of ys){if(y1>end){total+=Math.max(0,end-start);start=y1;end=y2}else end=Math.max(end,y2)}total+=Math.max(0,end-start);area+=(z-a)*total}return 1-area/(innerWidth*innerHeight)}""")
+        assert unobscured >= .70, (width, height, unobscured)
         rect = page.locator('#creative-stage').bounding_box()
         assert rect['width'] == width and rect['height'] == height
         for selector in ['.island-hotbar', '.island-hud-top']:

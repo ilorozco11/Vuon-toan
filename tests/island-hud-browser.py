@@ -14,7 +14,8 @@ def session(page):
 
 
 with sync_playwright() as p:
-    browser = p.chromium.launch(headless=True, executable_path=os.environ.get('CHROMIUM_PATH', '/usr/bin/chromium' if os.path.exists('/usr/bin/chromium') else None), args=['--no-sandbox'])
+    engine = os.environ.get('BROWSER_ENGINE', 'chromium')
+    browser = p.webkit.launch(headless=True) if engine == 'webkit' else p.chromium.launch(headless=True, executable_path=os.environ.get('CHROMIUM_PATH', '/usr/bin/chromium' if os.path.exists('/usr/bin/chromium') else None), args=['--no-sandbox'])
     for width, height in [(360, 640), (390, 844), (844, 390), (768, 1024), (1024, 768), (1440, 900)]:
         page = browser.new_page(viewport={'width': width, 'height': height})
         page.goto(os.environ.get('BASE_URL', 'http://127.0.0.1:4173'))
@@ -76,13 +77,14 @@ with sync_playwright() as p:
     page.locator('.island-hotbar [data-act=hud-inventory]').first.click()
     assert page.locator('.creative-advanced [data-tool=link]').is_visible()
     page.locator('.creative-advanced [data-tool=link]').click()
-    before = page.evaluate('Object.values(localStorage).map(x=>{try{return JSON.parse(x)}catch{return null}}).find(x=>x?.island).island.worlds[0]')
-    cdp = page.context.new_cdp_session(page)
-    cdp.send('Input.dispatchTouchEvent', {'type':'touchStart','touchPoints':[{'x':120,'y':300,'id':1},{'x':180,'y':300,'id':2}]})
-    cdp.send('Input.dispatchTouchEvent', {'type':'touchMove','touchPoints':[{'x':100,'y':300,'id':1},{'x':210,'y':300,'id':2}]})
-    cdp.send('Input.dispatchTouchEvent', {'type':'touchEnd','touchPoints':[]})
-    after = page.evaluate('Object.values(localStorage).map(x=>{try{return JSON.parse(x)}catch{return null}}).find(x=>x?.island).island.worlds[0]')
-    assert after['voxels'] == before['voxels'] and after['objects'] == before['objects']
-    assert after['camera']['zoom'] > before['camera']['zoom']
+    if engine == 'chromium':
+        before = page.evaluate('Object.values(localStorage).map(x=>{try{return JSON.parse(x)}catch{return null}}).find(x=>x?.island).island.worlds[0]')
+        cdp = page.context.new_cdp_session(page)
+        cdp.send('Input.dispatchTouchEvent', {'type':'touchStart','touchPoints':[{'x':120,'y':300,'id':1},{'x':180,'y':300,'id':2}]})
+        cdp.send('Input.dispatchTouchEvent', {'type':'touchMove','touchPoints':[{'x':100,'y':300,'id':1},{'x':210,'y':300,'id':2}]})
+        cdp.send('Input.dispatchTouchEvent', {'type':'touchEnd','touchPoints':[]})
+        after = page.evaluate('Object.values(localStorage).map(x=>{try{return JSON.parse(x)}catch{return null}}).find(x=>x?.island).island.worlds[0]')
+        assert after['voxels'] == before['voxels'] and after['objects'] == before['objects']
+        assert after['camera']['zoom'] > before['camera']['zoom']
     browser.close()
-print('Island HUD browser smoke test passed')
+print('Island HUD ' + engine + ' smoke test passed')

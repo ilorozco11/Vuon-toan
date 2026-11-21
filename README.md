@@ -59,7 +59,7 @@ Chạm hai đồ chơi để nối một đường có hướng. Mỗi món có 
 
 ## Truy cập app
 
-Worker trả app và tài nguyên trực tiếp, không yêu cầu mật khẩu hoặc cookie. Phản hồi gửi `no-store`. Đường dẫn `/login` và `/logout` cũ chuyển về trang chủ và xóa cookie cũ. API ghi yêu cầu cùng origin; bản sao mã hóa vẫn cần mã Hộ Chiếu riêng. Việc bỏ cổng đăng nhập không thay đổi tiến độ trên thiết bị.
+Worker trả app và tài nguyên trực tiếp, không yêu cầu mật khẩu hoặc cookie. Phản hồi gửi `no-store`. Đường dẫn `/login` và `/logout` cũ chuyển về trang chủ và xóa cookie cũ. API ghi yêu cầu cùng origin; bản sao mã hóa vẫn cần mã Hộ Chiếu riêng. Việc bỏ cổng đăng nhập không thay đổi tiến độ trên thiết bị. API ghi có hạn mức D1 dùng chung (300 lần/giờ toàn dịch vụ, 30 lần/10 phút mỗi IP) và ngân sách dữ liệu 64 MiB, tính cả lịch sử. Khi chạm hạn mức, app vẫn mở và cho xuất tiến độ trên máy. Chi tiết trong [hướng dẫn phát hành](docs/stability-release.md#public-api-abuse-controls).
 
 ## Hành trình phá đảo — phiên bản dữ liệu 3
 
@@ -124,7 +124,7 @@ npm ci
 npm run deploy:cloudflare
 ```
 
-Lệnh build, chạy tests rồi upload qua Cloudflare API; bảo toàn secret và D1 binding hiện có. Script dừng nếu Worker chưa tồn tại, chưa bind D1 tên `VUON_DB` hoặc thiếu bảng sao lưu/bưu thiếp. Cần áp dụng `migrations/0001_vaults.sql` trước khi phát hành. CI GitHub hiện build và chạy toàn bộ test Node 24 trên push/PR; deploy sản xuất vẫn là thao tác chủ động.
+Lệnh build, chạy tests rồi upload qua Cloudflare API; bảo toàn secret và D1 binding hiện có. Script dừng nếu Worker chưa tồn tại, chưa bind D1 tên `VUON_DB` hoặc thiếu bảng sao lưu/bưu thiếp. Cần áp dụng `migrations/0001_vaults.sql` và `migrations/0003_public_api_limits.sql` trước khi phát hành. Script kiểm tra bảng hạn mức và các trigger tính dung lượng. CI GitHub hiện build và chạy toàn bộ test Node 24 trên push/PR; deploy sản xuất vẫn là thao tác chủ động.
 
 Sau deploy, kiểm tra app mở trực tiếp trong cửa sổ ẩn danh, trả lời một câu, reload/resume, đảo/xưởng và Hộ Chiếu. Đổi hostname không tự chuyển localStorage; nếu có tiến độ trên site cũ, xuất bản sao ở đó rồi nhập trên URL mới.
 

@@ -137,7 +137,9 @@ with sync_playwright() as p:
   page.locator('[data-act="undo"]').click();assert '7,7,0' not in state()['island']['worlds'][0]['voxels']
   page.locator('[data-act="redo"]').click();page.reload();page.locator('.nav [data-nav="island"]').click()
   assert state()['version']==13 and state()['island']['worlds'][0]['voxels']['7,7,0']['material']=='grass'
-  page.locator('[data-act="hud-missions"]').click();expect(page.locator('[data-act="mission"][data-mission="m02"]')).to_be_enabled()
+  page.locator('[data-act="hud-missions"]').click()
+  page.locator('.expedition [data-tab="missions"]').click()
+  expect(page.locator('[data-act="mission"][data-mission="m02"]')).to_be_enabled()
   context=browser.new_context();context.add_init_script("Storage.prototype.setItem=function(){throw new DOMException('full','QuotaExceededError')}")
   denied=context.new_page();denied.goto(BASE_URL);denied.locator('[data-daily]').click();expect(denied.locator('#storage-note')).to_contain_text('không lưu')
   assert not errors,errors

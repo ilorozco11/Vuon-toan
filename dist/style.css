@@ -414,7 +414,7 @@ dialog { max-width: 600px; max-height: 85dvh; overflow: auto; }
 .island-study-shell .sidebar,.island-study-shell .topbar,.island-study-shell .pin-learning,.island-study-shell .footer-note{display:none}
 .island-study-shell .main{padding:0}.island-study-scene{position:fixed;inset:0;z-index:100;background:#d8eddf}.island-study-scene svg{width:100%;height:100%}
 .island-study-panel{position:fixed;z-index:101;inset:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));overflow:auto;overscroll-behavior:contain;background:#fffdf5f5;border:2px solid #302c27;border-radius:18px;padding:clamp(10px,3vw,28px)}
-.island-study-panel .study{max-width:900px;margin:auto}.island-study-shell #storage-note:not([hidden]){position:fixed;z-index:102;bottom:10px;left:10px;right:10px}
+.island-study-panel .study{max-width:900px;margin:auto}.island-study-panel #storage-note:not([hidden]){max-width:900px;margin:0 auto 10px}
 @media(min-width:800px){.island-study-panel{left:15%;right:15%}}
 .island-game[data-confirm=true] .creative-action-row>.btn:first-child{display:block;min-width:64px;flex:none;padding:4px;font-size:12px}
 .island-game .creative-tabs{max-height:calc(100dvh - 88px)}
@@ -438,3 +438,130 @@ dialog { max-width: 600px; max-height: 85dvh; overflow: auto; }
 @media(max-width:850px){.island-game .creative-stage-hint:not(.important){display:none}}
 @media(max-height:500px){.island-game .camera-toggle{display:block;font-size:11px;max-width:70px}.island-game[data-camera=false] .creative-camera>:not(.camera-toggle){display:none}.island-game[data-camera=true] .creative-camera>:not(.camera-toggle){display:block}}
 @media(max-height:500px){.island-game .creative-status{max-width:45%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+
+/* The chart and its landmarks live over the builder, outside the camera. */
+.island-game .expedition {
+  background: #fbfaf0;
+  color: #203e42;
+  padding: clamp(12px, 3vw, 32px);
+}
+.expedition h2 { margin: 0; }
+.expedition p { margin: .45rem 0 .85rem; }
+.exp-map-header, .exp-region-header {
+  max-width: 940px;
+  margin: 0 auto 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
+}
+.exp-region-header { justify-content: flex-start; margin-top: 14px; }
+.exp-chart {
+  position: relative;
+  max-width: 940px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 4px 14px;
+  padding: clamp(10px, 3vw, 26px);
+  border: 1px solid #91bdaf;
+  border-radius: 26px;
+  background:
+    repeating-radial-gradient(ellipse at left top, #ebf5dd55 0 1px, transparent 2px 30px),
+    linear-gradient(145deg,#e5f7e1,#adddd5 46%,#85c6cd);
+}
+#creative-island .exp-place {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 8px 3px 15px;
+  min-width: 0;
+  background: transparent;
+  color: #183c40;
+  border: 1px solid transparent;
+  border-radius: 16px;
+  cursor: pointer;
+}
+#creative-island .exp-place:hover:not(:disabled), #creative-island .exp-place:focus-visible {
+  background: #fffbe5a8;
+  outline: 2px solid #2d5e60;
+}
+#creative-island .exp-place:disabled { cursor: default; filter: saturate(.35); }
+.exp-terrain {
+  isolation: isolate;
+  position: relative;
+  width: min(100%, 148px);
+  height: clamp(65px, 12vw, 106px);
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  font-size: clamp(25px, 5vw, 44px);
+  padding: 0 6px 8px;
+  filter: drop-shadow(0 7px 4px #235a6338);
+}
+.exp-terrain::before, .exp-terrain::after {
+  z-index: -1;
+  content: '';
+  position: absolute;
+  width: 88%;
+  height: 59%;
+  bottom: 14%;
+  background: #42776c;
+  clip-path: polygon(0 41%,37% 0,100% 42%,100% 65%,65% 100%,0 66%);
+}
+.exp-terrain::after { bottom: 25%; background: var(--exp-color,#a5d694); }
+.exp-terrain div { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; min-height: 17px; }
+.exp-terrain i { font-size: clamp(12px, 2vw, 18px); font-style: normal; }
+.exp-place strong { font-size: clamp(13px,2vw,19px); overflow-wrap: anywhere; }
+.exp-place small { line-height: 1.25; }
+.exp-beacon {
+  grid-column: 1/-1;
+  grid-row: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 8px;
+  border-radius: 18px;
+  background: #eef7e59c;
+}
+.exp-lighthouse { position: relative; width: 48px; height: 70px; display: grid; justify-items: center; align-content: end; }
+.exp-lighthouse i { width: 40px; height: 16px; clip-path: polygon(0 100%,50% 0,100% 100%); background: #ad504b; }
+.exp-lighthouse b { width: 26px; height: 16px; border: 3px solid #ad504b; background: #f0e6c5; }
+.exp-lighthouse span { width: 43px; height: 38px; clip-path: polygon(21% 0,79% 0,100% 100%,0 100%); background: repeating-linear-gradient(#fff7dc 0 9px,#c36c59 9px 17px); }
+.exp-beacon.active .exp-lighthouse b { background: #ffd76d; box-shadow: 0 0 18px 7px #ffc95b; }
+.exp-lights,.exp-fleet { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.exp-lights span { width: 16px; height: 16px; border-radius: 50%; background: #c5d6cc; border: 1px solid #56766e; }
+.exp-lights .lit { background: var(--exp-color); outline: 2px solid #fff8de; }
+.exp-fleet { flex-basis: 100%; }
+.exp-fleet i { font-style: normal; font-size: 26px; background: var(--exp-color); border-radius: 50%; padding: 5px; animation: exp-dock .7s ease-out var(--boat-delay) both; }
+@keyframes exp-dock { from { opacity:0; transform:translate(-24px,12px); } }
+.exp-invitation, .exp-reward { max-width: 940px; margin: 12px auto; padding: 12px; background: #fff3cc; border-radius: 16px; }
+.exp-mission-list { max-width: 940px; margin: auto; display: grid; gap: 8px; }
+.exp-mission-list button { text-align: left; }
+.exp-mission-list .exp-next { border: 2px solid #47796b; background: #e4f4e5; }
+.exp-result { text-align: center; }
+.exp-result .exp-terrain { margin: auto; }
+.exp-result .score small { font-size: .52em; }
+.exp-result .lesson-actions { justify-content: center; }
+.exp-reward-art { width: 120px; height: 100px; }
+.exploration-activity { background: #eef5ed; border-radius: 16px; padding: clamp(8px,2vw,18px); }
+.exp-clue { color: #254e52; padding: 7px 9px; margin: 4px 0 8px; background: #e2f0e7; border-radius: 8px; overflow-wrap: anywhere; }
+.exp-answers, .exp-bins { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.exploration-activity .touch-tile { min-width: 44px; min-height: 44px; border: 1px solid #93b6a5; background: #fffdf1; color: #203e42; }
+.exploration-activity .touch-tile.chosen { background: #c8e8d0; border-color: #446d5d; }
+.exploration-activity .touch-tile:focus-visible { outline: 3px solid #335ca0; outline-offset: 2px; }
+.exp-bins .touch-tile { flex: 1 1 110px; }
+.exp-bins small { display: block; }
+.exp-bins-ready { animation: exp-dock .5s ease-out; }
+.exp-tokens .touch-tile { padding: 4px; }
+.exp-tokens .chosen { opacity: .38; }
+.exp-calendar { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 3px; text-align: center; }
+.exp-calendar .touch-tile { min-width: 0; padding: 0; }
+.exp-sr { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+@media (prefers-reduced-motion: reduce) {
+  .exp-fleet i, .exp-bins-ready { animation: none; }
+}

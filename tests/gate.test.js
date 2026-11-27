@@ -61,6 +61,19 @@ test('postcards enforce the strict allowlist and expiry',async()=>{
  response=await api('/api/postcards?code='+created.code,{});assert.equal(response.status,404);
 });
 
+test('postcards round-trip all six exploration gifts',async()=>{
+ const {explorationDecor}=await import('../dist/island-exploration.js');
+ api.db=new MockD1(schema);
+ const objects=explorationDecor.map(([kind],i)=>({id:'o'+(i+1),kind,x:i,y:0,z:0,rotation:0,color:i,setting:0}));
+ const payload={version:1,world:{id:'world-1',voxels:{},objects,links:{},nextId:objects.length+1,
+  camera:{zoom:1,rotation:0,panX:0,panY:0}}};
+ const response=await api('/api/postcards',{method:'POST',body:payload});
+ assert.equal(response.status,201);
+ const {code}=await response.json();
+ const restored=await api('/api/postcards?code='+code);
+ assert.deepEqual((await restored.json()).payload,payload);
+});
+
 test('durable admission spans isolates, credentials and API routes; missing IP is shared',async()=>{
  const second=(await import('data:text/javascript;base64,'+Buffer.from(source+'\n// second public isolate').toString('base64'))).default;
  const db=new MockD1(schema),e={VUON_DB:db};

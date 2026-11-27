@@ -18,7 +18,7 @@ test('vault encryption round-trips normalized progress, excludes active session 
  const state=fresh();state.days=['2026-11-18'];state.session={private:'unfinished'};state.sync={enabled:true,lastSyncedRevision:2};
  const keys=await deriveSyncKeys('ABCDEFGHIJKLMNOPQRSTUVWXY2');
  const envelope=await encryptState(state,keys.encKey),restored=await decryptState(envelope,keys.encKey,normalizeImport);
- assert.equal(restored.session,null);assert.deepEqual(restored.days,state.days);assert.equal(restored.version,12);
+ assert.equal(restored.session,null);assert.deepEqual(restored.days,state.days);assert.equal(restored.version,13);
  assert.equal(exportableState(state).session,null);
  const bytes=Buffer.from(envelope.ciphertext,'base64');bytes[0]^=1;
  await assert.rejects(()=>decryptState({...envelope,ciphertext:bytes.toString('base64')},keys.encKey,normalizeImport),/Không giải mã/);

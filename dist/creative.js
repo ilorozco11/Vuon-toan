@@ -1,3 +1,7 @@
+import {missionPassed} from './island-rules.js';
+export {missionPassed, ISLAND_RULES} from './island-rules.js';
+import {explorationDecor, explorationLights, explorationRewardId} from './island-exploration.js';
+
 export const SIZE=16, HEIGHT=6, MAX_TOYS=24;
 export const MATERIALS=[['grass','Cỏ','#b9d980'],['soil','Đất','#cba887'],['stone','Đá','#bacbd2'],['wood','Gỗ','#e0bc7f'],['brick','Gạch','#eaa18a'],['water','Nước','#93cfe6']];
 export const COLORS=['#b9d980','#ffd66d','#f6a6bd','#a8d8f0','#c5b5ee','#eea982','#f5edd8','#a8b5bd'];
@@ -10,7 +14,7 @@ export const TOYS=[
  {id:'spring',name:'Bệ nhún trên mây',icon:'☁️',mission:'m10',description:'Cho Thỏ nhảy một vòng trên mây rồi chạm đất.',settings:['Nhún thấp','Nhún vừa','Nhún cao']},
  {id:'robot',name:'Robot làm bánh',icon:'🤖',mission:'m12',description:'Làm một chiếc bánh ngộ nghĩnh, gửi tặng bạn ở cuối đường nối.',settings:['Bánh ngôi sao','Bánh trái tim','Bánh mặt cười']}
 ];
-export const DECOR=[['tree','Cây','🌳'],['flower','Hoa','🌷'],['flag','Cờ','🚩'],['door','Cửa','🚪'],['window','Cửa sổ','🪟'],['fence','Hàng rào','🪵'],['table','Bàn','🪑'],['chair','Ghế','🪑'],['lamp','Đèn','💡'],['gift','Hộp quà','🎁'],['cloud','Đám mây','☁️'],['sign','Biển hình','⭐']];
+export const DECOR=[['tree','Cây','🌳'],['flower','Hoa','🌷'],['flag','Cờ','🚩'],['door','Cửa','🚪'],['window','Cửa sổ','🪟'],['fence','Hàng rào','🪵'],['table','Bàn','🪑'],['chair','Ghế','🪑'],['lamp','Đèn','💡'],['gift','Hộp quà','🎁'],['cloud','Đám mây','☁️'],['sign','Biển hình','⭐'],...explorationDecor];
 const ideaGroups=[
  ['Nhà cửa kỳ quặc',['Nhà đội mũ cầu vồng','Lâu đài bánh sinh nhật','Khách sạn cho mây','Trường học của khủng long']],
  ['Công viên ngộ nghĩnh',['Sở thú trên trời','Sân nhún của Thỏ','Đường hầm ú òa','Vườn hoa biết hát']],
@@ -25,7 +29,6 @@ export const clone=value=>JSON.parse(JSON.stringify(value));
 export const cellKey=(x,y,z)=>`${x},${y},${z}`;
 export const positionOK=(p)=>p&&[p.x,p.y,p.z].every(Number.isInteger)&&p.x>=0&&p.x<SIZE&&p.y>=0&&p.y<SIZE&&p.z>=0&&p.z<HEIGHT;
 export const isToy=kind=>TOYS.some(t=>t.id===kind);
-export const ISLAND_RULES=2;
 export const MATERIAL_REWARDS=[
  {mission:'m01',material:'grass',decor:['tree','flower']},
  {mission:'m03',material:'wood',decor:['door','window']},
@@ -34,13 +37,8 @@ export const MATERIAL_REWARDS=[
  {mission:'m09',material:'brick',decor:['lamp','sign']},
  {mission:'m11',material:'water',decor:['cloud','gift']}
 ];
-export function missionPassed(island,id){
- if(island?.rulesVersion!==ISLAND_RULES||!/^m(0[1-9]|1[0-2])$/.test(id))return false;
- for(let n=1;n<=Number(id.slice(1));n++){const r=island.missions?.['m'+String(n).padStart(2,'0')];if(!r?.completed||!Number.isInteger(r.best)||r.best<2||r.best>3)return false}
- return true;
-}
 export const unlockedToys=island=>TOYS.filter(t=>missionPassed(island,t.mission)).map(t=>t.id);
-export function buildAccess(island){const rewards=MATERIAL_REWARDS.filter(r=>missionPassed(island,r.mission));return {materials:rewards.map(r=>r.material),decor:rewards.flatMap(r=>r.decor),toys:unlockedToys(island)}}
+export function buildAccess(island){const rewards=MATERIAL_REWARDS.filter(r=>missionPassed(island,r.mission));return {materials:rewards.map(r=>r.material),decor:rewards.flatMap(r=>r.decor).concat(explorationLights(island || {}).filter(light=>light.lit).map(light=>explorationRewardId(light.region))),toys:unlockedToys(island)}}
 export const rewardMission=id=>MATERIAL_REWARDS.find(r=>r.material===id||r.decor.includes(id))?.mission||TOYS.find(t=>t.id===id)?.mission;
 export const rewardName=id=>MATERIALS.find(m=>m[0]===id)?.[1]||DECOR.find(d=>d[0]===id)?.[1]||TOYS.find(t=>t.id===id)?.name||id;
 export function rewardsForMission(id){const r=MATERIAL_REWARDS.find(r=>r.mission===id);return r?[r.material,...r.decor]:TOYS.filter(t=>t.mission===id).map(t=>t.id)}

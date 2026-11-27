@@ -2,6 +2,8 @@ import {emptyWorld,validWorld,unlockedToys,buildAccess,worldAllowed,missionPasse
 import {wordQuest} from './quests.js';
 import {makeQuestion} from './content.js';
 import {fingerprint} from './activities.js';
+import {validExploration, explorationMission, explorationUnlocked, recordExploration} from './island-exploration.js';
+import {explorationQuestion, EXPLORATION_VARIANTS} from './exploration-questions.js';
 
 export const BLOCKS=['grass','soil','stone','wood','brick','water'];
 export const REGIONS=[
@@ -33,26 +35,43 @@ export function validLegacyIsland(i){
 function validRecords(i){return i&&Number.isInteger(i.blocks)&&i.blocks>=0&&i.blocks<=5000&&i.missions&&typeof i.missions==='object'&&!Array.isArray(i.missions)&&Object.entries(i.missions).every(([id,r])=>MISSIONS.some(m=>m.id===id)&&r&&r.completed===true&&Number.isInteger(r.best)&&r.best>=0&&r.best<=3&&Number.isInteger(r.attempts)&&r.attempts>0)&&(i.dailyBonus===null||typeof i.dailyBonus==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(i.dailyBonus)&&!isNaN(Date.parse(i.dailyBonus)))}
 export function validPreviousIsland(i){return !!(validRecords(i)&&Array.isArray(i.worlds)&&i.worlds.length===3&&i.worlds.every(validWorld)&&new Set(i.worlds.map(w=>w.id)).size===3&&i.worlds.some(w=>w.id===i.activeWorldId)&&i.worlds.every(w=>w.objects.every(o=>!['balloon','rainbow','mushroom','portal','spring','robot'].includes(o.kind)||i.missions[{balloon:'m02',rainbow:'m04',mushroom:'m06',portal:'m08',spring:'m10',robot:'m12'}[o.kind]]?.completed)))}
 export function validIsland(i){
- if(!i||i.rulesVersion!==ISLAND_RULES||!i.missions||typeof i.missions!=='object'||Array.isArray(i.missions))return false;
+ if(!i||i.rulesVersion!==ISLAND_RULES||!i.missions||typeof i.missions!=='object'||Array.isArray(i.missions)||!validExploration(i))return false;
  if(!Object.entries(i.missions).every(([id,r])=>MISSIONS.some(m=>m.id===id)&&r&&typeof r.completed==='boolean'&&Number.isInteger(r.best)&&r.best>=0&&r.best<=3&&r.completed===(r.best>=2)&&Number.isInteger(r.attempts)&&r.attempts>0&&islandUnlocked(i,id)))return false;
  if(!(i.dailyBonus===null||typeof i.dailyBonus==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(i.dailyBonus)&&!isNaN(Date.parse(i.dailyBonus))))return false;
  const access=buildAccess(i);
  return Array.isArray(i.worlds)&&i.worlds.length===3&&i.worlds.every(w=>validWorld(w)&&worldAllowed(w,access))&&new Set(i.worlds.map(w=>w.id)).size===3&&i.worlds.some(w=>w.id===i.activeWorldId);
 }
 export function migrateIsland(i){if(!i)return EMPTY_ISLAND();if(!validIsland(i))throw Error('Dữ liệu đảo mới không hợp lệ.');return JSON.parse(JSON.stringify(i))}
-export function islandUnlocked(i,id){const n=MISSIONS.findIndex(m=>m.id===id);return i?.rulesVersion===ISLAND_RULES&&n>=0&&(n===0||missionPassed(i,MISSIONS[n-1].id))}
+export function islandUnlocked(i,id){if(explorationMission(id))return explorationUnlocked(i,id);const n=MISSIONS.findIndex(m=>m.id===id);return i?.rulesVersion===ISLAND_RULES&&n>=0&&(n===0||missionPassed(i,MISSIONS[n-1].id))}
 export function recordMission(i,id,score,rulesVersion){
  if(rulesVersion!==ISLAND_RULES||i.rulesVersion!==ISLAND_RULES)throw Error('Hãy bắt đầu nhiệm vụ mới trên đảo này.');
  if(!Number.isInteger(score)||score<0||score>3)throw Error('Kết quả nhiệm vụ không hợp lệ.');
  if(!islandUnlocked(i,id))throw Error('Nhiệm vụ này chưa mở.');
+ if(explorationMission(id))return recordExploration(i,id,score);
  const wasPassed=missionPassed(i,id),old=i.missions[id],best=Math.max(old?.best??0,score);
  i.missions[id]={completed:best>=2,best,attempts:(old?.attempts||0)+1};
  return {passed:score>=2,newRewards:!wasPassed&&score>=2?rewardsForMission(id):[]};
 }
 export function markIslandDay(i,day){if(i.dailyBonus===day)return false;i.dailyBonus=day;return true}
-export function missionQuestions(id,recent={}){const m=MISSIONS.find(x=>x.id===id);if(!m)throw Error('Không tìm thấy nhiệm vụ.');const used=new Set();return [0,1,2].map((n)=>{let q,tries=0;do{q=missionQuestion(id,Math.floor(Math.random()*36)+n*3);q={...q,prompt:`${m.story} ${q.prompt}`};tries++}while((used.has(q.prompt)||(recent[q.skill]||[]).includes(fingerprint(q)))&&tries<60);used.add(q.prompt);return {...q,islandMission:id}})}
+export function missionQuestions(id,recent={}){const destination=explorationMission(id);if(destination){
+ const start=Math.floor(Math.random()*EXPLORATION_VARIANTS), used=new Set();
+ return [0,1,2].map(n=>{
+  let question;
+  for(let offset=0;offset<EXPLORATION_VARIANTS;offset++){
+   const candidate=missionQuestion(id,(start+n+offset)%EXPLORATION_VARIANTS);
+   const key=fingerprint(candidate);
+   if(used.has(key))continue;
+   question??=candidate;
+   if(!(recent[candidate.skill]||[]).includes(key)){question=candidate;break}
+  }
+  used.add(fingerprint(question));
+  return question;
+ });
+ }const m=MISSIONS.find(x=>x.id===id);if(!m)throw Error('Không tìm thấy nhiệm vụ.');const used=new Set();return [0,1,2].map((n)=>{let q,tries=0;do{q=missionQuestion(id,Math.floor(Math.random()*36)+n*3);q={...q,prompt:`${m.story} ${q.prompt}`};tries++}while((used.has(q.prompt)||(recent[q.skill]||[]).includes(fingerprint(q)))&&tries<60);used.add(q.prompt);return {...q,islandMission:id}})}
 
 export function missionQuestion(id,variant=0){
+ const destination=explorationMission(id);
+ if(destination)return explorationQuestion(destination,variant%EXPLORATION_VARIANTS);
  const m=MISSIONS.find(m=>m.id===id);if(!m)throw Error('Unknown mission');
  const world={geometry:'shape',clock:'time',finalcalc:'detective'}[m.skill];
  const q=m.region===2&&world?wordQuest(world,3,variant):makeQuestion(m.skill,variant,m.region+1);

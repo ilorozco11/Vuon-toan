@@ -19,7 +19,7 @@ try:
   except OSError:time.sleep(.1)
  else:raise RuntimeError('Browser server did not become ready')
  env={**os.environ,'BASE_URL':url}
- suites=['island-hud-browser.py'] if os.environ.get('ISLAND_BROWSER_ONLY')=='1' else ['activities-browser.py','quests-browser.py','calendar-regression-browser.py','creative-browser.py','island-hud-browser.py','improvements-browser.py','storage-browser.py']
+ suites=['island-hud-browser.py','exploration-browser.py'] if os.environ.get('ISLAND_BROWSER_ONLY')=='1' else ['activities-browser.py','quests-browser.py','calendar-regression-browser.py','creative-browser.py','island-hud-browser.py','exploration-browser.py','improvements-browser.py','storage-browser.py']
  for suite in suites:
   print('Running '+suite,flush=True)
   result=subprocess.run([sys.executable,'-u',str(root/'tests'/suite)],env=env,cwd=root,timeout=600,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)

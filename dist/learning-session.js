@@ -6,7 +6,7 @@ import {MISSIONS,missionQuestion} from './island.js';
 import {makeSpotErrorQuestion,BUNNY_CONTENT_VERSION} from './bunny-tutor.js';
 export function replacementQuestion(old,index=0){
  if(old.quest)return questQuestion(old.quest.world,old.quest.level,old.quest.variant+index,old.quest.interactive);
- if(old.islandMission)return missionQuestion(old.islandMission,index);
+ if(old.islandMission)return missionQuestion(old.islandMission,old.family==='exploration'?old.variant+index:index);
  if(old.type==='activity')return basicActivity(old.family,index,old.skill);
  if(old.type==='spot-error')return makeSpotErrorQuestion(old.misconception,index);
  return makeQuestion(old.skill,index,old.level||1);
@@ -14,7 +14,7 @@ export function replacementQuestion(old,index=0){
 export function upgradeSession(s){
  if(!s||!Array.isArray(s.questions))return false;
  let changed=false;
- const level=s.questId?parseStage(s.questId).level:s.islandMission?MISSIONS.find(m=>m.id===s.islandMission).region+1:s.curriculum?.level||lessons[s.lesson-1]?.minLevel||1;
+ const level=s.questId?parseStage(s.questId).level:s.islandMission?(MISSIONS.find(m=>m.id===s.islandMission)?.region??1)+1:s.curriculum?.level||lessons[s.lesson-1]?.minLevel||1;
  s.questions=s.questions.map((old,i)=>{
   if(old.type==='spot-error'&&old.contentVersion!==BUNNY_CONTENT_VERSION&&i>=s.index&&!(i===s.index&&s.answered)&&s.phase!=='result'){
    changed=true;

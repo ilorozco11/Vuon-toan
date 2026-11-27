@@ -35,7 +35,7 @@ test('calendar pruning includes today and thirteen prior days; rollback never de
 });
 test('schema 11 migration starts empty today, preserves achievements and never mutates its source',()=>{
  const old={...fresh(),version:11,rewards:['test:1'],results:{1:{best:5,last:5,attempts:1}}};delete old.learningHistory;
- const before=structuredClone(old),next=migrate(old);assert.equal(next.version,12);assert.deepEqual(next.learningHistory,emptyLearningHistory());assert.deepEqual(next.results,old.results);assert.deepEqual(old,before);assert.ok(validState(next));
+ const before=structuredClone(old),next=migrate(old);assert.equal(next.version,13);assert.deepEqual(next.learningHistory,emptyLearningHistory());assert.deepEqual(next.results,old.results);assert.deepEqual(old,before);assert.ok(validState(next));
  assert.equal(validLearningHistory({startedOn:'2026-02-30',days:{}}),false);assert.equal(validLearningHistory({startedOn:'2026-01-01',days:{bogus:{}}}),false);
  const invalid={...fresh(),learningHistory:{startedOn:'2026-11-01',days:{'2026-11-01':{bad:{}}}}};assert.equal(validState(invalid),false);assert.throws(()=>normalizeImport(invalid));
 });

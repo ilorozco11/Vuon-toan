@@ -4,11 +4,24 @@ import {parseStage} from './quests.js';
 import {islandUnlocked} from './island.js';
 import {ISLAND_RULES} from './creative.js';
 import {ACTIVITY_FAMILIES,initialInteraction} from './activities.js';
+import {explorationMission} from './island-exploration.js';
+import {explorationModel, validExplorationInteraction, EXPLORATION_VARIANTS} from './exploration-questions.js';
 import {validSpotError} from './bunny-tutor.js';
 const object=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const integer=(x,min=0,max=10000)=>Number.isInteger(x)&&x>=min&&x<=max;
 function questionOK(q){
  if(!object(q)||typeof q.prompt!=='string'||typeof q.explanation!=='string'||typeof q.answer!=='string')return false;
+ if(q.type==='activity'&&q.family==='exploration'){
+  const mission=explorationMission(q.islandMission);
+  if(!mission||q.skill!==mission.skill||!integer(q.variant,0,EXPLORATION_VARIANTS-1)||!object(q.data)||
+   !Array.isArray(q.data.labels)||!Array.isArray(q.steps)||!q.steps.every(t=>typeof t==='string')||
+   !Array.isArray(q.hints)||!q.hints.every(t=>typeof t==='string'))return false;
+  const model=explorationModel(mission.id,q.variant);
+  const labels=model.labels.map(String);
+  return q.prompt===model.prompt&&q.answer===String(model.answer)&&Object.keys(model).every(key=>
+   key==='labels'?JSON.stringify(q.data.labels.slice().sort())===JSON.stringify(labels.sort()):
+   JSON.stringify(q.data[key])===JSON.stringify(model[key]));
+ }
  if(q.type==='activity'){
   if(!object(q.data)||!ACTIVITY_FAMILIES.includes(q.family)||!Array.isArray(q.steps)||!q.steps.every(x=>typeof x==='string')||!Array.isArray(q.hints)||!q.hints.every(x=>typeof x==='string')||!Array.isArray(q.choices))return false;
   // Every field needed to initialize/render an activity must retain its structural type.
@@ -33,6 +46,7 @@ function interactionOK(s,q){
   else if(value===null){if(x[key]!==null&&!integer(x[key]))return false}
   else if(typeof x[key]!==typeof value||typeof value==='number'&&!Number.isFinite(x[key]))return false;
  }
+ if(q.family==='exploration')return validExplorationInteraction(q,x);
  if(q.family==='wallet'&&!(new Set(x.picked).size===x.picked.length&&x.picked.every(i=>integer(i,0,q.data.bills.length-1))))return false;
  if(q.family==='shop'&&!(new Set(x.selected).size===x.selected.length&&x.selected.every(i=>integer(i,0,q.data.packages.length-1))))return false;
  if(['time','clock15'].includes(q.family)&&(!integer(x.hour,1,12)||!integer(x.minute,0,59)))return false;
@@ -48,11 +62,13 @@ export function validSession(s,state){
    if(s.questions.length||s.index)return false;
    const total=s.game?s.total:5;if(!integer(total,1,100)||s.score>total)return false;
    if(s.questId&&!state.quests[s.questId])return false;
-   if(s.islandMission&&!state.island.missions[s.islandMission])return false;
+   if(s.islandMission&&!(state.island.missions[s.islandMission]||state.island.exploration?.[s.islandMission]))return false;
    if(!s.game&&!state.results[s.lesson])return false;
   }else if(s.index>=s.questions.length||s.score>s.index+Number(!!s.answered))return false;
   if(s.questId&&(!parseStage(s.questId)||s.game!==parseStage(s.questId).world||s.islandMission||s.curriculum))return false;
   if(s.islandMission&&(s.game!=='island'||s.islandRulesVersion!==ISLAND_RULES||!islandUnlocked(state.island,s.islandMission)))return false;
+  if(s.questions.some(q=>q.family==='exploration'&&q.islandMission!==s.islandMission))return false;
+  if(explorationMission(s.islandMission)&&s.questions.some(q=>q.family!=='exploration'))return false;
   if(s.curriculum&&(s.game!=='curriculum'||![1,2,3].includes(s.curriculum.level)||(s.curriculum.skill!==null&&!topicBySkill.has(s.curriculum.skill))))return false;
   if(s.game&&!['curriculum','island','detective','bunny','match',...ACTIVITY_FAMILIES].includes(s.game))return false;
   const q=s.questions[s.index];

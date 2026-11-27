@@ -83,7 +83,7 @@ test('adaptive trips revisit weak skills, include one new skill, and never requi
 });
 test('v7 migration preserves islands, wallet, scores and active sessions without inventing mastery',()=>{
  const old={...fresh(),version:7,results:{36:{best:5,last:5,attempts:2}},rewards:['test:36'],session:{lesson:36,phase:'test',questions:questionSet(lessons[35],5),index:2,score:2}};delete old.learning;
- const copy=structuredClone(old),up=migrate(old);assert.equal(up.version,12);assert.deepEqual(old,copy);assert.deepEqual(up.learning,emptyLearning());assert.deepEqual(up.session,old.session);assert.deepEqual(up.results,old.results);assert.deepEqual(up.island,old.island);assert.deepEqual(up.workshop,old.workshop);assert.ok(validState(up));
+ const copy=structuredClone(old),up=migrate(old);assert.equal(up.version,13);assert.deepEqual(old,copy);assert.deepEqual(up.learning,emptyLearning());assert.deepEqual(up.session,old.session);assert.deepEqual(up.results,old.results);assert.deepEqual(up.island,old.island);assert.deepEqual(up.workshop,old.workshop);assert.ok(validState(up));
  finishTest(up,84,5);recordLearning(up.learning,{},makeQuestion('mult2'),true,'2026-11-16');const restored=normalizeImport(JSON.parse(JSON.stringify(up)));assert.deepEqual(restored.learning,up.learning);assert.equal(restored.results[84].best,5);assert.equal(restored.session,null);assert.deepEqual(migrate(up),up);
  for(const change of [{skills:{bad:{}}},{skills:{mult2:{attempts:1,correct:2,samples:[]}}},{skills:{mult2:{attempts:1,correct:1,samples:[{key:'a',ok:true,day:'2026-02-31'}]}}}])assert.throws(()=>normalizeImport({...up,learning:change}));
 });

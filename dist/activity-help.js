@@ -1,4 +1,7 @@
+import {explorationHelp} from './exploration-questions.js';
+
 export function activityHelp(q){
+ if(q.family==='exploration')return {text:explorationHelp(q.data.mode),selector:'[data-action]'};
  const guides={
   ten:['Chạm một củ cà rốt để đưa vào khay. Sau đó chọn phép tính và bấm Kiểm tra.','[data-action="move"]'],
   line:['Chọn độ dài bước nhảy, chọn hướng rồi bấm Nhảy. Đến vị trí bé muốn thì bấm Kiểm tra.','[data-action="step"]'],

@@ -102,3 +102,21 @@ test('all 36 semester milestones unlock 12 island rewards with distinct displaye
  assert.equal(state().island.semester.seen.length,108);
  assert.equal(Object.keys(state().island.missions).length,12);
 });
+
+test('an exhausted semester lesson can still unlock its mission with independent answers',async t=>{
+ t.mock.timers.enable({apis:['setInterval','setTimeout']});
+ const {semesterBank}=await import('../dist/semester.js');
+ const saved=fresh();
+ saved.island.semester={best:{1:2,2:2,3:1},seen:semesterBank(3).flat().map(q=>q.semesterKey)};
+ const {click,state,document}=setup(JSON.stringify(saved));
+ await import('../dist/app.js?completed-review-bank');
+ click('.nav [data-nav="island"]');click('[data-mission="m01"]');
+ const dialog=document.querySelector('dialog');dialog.close=()=>dialog.remove();click('#confirm-dialog');
+ for(let i=0;i<3;i++){
+   const s=state().session,q=s.questions[i];assert.equal(s.semesterLesson,3);
+   if(i===2)click('#hint');
+   click(`[data-answer="${q.choices.indexOf(q.answer)}"]`);click('#next');
+ }
+ assert.equal(state().island.semester.best[3],2);
+ assert.equal(state().island.missions.m01.completed,true);
+});

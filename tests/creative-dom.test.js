@@ -38,3 +38,17 @@ test('hotbar shortcuts work while an island control has keyboard focus',()=>{con
 test('dragging moves the camera without reconstructing the SVG world',()=>{const v=setup(true,true);try{const scene=v.root.querySelector('#creative-stage svg'),world=scene.querySelector('[data-camera-world]'),before=world.getAttribute('transform');v.pointer('[data-cell="7,7"]');const current=v.root.querySelector('#creative-stage svg');v.pointer('#creative-stage','pointermove',{clientX:90,clientY:60});assert.equal(v.root.querySelector('#creative-stage svg'),current);assert.notEqual(current.querySelector('[data-camera-world]').getAttribute('transform'),before);v.pointer('#creative-stage','pointerup',{clientX:90,clientY:60});assert.equal(v.root.querySelector('#creative-stage svg'),current)}finally{v.dispose()}});
 
 test('occupied and outside targets show an invalid preview and never change the world',()=>{const v=setup(true,true);try{v.pick(7,7);v.pick(8,7);const before=clone(v.island.worlds[0].voxels);v.pointer('[data-block="7,7,0"][data-face="right"]');assert.equal(v.root.querySelector('[data-preview]').dataset.valid,'false');v.pointer('#creative-stage','pointerup');assert.deepEqual(v.island.worlds[0].voxels,before);assert.match(v.root.querySelector('.creative-status').textContent,/đã có vật/);v.pick(0,0);v.click('[data-act="camera-rotate"]');v.click('[data-act="camera-rotate"]');const edge=clone(v.island.worlds[0].voxels);v.pointer('[data-block="0,0,0"][data-face="left"]');assert.equal(v.root.querySelector('[data-preview]').dataset.valid,'false');v.pointer('#creative-stage','pointerup');assert.deepEqual(v.island.worlds[0].voxels,edge);assert.match(v.root.querySelector('.creative-status').textContent,/ngoài đảo/)}finally{v.dispose()}});
+
+test('copying green-painted sand preserves the paint and a fresh sand selection resets it',()=>{
+ const v=setup(true,true);
+ const block=x=>v.island.worlds[0].voxels[[x,7,0]];
+ const tapFace=x=>{v.pointer(`[data-block="${x},7,0"][data-face="top"]`);v.pointer('#creative-stage','pointerup')};
+ try{
+  v.click('[data-material="sand"]');v.pick(7,7);assert.equal(block(7).painted,undefined);
+  v.click('[data-tool="select"]');tapFace(7);v.click('[data-act="inspect-color"]');v.click('[data-color="0"]');
+  assert.equal(block(7).painted,true);
+  v.click('[data-tool="select"]');tapFace(7);v.click('[data-act="inspect-copy"]');v.pick(8,7);
+  assert.deepEqual(block(8),{material:'sand',color:0,painted:true});
+  v.click('[data-material="sand"]');v.pick(9,7);assert.equal(block(9).painted,undefined);
+ }finally{v.dispose()}
+});

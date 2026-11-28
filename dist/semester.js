@@ -47,7 +47,10 @@ function model(skill,form,n) {
     if(n%3===0)return [`Tháng ${month} năm ${year} có bao nhiêu ngày?`,last,`Lịch tháng ${month} kết thúc ở ngày ${last}.`];
     const date=n%22+1,weekday=new Date(Date.UTC(year,month-1,date)).getUTCDay();
     const label=['Chủ nhật','thứ Hai','thứ Ba','thứ Tư','thứ Năm','thứ Sáu','thứ Bảy'][weekday];
-    return [`Ngày ${date} tháng ${month} là ${label}. Cùng thứ đó tuần sau là ngày mấy?`,date+7,'Một tuần có 7 ngày, đếm thêm 7 từ ngày đã biết.'];
+    const next=new Date(Date.UTC(year,month-1,date+7));
+    const showYear=month===2 && date+7>=29;
+    return [`Ngày ${date} tháng ${month}${showYear?' năm '+year:''} là ${label}. Cùng thứ đó tuần sau là ngày mấy?`,
+      next.getUTCDate(),`Đếm thêm 7 ngày trên lịch được ngày ${next.getUTCDate()} tháng ${next.getUTCMonth()+1}.`];
   }
   if(skill==='clock' && form===0 && n%2===0){
     const hour=1+Math.floor(n/2)%12;
@@ -138,6 +141,8 @@ function model(skill,form,n) {
 function semanticKey(prompt,answer) {
   const numbers=prompt.match(/\d+/g)||[];
   let identity=prompt;
+  // Keep the same history key for a calendar prompt saved before the year was shown.
+  if(prompt.includes('Cùng thứ đó tuần sau'))identity=prompt.replace(/ năm \d{4} là /,' là ');
   if(/đơn vị nào để ghi/.test(prompt))identity='unit:'+answer;
   if(/Hôm nay là ngày/.test(prompt))identity=(prompt.includes('Ngày mai')?'tomorrow:':'yesterday:')+numbers[0];
   // Two 32-bit words keep lifetime history small enough for encrypted backups.
@@ -164,16 +169,33 @@ export function semesterBank(id) {
   }
   return cache.get(id);
 }
-export function semesterQuestions(id,seen) {
-  const used=new Set(seen), result=[];
-  for (const pool of semesterBank(id)) {
-    const fresh=pool.filter(q=>!used.has(q.semesterKey));
-    if(!fresh.length)return null;
-    const q=fresh[Math.floor(Math.random()*fresh.length)];
-    used.add(q.semesterKey);
+export function semesterQuestions(id,seen,allowReview=false) {
+  const history=new Set(seen), chosen=new Set(), result=[];
+  for(const pool of semesterBank(id)){
+    const available=pool.filter(q=>!chosen.has(q.semesterKey));
+    const fresh=available.filter(q=>!history.has(q.semesterKey));
+    const candidates=fresh.length?fresh:allowReview?available:[];
+    if(!candidates.length)return null;
+    const q=candidates[Math.floor(Math.random()*candidates.length)];
+    chosen.add(q.semesterKey);
     result.push(choiceQuestion(q,1));
   }
   return result;
+}
+
+// One pre-fix template used day 29 even when the following Thursday fell in March.
+export function repairSemesterCalendar(session) {
+  if(!Number.isInteger(session?.semesterLesson)||session.semesterLesson<1||
+     session.semesterLesson>36||!Array.isArray(session.questions))return session;
+  let repaired=false;
+  const questions=session.questions.map((q,form)=>{
+    if(q?.prompt!=='Ngày 22 tháng 2 là thứ Năm. Cùng thứ đó tuần sau là ngày mấy?'||q.answer!=='29')return q;
+    const fixed=semesterBank(session.semesterLesson)[form]?.find(entry=>entry.semesterKey===q.semesterKey);
+    if(!fixed)return q;
+    repaired=true;
+    return choiceQuestion(fixed,1);
+  });
+  return repaired?{...session,questions}:session;
 }
 export function nextSemesterLesson(island,mission) {
   const first=3*(Number(mission.slice(1))-1)+1;

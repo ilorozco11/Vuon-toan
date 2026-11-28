@@ -69,7 +69,7 @@ Mỗi chuyến đề xuất tối đa ba kỹ năng: ưu tiên kỹ năng đang 
 
 ## Kho câu mở khóa học kỳ I
 
-Mỗi lượt chọn một câu chưa gặp ở mỗi dạng. Các bài ôn dùng lại kỹ năng đã học. Sau khi gộp câu trùng giữa các bài, kho có **5006 câu**. Mỗi ba bài đạt mốc tự đúng 2/3 mở một nhóm phần thưởng. Cột số lượng đếm các dữ kiện và yêu cầu khác nhau trong từng dạng, trước khi trừ lịch sử của bé.
+Mỗi lượt ưu tiên một câu chưa gặp ở mỗi dạng. Khi một dạng hết câu mới, bé được chọn ôn lại để đạt mốc. Các bài ôn dùng lại kỹ năng đã học. Sau khi gộp câu trùng giữa các bài, kho có **5006 câu**. Mỗi ba bài đạt mốc tự đúng 2/3 mở một nhóm phần thưởng. Cột số lượng đếm các dữ kiện và yêu cầu khác nhau trong từng dạng, trước khi trừ lịch sử của bé.
 
 | Bài | Tên bài | Kỹ năng theo dạng | Số câu từng dạng | Câu riêng trong bài |
 |---:|---|---|---:|---:|

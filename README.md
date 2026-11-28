@@ -32,7 +32,7 @@ Sao lưu thiết bị chéo là tính năng chủ động trong Góc phụ huynh
 
 Ba thế giới riêng 24×24×10, 24 loại vật liệu, tám màu sơn và 12 đồ trang trí mở bằng toán. Loại đã mở được dùng không giới hạn. Bàn xây SVG nhìn chéo hỗ trợ chọn tầng, đặt/xóa/sơn/sao chép, xoay đồ vật, kéo góc nhìn, phóng/thu và xoay camera 90°. Chạm ô để xem trước, rồi bấm nút đặt; kéo không đặt nhầm khối. Có 30 bước hoàn tác/làm lại trong phiên, xác nhận khi xóa thế giới, xuất ảnh PNG và bản sao JSON.
 
-Học kỳ I có 36 mốc theo Toán 2 Kết nối tri thức, tập 1. Mỗi lượt gồm ba dạng câu hỏi. Tự đúng ít nhất 2/3 câu giúp bé đạt mốc của bài. Hoàn thành ba bài trong một nhóm sẽ mở phần thưởng nhiệm vụ tương ứng. Câu đã hiển thị được ghi theo hồ sơ, kể cả khi trả lời sai hoặc thoát giữa lượt. Khi hết câu mới, bé có thể chọn luyện lại ở chế độ ôn tập riêng.
+Học kỳ I có 36 mốc theo Toán 2 Kết nối tri thức, tập 1. Mỗi lượt gồm ba dạng câu hỏi. Tự đúng ít nhất 2/3 câu giúp bé đạt mốc của bài. Hoàn thành ba bài trong một nhóm sẽ mở phần thưởng nhiệm vụ tương ứng. Câu đã hiển thị được ghi theo hồ sơ, kể cả khi trả lời sai hoặc thoát giữa lượt. Khi một dạng hết câu mới, bé có thể chọn ôn lại dạng đó để đạt mốc. Các dạng còn lại vẫn ưu tiên câu mới.
 
 Cát, cát đỏ và sỏi rơi xuống khi mất điểm đỡ. Chạm hai khối nước và dung nham vào nhau để tạo đá núi lửa. Dùng công cụ Chọn trên TNT rồi bấm Kích nổ để phá các khối xây chung mặt. Bé có thể hoàn tác cả lần nổ và các khối rơi trong một bước.
 

@@ -108,18 +108,18 @@ function startIslandMission(id,requestedLesson){
   const lesson=explorationMission(id)?null:requestedLesson||nextSemesterLesson(state.island,id);
   const progress=lesson?ensureSemester(state):null;
   const questions=lesson?semesterQuestions(lesson,progress.seen):missionQuestions(id,state.recent);
-  const launch=(set,practiceOnly=false)=>{
+  const launch=set=>{
     state.session=createSession(lesson||7);
     Object.assign(state.session,{phase:'practice',game:'island',islandMission:id,islandRulesVersion:ISLAND_RULES,buildProgress:0,questions:set});
     if(lesson){
-      Object.assign(state.session,{semesterLesson:lesson,practiceOnly});
+      Object.assign(state.session,{semesterLesson:lesson,practiceOnly:false});
       markDisplayed(state.session,progress);
     }else set.forEach(q=>remember(state.recent,q));
     if(!save()){state=before;render();return}
     page='study';feedback='';render();window.scrollTo(0,0);
   };
   if(questions)launch(questions);
-  else confirmAction('Ôn lại câu cũ','Bài này đã hết lượt đủ ba dạng câu mới. Bé có muốn luyện lại? Lượt ôn này không tính mở khóa.',()=>launch(semesterQuestions(lesson,[]),true));
+  else confirmAction('Tiếp tục ôn bài?','Có dạng đã hết câu mới. Bé sẽ gặp lại một số câu. Tự làm đúng 2/3 câu vẫn được mở khóa.',()=>launch(semesterQuestions(lesson,progress.seen,true)));
  });
 }
 function islandResult(s,heading){

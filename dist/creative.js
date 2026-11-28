@@ -70,7 +70,7 @@ function applyEdit(w,a,allowed){
  let extraFalls=[];
  const p=a.position,key=p&&cellKey(p.x,p.y,p.z),o=p&&objectAt(w,p);
  if(['block','erase','paint','object','detonate'].includes(a.type)&&!positionOK(p))throw Error('Chọn một ô trên đảo, ở tầng 1 đến 10 nhé.');
- if(a.type==='block'){if(!allowed.materials?.includes(a.material))throw Error('Làm nhiệm vụ để mở loại khối này nhé.');if(occupied(w,p))throw Error('Ô này đã có vật. Bé chọn ô trống hoặc dùng bút sơn nhé.');if(!MATERIALS.some(m=>m[0]===a.material))throw Error('Vật liệu không hợp lệ.');w.voxels[key]={material:a.material,color:a.color}}
+ if(a.type==='block'){if(!allowed.materials?.includes(a.material))throw Error('Làm nhiệm vụ để mở loại khối này nhé.');if(occupied(w,p))throw Error('Ô này đã có vật. Bé chọn ô trống hoặc dùng bút sơn nhé.');if(!MATERIALS.some(m=>m[0]===a.material))throw Error('Vật liệu không hợp lệ.');w.voxels[key]={material:a.material,color:a.color};if(a.painted===true)w.voxels[key].painted=true}
  else if(a.type==='detonate'){if(w.voxels[key]?.material!=='tnt')throw Error('Chọn một khối TNT nhé.');delete w.voxels[key]}
  else if(a.type==='erase'){
   const partner=o?.partnerId?w.objects.find(item=>item.id===o.partnerId):null;

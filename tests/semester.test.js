@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {semesterBank,semesterQuestions,markDisplayed,ensureSemester} from '../dist/semester.js';
+import {semesterBank,semesterQuestions,markDisplayed,ensureSemester,repairSemesterCalendar} from '../dist/semester.js';
 import {fresh,normalizeImport} from '../dist/state.js';
 import {emptyWorld,editWorld,history,rememberEdit,undoEdit,redoEdit,MATERIALS,groundLevel} from '../dist/creative.js';
 
@@ -20,7 +20,10 @@ function solve(q) {
   if(p.startsWith('Kim phút'))return b;
   if(p.startsWith('Hôm nay'))return p.includes('mai')?a+1:a-1;
   if(p.includes('bao nhiêu ngày'))return new Date(Date.UTC(b,a,0)).getUTCDate();
-  if(p.includes('tuần sau'))return a+7;
+  if(p.includes('tuần sau')){
+    const length=b===2?(c&&c%4===0?29:28):[4,6,9,11].includes(b)?30:31;
+    return (a+6)%length+1;
+  }
   if(p.includes('giờ đến'))return b-a;
   if(p.includes('Kết thúc lúc'))return a+b;
   if(p.startsWith('Một hàng'))return a*4;
@@ -63,7 +66,11 @@ test('reserve only displayed problems, persist them on restore, and stop when a 
   assert.deepEqual(copy.session,session);
   assert.deepEqual(copy.island.semester.seen,[questions[0].semesterKey]);
   assert.ok(semesterQuestions(1,progress.seen).every(q=>!progress.seen.includes(q.semesterKey)));
-  assert.equal(semesterQuestions(1,semesterBank(1)[0].map(q=>q.semesterKey)),null);
+  const exhausted=semesterBank(1)[0].map(q=>q.semesterKey);
+  assert.equal(semesterQuestions(1,exhausted),null);
+  const review=semesterQuestions(1,exhausted,true);
+  assert.ok(exhausted.includes(review[0].semesterKey));
+  assert.ok(review.slice(1).every(q=>!exhausted.includes(q.semesterKey)));
 });
 test('terrain, one-cell TNT blast, falling stack, and lava contact replay atomically',()=>{
   const w=emptyWorld(),h=history(),access={materials:MATERIALS.map(m=>m[0]),decor:['tree'],toys:[]};
@@ -83,4 +90,18 @@ test('terrain, one-cell TNT blast, falling stack, and lava contact replay atomic
     block(second,x+1,1,0);assert.equal(w.voxels[[first==='water'?x+1:x,1,0]].material,'obsidian');
     undoEdit(w,h,access);assert.equal(w.voxels[[x,1,0]].material,first);
   }
+});
+
+test('the Thursday after February 22, 2029 falls on March 1, including resumed questions',()=>{
+  const fixed=semesterBank(30)[2].find(q=>q.prompt.includes('22 tháng 2 năm 2029'));
+  assert.equal(fixed.answer,'1');
+  assert.match(fixed.explanation,/ngày 1 tháng 3/);
+  const questions=semesterQuestions(30,[]);
+  questions[2]={...fixed,prompt:fixed.prompt.replace(' năm 2029',''),answer:'29',choices:['28','29','30']};
+  const original={semesterLesson:30,index:2,questions};
+  const repaired=repairSemesterCalendar(original);
+  assert.equal(repaired.index,2);
+  assert.equal(repaired.questions[2].answer,'1');
+  assert.ok(repaired.questions[2].choices.includes('1'));
+  assert.equal(original.questions[2].answer,'29');
 });

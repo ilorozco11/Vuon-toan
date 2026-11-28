@@ -565,3 +565,87 @@ dialog { max-width: 600px; max-height: 85dvh; overflow: auto; }
 @media (prefers-reduced-motion: reduce) {
   .exp-fleet i, .exp-bins-ready { animation: none; }
 }
+
+/* Làng Cảng Hải Âu */
+.harbor-compass,.harbor-intro,.harbor-prize{
+ display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap
+}
+.harbor-compass{background:#fff1ce;border:1px solid #ead199;border-radius:16px;padding:1rem;margin-bottom:1rem}
+.harbor-compass b,.harbor-compass small{display:block}
+.harbor-compass small{margin-top:.25rem;color:#544f3d}
+.harbor{max-width:900px;margin:0 auto;color:#234943;padding:0 0 1rem}
+.harbor h1{margin:0;color:#173e37}
+.harbor p{margin:.55rem 0 1rem}
+.harbor-nav{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem .9rem;margin-bottom:1rem}
+.harbor-nav .text-btn{min-height:44px}
+.harbor-intro,.harbor-work,.harbor-place-detail,.harbor-letter{
+ background:#fffcf2;border:1px solid #dfd8be;border-radius:22px;padding:clamp(1rem,3vw,2rem)
+}
+.harbor-intro p,.harbor-letter p,.harbor-place-detail p{margin-bottom:0}
+.harbor-map{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(.35rem,2vw,1.05rem);list-style:none;
+ padding:clamp(.55rem,2vw,1.3rem);margin:1rem 0;border:1px solid #9eccbb;border-radius:24px;
+ background:repeating-linear-gradient(-10deg,#d3eee5 0 28px,#dcefe7 29px 32px,#d3eee5 34px 55px)
+}
+.harbor-map li{min-width:0}
+.harbor-place{
+ width:100%;height:100%;min-height:8rem;display:flex;flex-direction:column;align-items:center;justify-content:center;
+ gap:.2rem;border-radius:17px;border:1px solid #b5c9ad;border-bottom:4px solid var(--harbor-place);
+ background:#fffbeb;color:#264a42;text-align:center;padding:.35rem;overflow-wrap:anywhere
+}
+.harbor-place svg{max-width:100%;width:78px;height:70px}
+.harbor-place:disabled{background:#eaf0e4;color:#59675d;border-color:#bdcabb}
+.harbor-place[aria-pressed=true]{outline:2px solid var(--harbor-place);outline-offset:2px}
+.harbor-map .built .harbor-place{background:#f8fce6}
+.harbor-place-detail details{margin:.65rem 0}
+.harbor-place-detail summary{cursor:pointer;color:#185d4b}
+.harbor-letter{margin-top:1rem;background:#fff1ce}
+.harbor-kicker{font-weight:800;color:var(--harbor-place,#286653)}
+.harbor-step{font-size:.9rem;color:#46554e}
+.harbor-prompt{font-weight:750}
+.harbor-controls{margin:.85rem 0}
+.harbor-diagram{display:block;width:min(100%,480px);height:auto;border-radius:14px;background:#e7f1e9;margin:.35rem 0 .65rem;color:#234943}
+.harbor-diagram text{fill:currentColor;font-family:inherit}
+.harbor-options{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:.6rem}
+.harbor-control{
+ appearance:none;min-height:44px;padding:.4rem .65rem;background:#fffcf5;border:1px solid #a7bfb5;
+ border-radius:11px;color:#234943;font:inherit;font-weight:700;cursor:pointer
+}
+.harbor-control:hover:not(:disabled){background:#e3f4eb}
+.harbor-control[aria-pressed=true]{border-color:#1e6d55;background:#d0eddd;box-shadow:inset 0 0 0 1px #1e6d55}
+.harbor button:focus-visible,.harbor input:focus-visible,.harbor summary:focus-visible{outline:3px solid #7358a5;outline-offset:2px}
+.harbor-bins{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(165px,100%),1fr));gap:.5rem}
+.harbor-bin{background:#ecf4eb;border:1px dashed #89aa98;border-radius:12px;padding:.4rem}
+.harbor-bin>div{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem;margin-top:.35rem;min-height:.9rem}
+.harbor-bank{grid-column:1/-1;background:#f8efda}
+.harbor-control[data-harbor=piece]{display:inline-flex;align-items:center;gap:.25rem;touch-action:none;cursor:grab}
+.harbor-money .harbor-control[data-harbor=piece]{background:#fff0bc;border-radius:5px;border-style:double}
+.harbor-money .harbor-control[data-harbor=piece][aria-pressed=true]{background:#d0eddd}
+.harbor-water-status,.harbor-feedback{font-size:.95rem}
+.harbor-water-status:empty,.harbor-feedback:empty{display:none}
+.harbor-water{animation:harbor-flow .65s ease-out}
+@keyframes harbor-flow{from{opacity:.12}to{opacity:1}}
+.harbor-calendar{max-width:420px;border:1px solid #c7d9cf;border-radius:14px;padding:.5rem;background:#eef6ef}
+.harbor-calendar-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:.4rem}
+.harbor-calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.15rem;text-align:center}
+.harbor-calendar-grid button{padding:.2rem;min-width:0}
+.harbor-calendar-grid [data-start]{border-bottom:3px solid #ad771e}
+.harbor-amount input{
+ margin:.3rem;width:7ch;min-height:44px;border:1px solid #a7bfb5;border-radius:9px;padding:.4rem;font:inherit;color:inherit
+}
+.harbor-help,.harbor-prize{padding:.75rem;border-radius:12px;background:#edf5e6}
+.harbor-prize{margin:.75rem 0;justify-content:flex-start}
+.harbor-prize p{flex:1 1 12rem;margin:0}
+.harbor-prize svg{width:68px;height:78px}
+.harbor-arrangement,.harbor-finale{padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:.5rem}
+.harbor-arrangement li,.harbor-finale li{padding:.45rem .65rem;border-radius:10px;background:#e7f1e9}
+.harbor-arrangement li span{margin-left:.5rem}
+.harbor-save-error{position:sticky;bottom:0;padding:.8rem;margin-top:.8rem;border:1px solid #bd8941;border-radius:12px;background:#fff2cf;z-index:2}
+.harbor-save-error p{margin-top:0}
+@media(max-width:500px){.harbor-place{font-size:.83rem}.harbor-place svg{height:52px}.harbor-place small{font-size:.75rem}}
+@media(prefers-reduced-motion:reduce){.harbor-water{animation:none}}
+.harbor-diagram[data-scale],.harbor-diagram[data-clock]{touch-action:none;cursor:crosshair}
+.harbor-calendar-head b{display:flex;align-items:center;gap:.45rem}
+.harbor-calendar-grid svg{display:block;width:min(100%,34px);height:auto;margin:auto}
+.harbor-calendar-grid svg text{fill:currentColor}
+.harbor-bin .harbor-cargo{display:block;width:80px;height:44px;margin:.3rem 0}

@@ -61,10 +61,11 @@ test('postcards enforce the strict allowlist and expiry',async()=>{
  response=await api('/api/postcards?code='+created.code,{});assert.equal(response.status,404);
 });
 
-test('postcards round-trip all six exploration gifts',async()=>{
+test('postcards round-trip all six exploration gifts and six harbor models',async()=>{
  const {explorationDecor}=await import('../dist/island-exploration.js');
+ const {HARBOR_MODELS}=await import('../dist/harbor-catalog.js');
  api.db=new MockD1(schema);
- const objects=explorationDecor.map(([kind],i)=>({id:'o'+(i+1),kind,x:i,y:0,z:0,rotation:0,color:i,setting:0}));
+ const objects=[...explorationDecor,...HARBOR_MODELS].map(([kind],i)=>({id:'o'+(i+1),kind,x:i,y:0,z:0,rotation:0,color:i%8,setting:0}));
  const payload={version:1,world:{id:'world-1',voxels:{},objects,links:{},nextId:objects.length+1,
   camera:{zoom:1,rotation:0,panX:0,panY:0}}};
  const response=await api('/api/postcards',{method:'POST',body:payload});

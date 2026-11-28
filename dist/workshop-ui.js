@@ -6,7 +6,7 @@ const b=(label,action,attrs='',cls='')=>`<button type="button" data-work="${acti
 export function mountWorkshop(root,island,world,api){
  let disposed=false,timer=null,auto=false,audio=null,message='',previewing=false,showFinale=false;
  const undo=[],redo=[];
- const get=()=>api.getWorkshop?.()||emptyWorkshop(),access=()=>buildAccess(island),toys=()=>world.objects.filter(o=>isToy(o.kind));
+ const get=()=>api.getWorkshop?.()||emptyWorkshop(),access=()=>buildAccess(island,api.getHarbor?.()),toys=()=>world.objects.filter(o=>isToy(o.kind));
  const reduced=()=>!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
  const ownRun=()=>get().run?.worldId===world.id?get().run:null;
  const busy=()=>get().run?.status==='active';

@@ -60,7 +60,7 @@ test('v12 migration retains island scenes, cameras and workshop state', async ()
   old.island.activeWorldId = 'world-2';
   const snapshot = structuredClone(old);
   const next = migrate(old);
-  assert.equal(next.version, 13);
+  assert.equal(next.version, 14);
   assert.deepEqual(next.island, old.island);
   assert.deepEqual(next.workshop, old.workshop);
   assert.deepEqual(old, snapshot);

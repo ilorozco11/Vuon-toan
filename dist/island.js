@@ -1,3 +1,4 @@
+import {validSemester} from './semester.js';
 import {emptyWorld,validWorld,unlockedToys,buildAccess,worldAllowed,missionPassed,rewardsForMission,ISLAND_RULES} from './creative.js';
 import {wordQuest} from './quests.js';
 import {makeQuestion} from './content.js';
@@ -35,7 +36,7 @@ export function validLegacyIsland(i){
 function validRecords(i){return i&&Number.isInteger(i.blocks)&&i.blocks>=0&&i.blocks<=5000&&i.missions&&typeof i.missions==='object'&&!Array.isArray(i.missions)&&Object.entries(i.missions).every(([id,r])=>MISSIONS.some(m=>m.id===id)&&r&&r.completed===true&&Number.isInteger(r.best)&&r.best>=0&&r.best<=3&&Number.isInteger(r.attempts)&&r.attempts>0)&&(i.dailyBonus===null||typeof i.dailyBonus==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(i.dailyBonus)&&!isNaN(Date.parse(i.dailyBonus)))}
 export function validPreviousIsland(i){return !!(validRecords(i)&&Array.isArray(i.worlds)&&i.worlds.length===3&&i.worlds.every(validWorld)&&new Set(i.worlds.map(w=>w.id)).size===3&&i.worlds.some(w=>w.id===i.activeWorldId)&&i.worlds.every(w=>w.objects.every(o=>!['balloon','rainbow','mushroom','portal','spring','robot'].includes(o.kind)||i.missions[{balloon:'m02',rainbow:'m04',mushroom:'m06',portal:'m08',spring:'m10',robot:'m12'}[o.kind]]?.completed)))}
 export function validIsland(i,harbor){
- if(!i||i.rulesVersion!==ISLAND_RULES||!i.missions||typeof i.missions!=='object'||Array.isArray(i.missions)||!validExploration(i))return false;
+ if(!i||i.rulesVersion!==ISLAND_RULES||!i.missions||typeof i.missions!=='object'||Array.isArray(i.missions)||!validExploration(i)||!validSemester(i.semester))return false;
  if(!Object.entries(i.missions).every(([id,r])=>MISSIONS.some(m=>m.id===id)&&r&&typeof r.completed==='boolean'&&Number.isInteger(r.best)&&r.best>=0&&r.best<=3&&r.completed===(r.best>=2)&&Number.isInteger(r.attempts)&&r.attempts>0&&islandUnlocked(i,id)))return false;
  if(!(i.dailyBonus===null||typeof i.dailyBonus==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(i.dailyBonus)&&!isNaN(Date.parse(i.dailyBonus))))return false;
  const access=buildAccess(i,harbor);

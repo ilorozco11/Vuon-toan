@@ -1,3 +1,4 @@
+import {semesterBank} from './semester.js';
 import {lessons} from './content.js';
 import {topicBySkill} from './curriculum.js';
 import {parseStage} from './quests.js';
@@ -62,11 +63,17 @@ export function validSession(s,state){
    if(s.questions.length||s.index)return false;
    const total=s.game?s.total:5;if(!integer(total,1,100)||s.score>total)return false;
    if(s.questId&&!state.quests[s.questId])return false;
-   if(s.islandMission&&!(state.island.missions[s.islandMission]||state.island.exploration?.[s.islandMission]))return false;
+   if(s.islandMission&&!s.semesterLesson&&!(state.island.missions[s.islandMission]||state.island.exploration?.[s.islandMission]))return false;
    if(!s.game&&!state.results[s.lesson])return false;
   }else if(s.index>=s.questions.length||s.score>s.index+Number(!!s.answered))return false;
   if(s.questId&&(!parseStage(s.questId)||s.game!==parseStage(s.questId).world||s.islandMission||s.curriculum))return false;
   if(s.islandMission&&(s.game!=='island'||s.islandRulesVersion!==ISLAND_RULES||!islandUnlocked(state.island,s.islandMission)))return false;
+  if(s.semesterLesson!==undefined&&(!integer(s.semesterLesson,1,36)||s.lesson!==s.semesterLesson||!state.island.semester||s.islandMission!=='m'+String(Math.ceil(s.lesson/3)).padStart(2,'0')||typeof s.practiceOnly!=='boolean'))return false;
+  if(s.semesterLesson&&s.phase!=='result'){
+    if(s.phase!=='practice'||s.questions.length!==3)return false;
+    const bank=semesterBank(s.lesson);
+    if(!s.questions.every((q,index)=>bank[index].some(base=>base.semesterKey===q.semesterKey && base.prompt===q.prompt && base.answer===q.answer) && q.choices.includes(q.answer)))return false;
+  }
   if(s.questions.some(q=>q.family==='exploration'&&q.islandMission!==s.islandMission))return false;
   if(explorationMission(s.islandMission)&&s.questions.some(q=>q.family!=='exploration'))return false;
   if(s.curriculum&&(s.game!=='curriculum'||![1,2,3].includes(s.curriculum.level)||(s.curriculum.skill!==null&&!topicBySkill.has(s.curriculum.skill))))return false;

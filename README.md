@@ -28,25 +28,27 @@ Ghi bản cập nhật và bản kỷ niệm cùng một lần `localStorage.set
 
 Sao lưu thiết bị chéo là tính năng chủ động trong Góc phụ huynh: Hộ Chiếu 130 bit sinh tại máy, tách khóa bằng HKDF và mã hóa AES-GCM trước khi gửi; máy chủ chỉ giữ ciphertext, verifier và ba revision gần nhất. Mã Hộ Chiếu thô không được gửi hoặc lưu trên máy chủ. Bưu thiếp đảo là bản chỉ đọc, không có tên/lời nhắn tự do và tự hết hạn sau 30 ngày. Ứng dụng không quảng cáo hay yêu cầu thông tin cá nhân. Không cam kết offline; kiểm thử Chromium mô phỏng iPad không thay thế thử trên Safari iPad vật lý.
 
-## Đảo phát minh kỳ quặc — dữ liệu phiên bản 6
+## Đảo phát minh kỳ quặc
 
-Ba thế giới riêng 16×16×6, sáu loại vật liệu, tám màu sơn và 12 đồ trang trí mở bằng toán. Loại đã mở được dùng không giới hạn. Bàn xây SVG nhìn chéo hỗ trợ chọn tầng, đặt/xóa/sơn/sao chép, xoay đồ vật, kéo góc nhìn, phóng/thu và xoay camera 90°. Chạm ô để xem trước, rồi bấm nút đặt; kéo không đặt nhầm khối. Có 30 bước hoàn tác/làm lại trong phiên, xác nhận khi xóa thế giới, xuất ảnh PNG và bản sao JSON.
+Ba thế giới riêng 24×24×10, 24 loại vật liệu, tám màu sơn và 12 đồ trang trí mở bằng toán. Loại đã mở được dùng không giới hạn. Bàn xây SVG nhìn chéo hỗ trợ chọn tầng, đặt/xóa/sơn/sao chép, xoay đồ vật, kéo góc nhìn, phóng/thu và xoay camera 90°. Chạm ô để xem trước, rồi bấm nút đặt; kéo không đặt nhầm khối. Có 30 bước hoàn tác/làm lại trong phiên, xác nhận khi xóa thế giới, xuất ảnh PNG và bản sao JSON.
 
-Giữ 12 nhiệm vụ toán, ba câu chạm chọn mỗi nhiệm vụ. Tự đúng ngay, không dùng gợi ý ít nhất 2/3 câu mới mở phần thưởng và nhiệm vụ tiếp theo. Điểm 0–1 được lưu để ôn lại; không cấp quyền. Câu sửa sai không tính điểm tự làm. Chơi lại tạo lượt câu mới, ưu tiên tránh lịch sử gần đây; thành tích tốt nhất và quyền đã mở không giảm. Lượt kết quả đã lưu không được ghi thưởng lại khi tải trang.
+Học kỳ I có 36 mốc theo Toán 2 Kết nối tri thức, tập 1. Mỗi lượt gồm ba dạng câu hỏi. Tự đúng ít nhất 2/3 câu giúp bé đạt mốc của bài. Hoàn thành ba bài trong một nhóm sẽ mở phần thưởng nhiệm vụ tương ứng. Câu đã hiển thị được ghi theo hồ sơ, kể cả khi trả lời sai hoặc thoát giữa lượt. Khi một dạng hết câu mới, bé có thể chọn ôn lại dạng đó để đạt mốc. Các dạng còn lại vẫn ưu tiên câu mới.
+
+Cát, cát đỏ và sỏi rơi xuống khi mất điểm đỡ. Chạm hai khối nước và dung nham vào nhau để tạo đá núi lửa. Dùng công cụ Chọn trên TNT rồi bấm Kích nổ để phá các khối xây chung mặt. Bé có thể hoàn tác cả lần nổ và các khối rơi trong một bước.
 
 | Nhiệm vụ | Phần thưởng |
 |---|---|
-| 1 | Cỏ, cây, hoa; mở tám màu sơn |
+| 1 | Cỏ, lá, rêu, đất phủ tuyết, cây, hoa và tám màu sơn |
 | 2 | Bến bóng bay |
-| 3 | Gỗ, cửa, cửa sổ |
+| 3 | Gỗ, ván sồi, ván bạch dương, kính, cửa, cửa sổ |
 | 4 | Máy phun cầu vồng |
-| 5 | Đất, hàng rào, cờ |
+| 5 | Đất, cát, cát đỏ, đất sét, hàng rào, cờ |
 | 6 | Nấm âm nhạc |
-| 7 | Đá, bàn, ghế |
+| 7 | Đá, sỏi, đá cuội, đá sa thạch, bàn, ghế |
 | 8 | Cặp cổng |
-| 9 | Gạch, đèn, biển hình |
+| 9 | Gạch, quặng than, quặng sắt, TNT, đèn, biển hình |
 | 10 | Bệ nhún |
-| 11 | Nước, đám mây, hộp quà |
+| 11 | Nước, dung nham, đá núi lửa, đá phát sáng, đám mây, hộp quà |
 | 12 | Robot làm bánh |
 
 `buildAccess` suy ra `{materials, decor, toys}` từ chuỗi nhiệm vụ đạt thuộc luật hiện tại. `editWorld`, `undoEdit`, `redoEdit` đều nhận quyền này và từ chối công trình có vật liệu bị khóa trước khi thay dữ liệu. Không còn số dư khối trong đảo mới. `recordMission` yêu cầu phiên có đúng mã luật và trả `{passed, newRewards}`. Phiên nhiệm vụ cũ không được tiếp tục cấp thưởng.

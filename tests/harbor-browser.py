@@ -35,7 +35,8 @@ def unlock_compass(page):
     enter_compass(page)
     assert page.locator('[data-act=harbor]').count() == 0
     page.locator('.expedition [data-mission=m01]').tap()
-    for _ in range(3):
+    for step in range(9):
+        if step in (3,6): page.locator("#island-replay").tap()
         session = saved(page)['session']
         question = session['questions'][session['index']]
         page.locator(f'[data-answer="{question["choices"].index(question["answer"])}"]').tap()
@@ -255,9 +256,10 @@ def desktop(browser):
     with check_errors(page):
         page.goto(BASE)
         import_v13(page)
-        page.evaluate("""key => {
+        page.evaluate("""async key => {
+          const {SIZE,HEIGHT,groundLevel}=await import("./island-materials.js");
           const s=JSON.parse(localStorage.getItem(key)), w=s.island.worlds[0];
-          for (let z=0;z<6;z++) for (let y=0;y<16;y++) for (let x=0;x<16;x++)
+          for (let y=0;y<SIZE;y++) for (let x=0;x<SIZE;x++) for (let z=groundLevel(x,y);z<HEIGHT;z++)
             w.voxels[[x,y,z]]={material:'grass',color:0};
           localStorage.setItem(key,JSON.stringify(s));
         }""",KEY)

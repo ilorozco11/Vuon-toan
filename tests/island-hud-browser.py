@@ -43,7 +43,8 @@ with sync_playwright() as p:
     page.locator('[data-nav=island][aria-label]').last.click()
     page.locator('[data-act=mission]').first.click()
     assert session(page)['index'] == 0
-    for _ in range(3):
+    for step in range(9):
+        if step in (3,6): page.locator("#island-replay").click()
         current = session(page)
         question = current['questions'][current['index']]
         page.locator('[data-answer="%d"]' % question['choices'].index(question['answer'])).click()
@@ -86,5 +87,27 @@ with sync_playwright() as p:
         after = page.evaluate('Object.values(localStorage).map(x=>{try{return JSON.parse(x)}catch{return null}}).find(x=>x?.island).island.worlds[0]')
         assert after['voxels'] == before['voxels'] and after['objects'] == before['objects']
         assert after['camera']['zoom'] > before['camera']['zoom']
+    # A real touch detonates the selected block, settles the stack and undoes the whole edit.
+    page = browser.new_page(viewport={'width':390,'height':844},has_touch=True)
+    page.goto(os.environ.get('BASE_URL', 'http://127.0.0.1:4173'))
+    page.evaluate("""async()=>{
+      const {fresh}=await import('./state.js'),{MISSIONS,recordMission}=await import('./island.js');
+      const s=fresh();for(const m of MISSIONS)recordMission(s.island,m.id,3,2);
+      const blocks=s.island.worlds[0].voxels;
+      blocks['7,7,0']={material:'tnt',color:0};blocks['6,7,0']={material:'wood',color:1};
+      blocks['6,7,1']={material:'sand',color:0};localStorage.setItem('vuontoan-v1',JSON.stringify(s))
+    }""")
+    island(page)
+    page.locator('.creative-tools [data-tool="select"]').tap()
+    page.locator('[data-block="7,7,0"][data-face="top"]').tap()
+    page.locator('[data-act="detonate"]').tap()
+    def blocks():
+        return page.evaluate("JSON.parse(localStorage.getItem('vuontoan-v1')).island.worlds[0].voxels")
+    assert blocks()=={'6,7,0':{'material':'sand','color':0}}
+    page.locator('[data-act="undo"]').tap()
+    assert blocks()['7,7,0']['material']=='tnt' and blocks()['6,7,1']['material']=='sand'
+    page.locator('[data-act="redo"]').tap()
+    island(page)
+    assert blocks()['6,7,0']['material']=='sand'
     browser.close()
 print('Island HUD ' + engine + ' smoke test passed')

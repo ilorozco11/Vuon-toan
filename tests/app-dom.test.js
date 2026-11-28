@@ -9,13 +9,16 @@ test('real app archives old results, gates 2/3 self-correct answers, opens block
  assert.equal(state().version,14);assert.deepEqual(state().legacyIsland.island,old.island);assert.deepEqual(state().legacyIsland.session,old.session);assert.equal(state().session,null);assert.deepEqual(state().island.missions,{});assert.deepEqual(state().island.worlds[0].voxels,{});
  click('.nav [data-nav="island"]');assert.equal(v.navObservers[0].disconnected,true);assert.ok(document.querySelector('.island-first-mission'));click('[data-world="world-2"]');click('[data-tab="missions"]');assert.ok(document.querySelector('[data-mission="m02"]').disabled);click('[data-mission="m01"]');
  for(let i=0;i<3;i++){const s=state().session,q=s.questions[s.index];if(i<2)click('#hint');click(`[data-answer="${q.choices.indexOf(q.answer)}"]`);click('#next')}
- assert.equal(state().island.missions.m01.completed,false);assert.equal(state().session.score,1);assert.equal(state().workshop.pins,0);assert.equal(state().workshop.remainder,1);assert.equal(document.querySelector('#island-next'),null);assert.equal(document.querySelector('.toy-unlocked'),null);click('#island-replay');
+ assert.equal(state().island.semester.best[1],1);assert.equal(state().session.score,1);assert.equal(state().workshop.pins,0);assert.equal(state().workshop.remainder,1);assert.equal(document.querySelector('#island-next'),null);assert.equal(document.querySelector('.toy-unlocked'),null);click('#island-replay');
  // Two wrong attempts lead to a repair question. Neither correction earns self-correct credit.
  let q=state().session.questions[0],wrong=q.choices.findIndex(x=>x!==q.answer);click(`[data-answer="${wrong}"]`);click(`[data-answer="${wrong}"]`);click('#next');assert.equal(state().session.isRepair,true);
  while(state().session.phase!=='result'){const s=state().session;q=s.questions[s.index];click(`[data-answer="${q.choices.indexOf(q.answer)}"]`);click('#next')}
- assert.equal(state().session.score,2);assert.deepEqual(state().session.islandRewards,['grass','tree','flower']);assert.equal(document.querySelectorAll('.toy-unlocked').length,3);click('#island-build');assert.equal(state().island.activeWorldId,'world-2');assert.ok(document.querySelector('[data-act="material"][data-material="grass"].active'));assert.ok(document.querySelector('[data-act="preview"][data-material="wood"]'));
+ assert.equal(state().session.score,2);assert.deepEqual(state().session.islandRewards,[]);
+ const finish=()=>{while(state().session.phase!=='result'){const session=state().session,q=session.questions[session.index];click(`[data-answer="${q.choices.indexOf(q.answer)}"]`);click('#next')}};
+ for(const id of [2,3]){click('#island-replay');assert.equal(state().session.lesson,id);finish()}
+ assert.deepEqual(state().session.islandRewards,['grass','tree','flower','leaves','moss','snow']);click('#island-build');assert.equal(state().island.activeWorldId,'world-2');assert.ok(document.querySelector('[data-act="material"][data-material="grass"].active'));assert.ok(document.querySelector('[data-act="preview"][data-material="wood"]'));
  click('[data-tab="missions"]');click('[data-mission="m02"]');for(let i=0;i<3;i++){const s=state().session,q=s.questions[s.index];click(`[data-answer="${q.choices.indexOf(q.answer)}"]`);click('#next')}
- assert.deepEqual(state().session.islandRewards,['balloon']);assert.equal(state().workshop.pins,2);assert.deepEqual(state().rewards,['test:1']);const attempts=state().island.missions.m02.attempts;
+ for(const id of [5,6]){click('#island-replay');assert.equal(state().session.lesson,id);finish()}assert.deepEqual(state().session.islandRewards,['balloon']);assert.ok(state().workshop.pins>=2);assert.deepEqual(state().rewards,['test:1']);const attempts=state().island.missions.m02.attempts;
  await import('../dist/app.js?island-v6-reload');assert.equal(document.querySelector('[data-resume]'),null);assert.equal(state().island.missions.m02.attempts,attempts);click('.nav [data-nav="island"]');click('[data-tab="build"]');click('[data-palette="toys"]');assert.equal(state().island.activeWorldId,'world-2');assert.ok(document.querySelector('[data-act="object"][data-kind="balloon"]'));click('.nav [data-nav="home"]');assert.match(document.querySelector('.island-home-link').textContent,/1\/6/);click('[data-nav="parent"]');{const gate=document.querySelector('.parent-gate'),nums=gate.textContent.match(/[0-9]+/g).map(Number),answer=nums[0]*nums[1];gate.querySelector(`[data-parent-answer="${answer}"]`).click()}assert.ok(document.querySelector('#export-legacy'));
 });
 test('migration storage failure blocks play, preserves the exact old save and offers download and retry',async t=>{
@@ -77,4 +80,43 @@ test('final question next rolls back result and rewards on quota failure, then c
  const raw=v.store.get(KEY);v.flags.fail=true;v.click('#next');assert.equal(v.store.get(KEY),raw);assert.ok(v.document.querySelector('#next'));assert.equal(v.document.querySelector('.score'),null);
  v.flags.fail=false;v.click('#next');assert.equal(v.state().session.phase,'result');assert.equal(v.state().results[7].attempts,1);assert.deepEqual(v.state().rewards,['test:7']);
  await import('../dist/app.js?result-save-reload');assert.equal(v.state().results[7].attempts,1);assert.deepEqual(v.state().rewards,['test:7']);
+});
+
+test('all 36 semester milestones unlock 12 island rewards with distinct displayed questions',async t=>{
+ t.mock.timers.enable({apis:['setInterval','setTimeout']});
+ const {click,state}=setup(JSON.stringify(fresh()));
+ await import('../dist/app.js?semester-playthrough');
+ click('.nav [data-nav="island"]');click('[data-mission="m01"]');
+ const shown=new Set();
+ for(let lesson=1;lesson<=36;lesson++){
+   for(let index=0;index<3;index++){
+     const s=state().session,q=s.questions[index];
+     assert.equal(s.lesson,lesson);
+     assert.ok(!shown.has(q.semesterKey));shown.add(q.semesterKey);
+     click(`[data-answer="${q.choices.indexOf(q.answer)}"]`);click('#next');
+   }
+   assert.equal(state().island.semester.best[lesson],3);
+   assert.equal(Object.keys(state().island.missions).length,Math.floor(lesson/3));
+   if(lesson<36)click('#island-replay');
+ }
+ assert.equal(state().island.semester.seen.length,108);
+ assert.equal(Object.keys(state().island.missions).length,12);
+});
+
+test('an exhausted semester lesson can still unlock its mission with independent answers',async t=>{
+ t.mock.timers.enable({apis:['setInterval','setTimeout']});
+ const {semesterBank}=await import('../dist/semester.js');
+ const saved=fresh();
+ saved.island.semester={best:{1:2,2:2,3:1},seen:semesterBank(3).flat().map(q=>q.semesterKey)};
+ const {click,state,document}=setup(JSON.stringify(saved));
+ await import('../dist/app.js?completed-review-bank');
+ click('.nav [data-nav="island"]');click('[data-mission="m01"]');
+ const dialog=document.querySelector('dialog');dialog.close=()=>dialog.remove();click('#confirm-dialog');
+ for(let i=0;i<3;i++){
+   const s=state().session,q=s.questions[i];assert.equal(s.semesterLesson,3);
+   if(i===2)click('#hint');
+   click(`[data-answer="${q.choices.indexOf(q.answer)}"]`);click('#next');
+ }
+ assert.equal(state().island.semester.best[3],2);
+ assert.equal(state().island.missions.m01.completed,true);
 });

@@ -10,7 +10,8 @@ permissions:
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  # Let an active production upload finish when another commit lands.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   test:
@@ -36,6 +37,15 @@ jobs:
 
       - name: Run all automated tests
         run: npm test
+
+      - name: Save the tested Worker for release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: worker-${{ github.sha }}
+          path: build/server/index.js
+          if-no-files-found: error
+          overwrite: true
 
   browser:
     name: Feedback flow (Chromium)
@@ -71,3 +81,38 @@ jobs:
       - run: python -m playwright install --with-deps webkit
       - name: Exercise island and harbor in WebKit
         run: ISLAND_BROWSER_ONLY=1 BROWSER_ENGINE=webkit python3 scripts/test-browser.py
+
+  deploy:
+    name: Deploy Cloudflare Worker
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [test, browser, island-webkit]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: vuon-toan-cloudflare-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          name: worker-${{ github.sha }}
+          path: build/server
+      - name: Check that this commit is still at the tip of main
+        id: release
+        shell: bash
+        run: |
+          set -euo pipefail
+          head=$(git ls-remote --exit-code origin refs/heads/main | cut -f1)
+          if [[ "$head" == "$GITHUB_SHA" ]]; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Skipping superseded commit $GITHUB_SHA (main is $head)." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Publish tested Worker to Cloudflare
+        if: steps.release.outputs.current == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: node scripts/deploy-cloudflare.mjs

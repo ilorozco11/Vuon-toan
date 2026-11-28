@@ -126,7 +126,8 @@ with sync_playwright() as p:
   seed(page.evaluate("async()=>JSON.stringify((await import('./state.js')).fresh())"))
   page.locator('.nav [data-nav="island"]').click();expect(page.locator('h1')).to_contain_text('Đảo phát minh')
   page.locator('[data-act="hud-missions"]').click();page.locator('[data-act="mission"][data-mission="m01"]').click()
-  for i in range(3):
+  for i in range(9):
+   if i in (3,6):page.locator('#island-replay').click()
    s=state()['session'];q=s['questions'][s['index']];assert q['type']=='choice'
    page.locator('[data-answer="'+str(q['choices'].index(q['answer']))+'"]').click();page.locator('#next').click()
    if i==0:page.reload();page.locator('[data-resume]').click()

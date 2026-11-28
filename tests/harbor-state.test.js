@@ -1,3 +1,4 @@
+import {SIZE,HEIGHT,groundLevel} from '../dist/island-materials.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -71,7 +72,7 @@ test('drafts and chapter rewards publish together only after the writer commits'
 test('all story chapters, full island queue, removal, and warehouse access preserve the village',()=>{
   const upgraded=migrate(v13);
   const full=upgraded.island.worlds[0];
-  for (let z=0;z<6;z++) for(let y=0;y<16;y++) for(let x=0;x<16;x++) full.voxels[[x,y,z]]={material:'grass',color:0};
+  for(let y=0;y<SIZE;y++) for(let x=0;x<SIZE;x++) for(let z=groundLevel(x,y);z<HEIGHT;z++) full.voxels[[x,y,z]]={material:'grass',color:0};
   let s=playStory(upgraded,0,6);
   assert.deepEqual(s.harbor.rewardQueue,['harbor-dock']);
   assert.deepEqual(s.island.worlds,upgraded.island.worlds);

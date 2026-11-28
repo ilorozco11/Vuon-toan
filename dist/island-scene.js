@@ -1,11 +1,28 @@
-import {COLORS,MATERIALS,isToy} from './creative.js';
+import {SIZE,groundLevel,COLORS,MATERIALS,isToy} from './creative.js';
 export const escapeXML=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-export function rotateCell(x,y,rotation=0){return [[x,y],[15-y,x],[15-x,15-y],[y,15-x]][rotation]}
+export function rotateCell(x,y,rotation=0){return [[x,y],[SIZE-1-y,x],[SIZE-1-x,SIZE-1-y],[y,SIZE-1-x]][rotation]}
 export function project(x,y,z,rotation=0){const [a,b]=rotateCell(x,y,rotation);return {x:480+(a-b)*24,y:145+(a+b)*12-z*24}}
 const points=p=>p.map(a=>a.join(',')).join(' ');
 const poly=(p,fill,more='')=>`<polygon points="${points(p)}" fill="${fill}" ${more}/>`;
 const top=(x,y)=>[[x,y-12],[x+24,y],[x,y+12],[x-24,y]];
 const darken=(color,amount)=>'#'+color.slice(1).match(/../g).map(c=>Math.max(0,Math.min(255,parseInt(c,16)+amount)).toString(16).padStart(2,'0')).join('');
+function materialDetail(material) {
+ const flecks=(fill)=>`<path d="M-12 -2h5v3h-5zm14 4h4v3H2zm3-9h3v2H5z" fill="${fill}"/>`;
+ switch(material){
+  case 'sand': case 'red-sand': case 'gravel': return flecks('#79674e88');
+  case 'oak': case 'birch': case 'sandstone': return '<path d="m-16-3 19 9m-8-15 19 9" stroke="#70523388" fill="none"/>';
+  case 'glass': return '<path d="m-11 1 10-5m-5 8 12-6" stroke="#fff" stroke-width="2"/>';
+  case 'coal': return flecks('#333440');
+  case 'iron': return flecks('#e5be9c');
+  case 'snow': return flecks('#bdd8e8');
+  case 'clay': return flecks('#8895ad');
+  case 'moss': case 'leaves': return flecks('#365f39aa');
+  case 'obsidian': return flecks('#9b7eb0');
+  case 'cobble': return '<path d="m-17 0 5-5 8 3-2 6-11-4m16-1 8-4 7 4-6 6z" fill="none" stroke="#667268"/>';
+  default:return '';
+ }
+}
+const naturalColors=new Map(MATERIALS.slice(6).map(([id,,color])=>[id,color]));
 const harborMiniatures={
  'harbor-dock':`<path d="M-27-11H25M-23 4V-26M-9 9V-20M10 4V-26" fill="none" stroke="#855339" stroke-width="5"/><path d="M-15-22H26L17-8H-9Z" fill="#ad633a"/><path d="M4-22V-63L25-27H4Z" fill="#fff3cd"/><path d="M-8-6h26" stroke="#a8e1de"/>`,
  'harbor-garden':`<path d="M-29-12 0-25 29-14 0 0Z" fill="#a97447"/><path d="M-20-9 8-21M-9-4 19-16" stroke="#eecea0" stroke-width="3"/><path d="M-14-15v-21M9-16v-30" stroke="#448b55" stroke-width="4"/><path d="M-14-26Q-31-24-27-40Q-15-40-14-26Q-14-40-4-38Q1-25-14-26ZM9-33Q-7-32-4-46Q8-46 9-33Q9-48 23-49Q29-35 9-33Z" fill="#7fa163"/><circle cx="16" cy="-38" r="5" fill="#efaa53"/>`,
@@ -45,20 +62,37 @@ export const sceneStyles=`
 @keyframes float-up{50%{transform:translateY(calc(-18px * var(--power,1)))}}@keyframes bop{30%,70%{transform:translateY(-12px) scale(1.08,.93)}}@keyframes hop{50%{transform:translate(20px,calc(-22px * var(--power,1)))}}@keyframes portal-glow{45%{opacity:.25;transform:scale(.8)}75%{opacity:1;transform:scale(1.12)}}@keyframes wobble{40%{transform:rotate(-9deg)}70%{transform:rotate(6deg)}}
 @media(prefers-reduced-motion:reduce){.toy-active{animation:none!important}}
 `;
-export function sceneSVG(world,{layer=0,hitLayer=layer,showAll=false,selection=null,ghost=null,pendingPortal=null,active=null,running=false,reduced=false,exporting=false}={}){
- const camera=world.camera,rotation=camera.rotation,ground=[],items=[];
- for(let x=0;x<16;x++)for(let y=0;y<16;y++){const p=project(x,y,0,rotation);ground.push(poly(top(p.x,p.y+24),(x+y)%2?'#c3dc9e':'#b9d48e','stroke="#aac47d" stroke-width=".7"'));}
- const base=project(0,0,0,0);let body=`<defs><linearGradient id="scene-sky" x2="0" y2="1"><stop stop-color="#e5f1f3"/><stop offset="1" stop-color="#fff1d4"/></linearGradient><marker id="link-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#7960a3"/></marker></defs><style>${sceneStyles}</style><rect width="960" height="620" fill="url(#scene-sky)"/><circle cx="840" cy="80" r="28" fill="#ffdc79" stroke="#efd19a" stroke-width="2"/><g fill="#fffdf4" opacity=".9"><ellipse cx="155" cy="100" rx="75" ry="15"/><ellipse cx="120" cy="88" rx="28" ry="22"/><ellipse cx="165" cy="81" rx="40" ry="29"/><ellipse cx="745" cy="220" rx="55" ry="12"/><ellipse cx="730" cy="207" rx="26" ry="21"/></g><g data-camera-world="" transform="translate(${camera.panX} ${camera.panY}) translate(480 310) scale(${camera.zoom}) translate(-480 -310)"><ellipse cx="480" cy="480" rx="335" ry="91" fill="#7a9c9f" opacity=".12"/>`;
- body+=poly([[96,349],[480,541],[864,349],[864,374],[480,566],[96,374]],'#aa966f','stroke="#74634c" stroke-width="2"')+ground.join('');
- for(const [key,b] of Object.entries(world.voxels)){const [x,y,z]=key.split(',').map(Number),p=project(x,y,z,rotation),[rx,ry]=rotateCell(x,y,rotation),color=COLORS[b.color];const muted=!showAll&&!running&&!exporting&&z>layer;
- items.push({depth:rx+ry+z*.04,html:`<g ${muted?'opacity=".24"':''}>${poly([[p.x-24,p.y],[p.x,p.y+12],[p.x,p.y+36],[p.x-24,p.y+24]],darken(color,-24),'stroke="#554c3933"')}${poly([[p.x,p.y+12],[p.x+24,p.y],[p.x+24,p.y+24],[p.x,p.y+36]],darken(color,-42),'stroke="#554c3933"')}${poly(top(p.x,p.y),color,'stroke="#554c3955"')}${b.material==='brick'?`<path d="M${p.x-18} ${p.y+10}l12 6m6 8l12-6" stroke="#6a4d4155"/>`:b.material==='water'?`<path d="M${p.x-11} ${p.y}q6-4 12 0t12 0" fill="none" stroke="white" opacity=".7"/>`:b.material==='wood'?`<path d="M${p.x-14} ${p.y}l14-7m-5 12l15-8" stroke="#66503144"/>`:b.material==='grass'?`<path d="M${p.x-7} ${p.y}l4 3l2-7m5 3l3 3l2-5" fill="none" stroke="#4d6c3755"/>`:b.material==='soil'?`<g fill="#704e3b55"><circle cx="${p.x-8}" cy="${p.y}" r="1.6"/><circle cx="${p.x+6}" cy="${p.y+3}" r="1.4"/></g>`:`<path d="M${p.x-8} ${p.y-5}l7 4l-3 5m3-5l9-2" fill="none" stroke="#566a7544"/>`}</g>`});
+export function sceneSVG(world,{effect=null,layer=0,hitLayer=layer,showAll=false,selection=null,ghost=null,pendingPortal=null,active=null,running=false,reduced=false,exporting=false}={}){
+ const camera=world.camera,rotation=camera.rotation,items=[],faces=[];
+ const directGround=!running&&!exporting&&hitLayer===0;
+ const falls=new Map((effect?.falls||[]).map(f=>[f.key,f.distance]));
+ for(let x=0;x<SIZE;x++)for(let y=0;y<SIZE;y++){
+  const height=groundLevel(x,y),p=project(x,y,height,rotation),surface=p.y+24;
+  const [rx,ry]=rotateCell(x,y,rotation);
+  const fill=height?'#a4ac99':x>=21||y>=21?'#e5cf91':(x+y)%2?'#c3dc9e':'#b9d48e';
+  const drop=24*(height+1);
+  const sides=poly([[p.x-24,surface],[p.x,surface+12],[p.x,surface+12+drop],[p.x-24,surface+drop]],'#a39270')+
+    poly([[p.x,surface+12],[p.x+24,surface],[p.x+24,surface+drop],[p.x,surface+12+drop]],'#897853');
+  const target=directGround?`data-cell="${x},${y}" style="cursor:crosshair"`:'';
+  items.push({depth:rx+ry-.1,html:(height||rx===SIZE-1||ry===SIZE-1?sides:'')+poly(top(p.x,surface),fill,`stroke="#a9b287" stroke-width=".7" ${target}`)});
+ }
+ let body=`<defs><linearGradient id="scene-sky" x2="0" y2="1"><stop stop-color="#e5f1f3"/><stop offset="1" stop-color="#fff1d4"/></linearGradient><marker id="link-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#7960a3"/></marker></defs><style>${sceneStyles}</style><rect x="-120" y="-95" width="1200" height="865" fill="url(#scene-sky)"/><circle cx="840" cy="80" r="28" fill="#ffdc79" stroke="#efd19a" stroke-width="2"/><g fill="#fffdf4" opacity=".9"><ellipse cx="155" cy="100" rx="75" ry="15"/><ellipse cx="120" cy="88" rx="28" ry="22"/><ellipse cx="165" cy="81" rx="40" ry="29"/><ellipse cx="745" cy="220" rx="55" ry="12"/><ellipse cx="730" cy="207" rx="26" ry="21"/></g><g data-camera-world="" transform="translate(${camera.panX} ${camera.panY}) translate(480 310) scale(${camera.zoom}) translate(-480 -310)"><ellipse cx="480" cy="480" rx="335" ry="91" fill="#7a9c9f" opacity=".12"/>`;
+ for(const [key,b] of Object.entries(world.voxels)){const [x,y,z]=key.split(',').map(Number),p=project(x,y,z,rotation),[rx,ry]=rotateCell(x,y,rotation),color=b.color===0&&!b.painted?(naturalColors.get(b.material)||COLORS[0]):COLORS[b.color];const muted=!showAll&&!running&&!exporting&&z>layer;
+ const dirs=[[[0,1],[1,0]],[[-1,0],[0,1]],[[0,-1],[-1,0]],[[1,0],[0,-1]]][rotation];
+ const blocked=(dx,dy,dz)=>Boolean(world.voxels[[x+dx,y+dy,z+dz]]);
+ const [left,right]=dirs.map(([dx,dy])=>blocked(dx,dy,0)),above=blocked(0,0,1);
+ if((showAll||running||exporting)&&left&&right&&above)continue;
+ if(!running&&!exporting)faces.push({x,y,z,depth:rx+ry+z*.04});
+ const hidden=showAll||running||exporting;
+ const fall=falls.get(key),detail=materialDetail(b.material);
+ items.push({depth:rx+ry+z*.04,html:`<g pointer-events="none" ${muted?'opacity=".24"':''}>${fall&&!reduced?`<animateTransform attributeName="transform" type="translate" from="0 ${-24*fall}" to="0 0" dur=".28s"/>`: ''}${left&&hidden?'':poly([[p.x-24,p.y],[p.x,p.y+12],[p.x,p.y+36],[p.x-24,p.y+24]],darken(color,-24),'stroke="#554c3933"')}${right&&hidden?'':poly([[p.x,p.y+12],[p.x+24,p.y],[p.x+24,p.y+24],[p.x,p.y+36]],darken(color,-42),'stroke="#554c3933"')}${above&&hidden?'':poly(top(p.x,p.y),color,'stroke="#554c3955"')}${above&&hidden?'':detail?`<g transform="translate(${p.x} ${p.y})">${detail}</g>`:b.material==='tnt'?`<text x="${p.x-11}" y="${p.y+17}" fill="#fff" font-size="10" font-weight="bold">TNT</text>`:b.material==='lava'||b.material==='glowstone'?`<path d="M${p.x-14} ${p.y}l8 -3 6 4 10 -5" fill="none" stroke="#ffe78d" stroke-width="3">${b.material==='lava'&&!reduced&&!exporting?'<animate attributeName="opacity" values=".5;1;.5" dur="2.5s" repeatCount="indefinite"/>':''}</path>`:b.material==='brick'?`<path d="M${p.x-18} ${p.y+10}l12 6m6 8l12-6" stroke="#6a4d4155"/>`:b.material==='water'?`<path d="M${p.x-11} ${p.y}q6-4 12 0t12 0" fill="none" stroke="white" opacity=".7"/>`:b.material==='wood'?`<path d="M${p.x-14} ${p.y}l14-7m-5 12l15-8" stroke="#66503144"/>`:b.material==='grass'?`<path d="M${p.x-7} ${p.y}l4 3l2-7m5 3l3 3l2-5" fill="none" stroke="#4d6c3755"/>`:b.material==='soil'?`<g fill="#704e3b55"><circle cx="${p.x-8}" cy="${p.y}" r="1.6"/><circle cx="${p.x+6}" cy="${p.y+3}" r="1.4"/></g>`:`<path d="M${p.x-8} ${p.y-5}l7 4l-3 5m3-5l9-2" fill="none" stroke="#566a7544"/>`}</g>`});
  }
  for(const o of world.objects){const p=project(o.x,o.y,o.z,rotation),[rx,ry]=rotateCell(o.x,o.y,rotation),on=active&&(active.id===o.id||active.partnerId===o.id);items.push({depth:rx+ry+.01+o.z*.04,html:`<g data-object="${o.id}" transform="translate(${p.x} ${p.y+12})" ${!showAll&&!running&&!exporting&&o.z>layer?'opacity=".3"':''}><ellipse cy="4" rx="24" ry="10" fill="#43402a" opacity=".13"/>${selection?.id===o.id?'<ellipse cy="4" rx="31" ry="15" fill="none" stroke="#9c6acc" stroke-width="3"/>':''}<g class="${on&&!reduced?'toy-active ':''}${o.kind}" style="--power:${o.setting+1}">${objectArt(o.kind,o.color,o.setting,(o.rotation+rotation)%4)}</g>${on?'<text x="0" y="-83" font-size="22" text-anchor="middle">🐰</text>':''}</g>`})}
  body+=items.sort((a,b)=>a.depth-b.depth).map(i=>i.html).join('');
  // A selected horizontal slice is the editing surface. Objects above it fade out.
- if(!running&&!exporting){for(let x=0;x<16;x++)for(let y=0;y<16;y++){const p=project(x,y,hitLayer,rotation);body+=poly(top(p.x,p.y),hitLayer?'#fff8df14':'transparent',`data-cell="${x},${y}" stroke="${hitLayer?'#887c5a55':'transparent'}" stroke-width=".8" style="cursor:crosshair"`)}
+ if(!running&&!exporting){if(!directGround)for(let x=0;x<SIZE;x++)for(let y=0;y<SIZE;y++){const p=project(x,y,Math.max(hitLayer,groundLevel(x,y)),rotation);body+=poly(top(p.x,p.y+(hitLayer?0:24)),hitLayer?'#fff8df14':'transparent',`data-cell="${x},${y}" stroke="${hitLayer?'#887c5a55':'transparent'}" stroke-width=".8" style="cursor:crosshair"`)}
   // Visible block faces are hit-tested in painter order above the ground slice.
-  const faces=Object.keys(world.voxels).map(key=>{const [x,y,z]=key.split(',').map(Number),[rx,ry]=rotateCell(x,y,rotation);return {x,y,z,depth:rx+ry+z*.04}}).sort((a,b)=>a.depth-b.depth);
+  faces.sort((a,b)=>a.depth-b.depth);
   for(const {x,y,z} of faces){const p=project(x,y,z,rotation),attr=`data-block="${x},${y},${z}"`;body+=poly([[p.x-24,p.y],[p.x,p.y+12],[p.x,p.y+36],[p.x-24,p.y+24]],'transparent',`${attr} data-face="left"`)+poly([[p.x,p.y+12],[p.x+24,p.y],[p.x+24,p.y+24],[p.x,p.y+36]],'transparent',`${attr} data-face="right"`)+poly(top(p.x,p.y),'transparent',`${attr} data-face="top"`)}
   // Object hit areas are explicit and stay reachable above the slice.
   for(const o of world.objects.filter(o=>showAll||o.z===layer)){const p=project(o.x,o.y,o.z,rotation);body+=`<rect data-object="${o.id}" x="${p.x-24}" y="${p.y-52}" width="48" height="72" rx="10" fill="transparent" style="cursor:pointer"/>`}
@@ -66,6 +100,14 @@ export function sceneSVG(world,{layer=0,hitLayer=layer,showAll=false,selection=n
  for(const [from,to] of Object.entries(world.links)){const a=world.objects.find(o=>o.id===from),b=world.objects.find(o=>o.id===to);if(!a||!b)continue;const p=project(a.x,a.y,a.z,rotation),q=project(b.x,b.y,b.z,rotation);body+=`<path d="M${p.x} ${p.y-28} Q${(p.x+q.x)/2} ${Math.min(p.y,q.y)-90} ${q.x} ${q.y-28}" fill="none" stroke="#7960a3" stroke-width="2.5" stroke-dasharray="5 6" marker-end="url(#link-arrow)" pointer-events="none" opacity=".85"/>`}
  if(ghost&&!running&&!exporting){const p=project(ghost.x,ghost.y,ghost.z,rotation);body+='<g data-ghost="" pointer-events="none">';body+=poly(top(p.x,p.y),ghost.invalid?'#ef555588':'#fff4bd77',`data-preview="${ghost.x},${ghost.y},${ghost.z}" data-valid="${!ghost.invalid}" stroke="${ghost.invalid?'#a22222':'#3b6452'}" stroke-width="3" pointer-events="none"`);if(ghost.kind)body+=`<g transform="translate(${p.x} ${p.y+12})" opacity=".45" pointer-events="none">${objectArt(ghost.kind,ghost.color||0)}</g>`;else body+=poly([[p.x-24,p.y],[p.x,p.y+12],[p.x+24,p.y],[p.x+24,p.y+24],[p.x,p.y+36],[p.x-24,p.y+24]],'#ffffff44','stroke="#496347" stroke-dasharray="4 3" pointer-events="none"');body+='</g>'}
  if(pendingPortal&&!running&&!exporting){const p=project(pendingPortal.x,pendingPortal.y,pendingPortal.z,rotation);body+=`<g pointer-events="none" opacity=".6" transform="translate(${p.x} ${p.y+12})">${objectArt('portal',4)}<text y="-83" font-size="13" fill="#695086" text-anchor="middle">Cửa đầu tiên</text></g>`}
+ if(!reduced)for(const {key} of effect?.falls||[]){
+  const [x,y,z]=key.split(',').map(Number),p=project(x,y,z,rotation);
+  body+=`<g pointer-events="none" fill="#c3a377" opacity="0"><animate attributeName="opacity" values="0;.8;0" begin=".22s" dur=".28s" fill="freeze"/><rect x="${p.x-16}" y="${p.y+22}" width="4" height="3"/><rect x="${p.x+11}" y="${p.y+23}" width="3" height="3"/></g>`;
+ }
+ if(effect?.blast&&!reduced){
+  const {x,y,z}=effect.blast,p=project(x,y,z,rotation);
+  body+=`<g pointer-events="none" fill="#ffd769">${[-1,0,1].map(dx=>`<rect x="${p.x}" y="${p.y}" width="5" height="5"><animateTransform attributeName="transform" type="translate" to="${dx*28} -22" dur=".28s"/><animate attributeName="opacity" from="1" to="0" dur=".28s" fill="freeze"/></rect>`).join('')}</g>`;
+ }
  if(active){const a=world.objects.find(o=>o.id===active.id),b=world.objects.find(o=>o.id===(active.partnerId||active.targetId));if(a){const p=project(a.x,a.y,a.z,rotation),q=b?project(b.x,b.y,b.z,rotation):{x:p.x+65,y:p.y-40};body+=`<g pointer-events="none"><text font-size="23" text-anchor="middle" x="${reduced?q.x:0}" y="${reduced?q.y-38:0}">${a.kind==='robot'?['⭐','💗','😊'][a.setting]:a.kind==='mushroom'?'♫':a.kind==='rainbow'?'🌈':a.kind==='portal'?['✦','◌','✿'][a.setting]:'🐰'}${reduced?'':`<animateMotion dur=".85s" fill="freeze" path="M${p.x} ${p.y-46} Q${(p.x+q.x)/2} ${Math.min(p.y,q.y)-110} ${q.x} ${q.y-35}"/>`}</text></g>`}}
- return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 620" preserveAspectRatio="xMidYMid slice" aria-label="${escapeXML(world.name)} : ${Object.keys(world.voxels).length} khối, ${world.objects.length} đồ vật" role="img">${body}</g>${exporting?`<text x="35" y="584" font-family="sans-serif" font-weight="bold" font-size="22" fill="#39362e">${escapeXML(world.name)} · Vườn Toán của bé</text>`:''}</svg>`;
+ return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-120 -95 1200 865" preserveAspectRatio="xMidYMid meet" aria-label="${escapeXML(world.name)} : ${Object.keys(world.voxels).length} khối, ${world.objects.length} đồ vật" role="img">${body}</g>${exporting?`<text x="35" y="584" font-family="sans-serif" font-weight="bold" font-size="22" fill="#39362e">${escapeXML(world.name)} · Vườn Toán của bé</text>`:''}</svg>`;
 }

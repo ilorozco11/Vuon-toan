@@ -70,7 +70,8 @@ with sync_playwright() as p:
     page.locator('[data-act=hud-missions]').tap()
     assert page.locator('.exp-place:disabled').count() == 6
     page.locator('.expedition [data-mission=m01]').tap()
-    for _ in range(3):
+    for step in range(9):
+        if step in (3,6): page.locator("#island-replay").tap()
         s = data(page)['session']
         q = s['questions'][s['index']]
         page.locator(f'[data-answer="{q["choices"].index(q["answer"])}"]').tap()

@@ -5,7 +5,7 @@ import {selectHarborTrip} from './harbor-selector.js';
 import {recordLearning} from './curriculum.js';
 import {questionFingerprint,recordCorrection,validDay} from './learning-history.js';
 import {missionPassed} from './island-rules.js';
-import {editWorld, occupied, buildAccess, SIZE, HEIGHT} from './creative.js';
+import {editWorld, occupied, positionOK, buildAccess, SIZE, HEIGHT} from './creative.js';
 
 const record = value => value!==null&&typeof value==='object'&&!Array.isArray(value);
 const natural = value => Number.isSafeInteger(value)&&value>=0;
@@ -137,7 +137,7 @@ function awardModel(state,place) {
     for (let z=0;z<HEIGHT;z++) {
       for (const y of near) for (const x of near) {
         const position={x,y,z};
-        if (occupied(active,position)) continue;
+        if (!positionOK(position)||occupied(active,position)) continue;
         editWorld(active,{type:'object',kind,position,color:place},buildAccess(state.island,state.harbor));
         return active.id;
       }

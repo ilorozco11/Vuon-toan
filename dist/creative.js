@@ -1,9 +1,11 @@
+import {SIZE,HEIGHT,groundLevel,additions,settleEdit} from './island-materials.js';
+export {SIZE,HEIGHT,groundLevel};
 import {missionPassed} from './island-rules.js';
 export {missionPassed, ISLAND_RULES} from './island-rules.js';
 import {explorationDecor, explorationLights, explorationRewardId} from './island-exploration.js';
 
-export const SIZE=16, HEIGHT=6, MAX_TOYS=24;
-export const MATERIALS=[['grass','Cỏ','#b9d980'],['soil','Đất','#cba887'],['stone','Đá','#bacbd2'],['wood','Gỗ','#e0bc7f'],['brick','Gạch','#eaa18a'],['water','Nước','#93cfe6']];
+export const MAX_TOYS=24;
+export const MATERIALS=[['grass','Cỏ','#b9d980'],['soil','Đất','#cba887'],['stone','Đá','#bacbd2'],['wood','Gỗ','#e0bc7f'],['brick','Gạch','#eaa18a'],['water','Nước','#93cfe6'],...Object.values(additions).flat()];
 export const COLORS=['#b9d980','#ffd66d','#f6a6bd','#a8d8f0','#c5b5ee','#eea982','#f5edd8','#a8b5bd'];
 export const COLOR_NAMES=['Xanh lá','Vàng nắng','Hồng','Xanh trời','Tím','Cam','Kem','Xám'];
 export const TOYS=[
@@ -29,7 +31,7 @@ const pairs=[['balloon','rainbow'],['robot','mushroom'],['balloon','spring'],['m
 export const IDEAS=ideaGroups.flatMap(([group,titles],g)=>titles.map((title,n)=>({id:g*4+n,title,group,toys:pairs[g*4+n]})));
 export const clone=value=>JSON.parse(JSON.stringify(value));
 export const cellKey=(x,y,z)=>`${x},${y},${z}`;
-export const positionOK=(p)=>p&&[p.x,p.y,p.z].every(Number.isInteger)&&p.x>=0&&p.x<SIZE&&p.y>=0&&p.y<SIZE&&p.z>=0&&p.z<HEIGHT;
+export const positionOK=(p)=>p&&[p.x,p.y,p.z].every(Number.isInteger)&&p.x>=0&&p.x<SIZE&&p.y>=0&&p.y<SIZE&&p.z>=groundLevel(p.x,p.y)&&p.z<HEIGHT;
 export const isToy=kind=>TOYS.some(t=>t.id===kind);
 export const MATERIAL_REWARDS=[
  {mission:'m01',material:'grass',decor:['tree','flower']},
@@ -40,10 +42,10 @@ export const MATERIAL_REWARDS=[
  {mission:'m11',material:'water',decor:['cloud','gift']}
 ];
 export const unlockedToys=island=>TOYS.filter(t=>missionPassed(island,t.mission)).map(t=>t.id);
-export function buildAccess(island,harbor){const rewards=MATERIAL_REWARDS.filter(r=>missionPassed(island,r.mission));return {materials:rewards.map(r=>r.material),decor:rewards.flatMap(r=>r.decor).concat(explorationLights(island || {}).filter(light=>light.lit).map(light=>explorationRewardId(light.region)),earnedHarborModels(harbor)),toys:unlockedToys(island)}}
-export const rewardMission=id=>MATERIAL_REWARDS.find(r=>r.material===id||r.decor.includes(id))?.mission||TOYS.find(t=>t.id===id)?.mission;
+export function buildAccess(island,harbor){const rewards=MATERIAL_REWARDS.filter(r=>missionPassed(island,r.mission));return {materials:rewards.flatMap(r=>[r.material,...additions[r.material].map(m=>m[0])]),decor:rewards.flatMap(r=>r.decor).concat(explorationLights(island || {}).filter(light=>light.lit).map(light=>explorationRewardId(light.region)),earnedHarborModels(harbor)),toys:unlockedToys(island)}}
+export const rewardMission=id=>MATERIAL_REWARDS.find(r=>r.material===id||additions[r.material].some(m=>m[0]===id)||r.decor.includes(id))?.mission||TOYS.find(t=>t.id===id)?.mission;
 export const rewardName=id=>MATERIALS.find(m=>m[0]===id)?.[1]||DECOR.find(d=>d[0]===id)?.[1]||TOYS.find(t=>t.id===id)?.name||id;
-export function rewardsForMission(id){const r=MATERIAL_REWARDS.find(r=>r.mission===id);return r?[r.material,...r.decor]:TOYS.filter(t=>t.mission===id).map(t=>t.id)}
+export function rewardsForMission(id){const r=MATERIAL_REWARDS.find(r=>r.mission===id);return r?[r.material,...r.decor,...additions[r.material].map(m=>m[0])]:TOYS.filter(t=>t.mission===id).map(t=>t.id)}
 const noAccess=()=>({materials:[],decor:[],toys:[]});
 export function worldAllowed(w,access){return !!access&&!Array.isArray(access)&&Object.values(w.voxels).every(b=>access.materials?.includes(b.material))&&w.objects.every(o=>(isToy(o.kind)?access.toys:access.decor)?.includes(o.kind))}
 
@@ -65,11 +67,18 @@ export const objectAt=(w,p)=>w.objects.find(o=>o.x===p.x&&o.y===p.y&&o.z===p.z);
 export const occupied=(w,p)=>!!w.voxels[cellKey(p.x,p.y,p.z)]||!!objectAt(w,p);
 const eraseObject=(w,id)=>{const o=w.objects.find(o=>o.id===id);const ids=[id,...(o?.partnerId?[o.partnerId]:[])];w.objects=w.objects.filter(o=>!ids.includes(o.id));for(const [a,b] of Object.entries(w.links))if(ids.includes(a)||ids.includes(b))delete w.links[a]};
 function applyEdit(w,a,allowed){
+ let extraFalls=[];
  const p=a.position,key=p&&cellKey(p.x,p.y,p.z),o=p&&objectAt(w,p);
- if(['block','erase','paint','object'].includes(a.type)&&!positionOK(p))throw Error('Chọn một ô trên đảo, ở tầng 1 đến 6 nhé.');
+ if(['block','erase','paint','object','detonate'].includes(a.type)&&!positionOK(p))throw Error('Chọn một ô trên đảo, ở tầng 1 đến 10 nhé.');
  if(a.type==='block'){if(!allowed.materials?.includes(a.material))throw Error('Làm nhiệm vụ để mở loại khối này nhé.');if(occupied(w,p))throw Error('Ô này đã có vật. Bé chọn ô trống hoặc dùng bút sơn nhé.');if(!MATERIALS.some(m=>m[0]===a.material))throw Error('Vật liệu không hợp lệ.');w.voxels[key]={material:a.material,color:a.color}}
- else if(a.type==='erase'){delete w.voxels[key];if(o)eraseObject(w,o.id)}
- else if(a.type==='paint'){if(o)o.color=a.color;else if(w.voxels[key])w.voxels[key].color=a.color;else throw Error('Chọn khối hoặc đồ chơi để sơn nhé.')}
+ else if(a.type==='detonate'){if(w.voxels[key]?.material!=='tnt')throw Error('Chọn một khối TNT nhé.');delete w.voxels[key]}
+ else if(a.type==='erase'){
+  const partner=o?.partnerId?w.objects.find(item=>item.id===o.partnerId):null;
+  delete w.voxels[key];
+  if(o)eraseObject(w,o.id);
+  if(partner)extraFalls=settleEdit(w,{type:'erase',position:partner});
+ }
+ else if(a.type==='paint'){if(o)o.color=a.color;else if(w.voxels[key]){w.voxels[key].color=a.color;if(Object.values(additions).some(group=>group.some(m=>m[0]===w.voxels[key].material)))w.voxels[key].painted=true;}else throw Error('Chọn khối hoặc đồ chơi để sơn nhé.')}
  else if(a.type==='object'){
   const toy=TOYS.find(t=>t.id===a.kind);if(!(toy?allowed.toys:allowed.decor)?.includes(a.kind))throw Error('Hoàn thành nhiệm vụ để mở bộ đồ chơi này nhé.');if(!toy&&!DECOR.some(d=>d[0]===a.kind))throw Error('Đồ vật không hợp lệ.');
   const positions=a.kind==='portal'?[p,a.partner]:[p];if(positions.some(p=>!positionOK(p)||occupied(w,p))||(positions.length===2&&cellKey(p.x,p.y,p.z)===cellKey(a.partner.x,a.partner.y,a.partner.z)))throw Error('Bé chọn hai ô trống khác nhau cho cặp cổng nhé.');
@@ -81,10 +90,12 @@ function applyEdit(w,a,allowed){
  else if(a.type==='configure'){const item=w.objects.find(o=>o.id===a.id);if(!item)throw Error('Chọn một đồ vật trước nhé.');if(a.rotation!==undefined)item.rotation=a.rotation;if(a.setting!==undefined)item.setting=a.setting}
  else if(a.type==='clear'){w.voxels={};w.objects=[];w.links={}}
  else throw Error('Thao tác không hợp lệ.');
+ const falls=settleEdit(w,a);
  if(!validWorld(w))throw Error('Thao tác vượt giới hạn của thế giới.');
+ return [...falls,...extraFalls];
 }
 const snapshot=w=>clone({voxels:w.voxels,objects:w.objects,links:w.links,nextId:w.nextId});
-export function editWorld(world,action,allowed=noAccess()) {const next=clone(world);applyEdit(next,action,allowed);if(!worldAllowed(next,allowed))throw Error('Công trình có vật liệu chưa mở.');const before=snapshot(world),after=snapshot(next);if(JSON.stringify(before)===JSON.stringify(after))return null;Object.assign(world,after);return {before,after}}
+export function editWorld(world,action,allowed=noAccess()) {const next=clone(world);const falls=applyEdit(next,action,allowed);if(!worldAllowed(next,allowed))throw Error('Công trình có vật liệu chưa mở.');const before=snapshot(world),after=snapshot(next);if(JSON.stringify(before)===JSON.stringify(after))return null;Object.assign(world,after);return {before,after,falls}}
 export function history(){return {past:[],future:[]}}
 export function rememberEdit(h,edit){if(!edit)return false;h.past.push(edit);if(h.past.length>30)h.past.shift();h.future=[];return true}
 function restoreEdit(w,from,to,key,access){const e=from.at(-1);if(!e)return false;const restored={...w,...clone(e[key])};if(!validWorld(restored)||!worldAllowed(restored,access))throw Error('Cần mở vật liệu trước khi khôi phục bước này.');from.pop();Object.assign(w,clone(e[key]));to.push(e);return true}

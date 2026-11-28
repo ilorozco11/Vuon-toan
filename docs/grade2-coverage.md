@@ -66,3 +66,46 @@ Mỗi chuyến đề xuất tối đa ba kỹ năng: ưu tiên kỹ năng đang 
 `tests/curriculum.test.js` kiểm tra 12.960 câu sinh có hạt giống cố định, đáp án từ mô hình độc lập, lựa chọn không trùng, giới hạn số, phép chia hết và nhớ/đổi hàng không quá một lượt cho phép tính đến 1.000. Kiểm tra bộ luyện 8 câu, thử tài 5 câu, chuyến 6 câu, cấp độ sửa sai, điều kiện ôn lại và migration/sao lưu.
 
 `tests/curriculum-dom.test.js` chạy ứng dụng thật trong DOM: lọc cốt lõi/mở rộng, chọn mức, chơi 6 câu, dùng gợi ý/sai rồi sửa, nghỉ giữa lượt, tải lại không ghi thêm điểm, nhận pin, hoàn thành bài 84 và đọc lại kết quả.
+
+## Kho câu mở khóa học kỳ I
+
+Mỗi lượt chọn một câu chưa gặp ở mỗi dạng. Các bài ôn dùng lại kỹ năng đã học. Sau khi gộp câu trùng giữa các bài, kho có **5006 câu**. Mỗi ba bài đạt mốc tự đúng 2/3 mở một nhóm phần thưởng. Cột số lượng đếm các dữ kiện và yêu cầu khác nhau trong từng dạng, trước khi trừ lịch sử của bé.
+
+| Bài | Tên bài | Kỹ năng theo dạng | Số câu từng dạng | Câu riêng trong bài |
+|---:|---|---|---:|---:|
+| 1 | Ôn tập các số đến 100 | `number`, `number`, `number` | 78 / 78 / 78 | 234 |
+| 2 | Tia số. Số liền trước, số liền sau | `line`, `line`, `line` | 78 / 78 / 78 | 234 |
+| 3 | Các thành phần của phép cộng, phép trừ | `terms`, `terms`, `terms` | 180 / 180 / 180 | 540 |
+| 4 | Hơn, kém nhau bao nhiêu | `difference`, `difference`, `difference` | 180 / 180 / 180 | 540 |
+| 5 | Ôn tập phép cộng, phép trừ (không nhớ) trong phạm vi 100 | `nocarry`, `nocarry`, `nocarry` | 140 / 140 / 140 | 420 |
+| 6 | Luyện tập chung | `number`, `terms`, `nocarry` | 78 / 180 / 140 | 398 |
+| 7 | Phép cộng (qua 10) trong phạm vi 20 | `add20`, `add20`, `add20` | 36 / 36 / 36 | 108 |
+| 8 | Bảng cộng (qua 10) | `add20`, `add20`, `add20` | 36 / 36 / 36 | 108 |
+| 9 | Bài toán về thêm, bớt một số đơn vị | `story20`, `story20`, `story20` | 36 / 36 / 36 | 108 |
+| 10 | Luyện tập chung | `add20`, `difference`, `story20` | 36 / 180 / 36 | 252 |
+| 11 | Phép trừ (qua 10) trong phạm vi 20 | `sub20`, `sub20`, `sub20` | 36 / 36 / 36 | 108 |
+| 12 | Bảng trừ (qua 10) | `sub20`, `sub20`, `sub20` | 36 / 36 / 36 | 108 |
+| 13 | Bài toán về nhiều hơn, ít hơn một số đơn vị | `moreless`, `moreless`, `moreless` | 36 / 36 / 36 | 108 |
+| 14 | Luyện tập chung | `sub20`, `moreless`, `add20` | 36 / 36 / 36 | 108 |
+| 15 | Ki-lô-gam | `kg`, `kg`, `kg` | 180 / 180 / 180 | 540 |
+| 16 | Lít | `litre`, `litre`, `litre` | 180 / 180 / 180 | 540 |
+| 17 | Thực hành và trải nghiệm với ki-lô-gam, lít | `kg`, `litre`, `kg` | 146 / 180 / 180 | 506 |
+| 18 | Luyện tập chung | `litre`, `kg`, `moreless` | 146 / 180 / 36 | 362 |
+| 19 | Phép cộng (có nhớ) số có hai chữ số với số có một chữ số | `add1`, `add1`, `add1` | 60 / 60 / 60 | 180 |
+| 20 | Phép cộng (có nhớ) số có hai chữ số với số có hai chữ số | `add2`, `add2`, `add2` | 60 / 60 / 60 | 180 |
+| 21 | Luyện tập chung | `add1`, `add2`, `story100` | 60 / 60 / 60 | 180 |
+| 22 | Phép trừ (có nhớ) số có hai chữ số cho số có một chữ số | `sub1`, `sub1`, `sub1` | 60 / 60 / 60 | 180 |
+| 23 | Phép trừ (có nhớ) số có hai chữ số cho số có hai chữ số | `sub2`, `sub2`, `sub2` | 60 / 60 / 60 | 180 |
+| 24 | Luyện tập chung | `sub1`, `sub2`, `add2` | 60 / 60 / 60 | 180 |
+| 25 | Điểm, đoạn thẳng, đường thẳng, đường cong, ba điểm thẳng hàng | `lines`, `lines`, `lines` | 17 / 17 / 17 | 51 |
+| 26 | Đường gấp khúc. Hình tứ giác | `shapes`, `shapes`, `shapes` | 35 / 180 / 15 | 230 |
+| 27 | Thực hành gấp, cắt, ghép, xếp hình, vẽ đoạn thẳng | `draw`, `draw`, `draw` | 56 / 56 / 99 | 211 |
+| 28 | Luyện tập chung | `lines`, `shapes`, `draw` | 17 / 180 / 99 | 296 |
+| 29 | Ngày – giờ, giờ – phút | `clock`, `clock`, `clock` | 24 / 50 / 50 | 124 |
+| 30 | Ngày – tháng | `calendar`, `calendar`, `calendar` | 24 / 24 / 140 | 188 |
+| 31 | Thực hành và trải nghiệm xem đồng hồ, xem lịch | `clock`, `calendar`, `clock` | 24 / 24 / 50 | 98 |
+| 32 | Luyện tập chung | `calendar`, `clock`, `calendar` | 24 / 50 / 140 | 214 |
+| 33 | Ôn tập phép cộng, phép trừ trong phạm vi 20, 100 | `add20`, `sub2`, `add2` | 36 / 60 / 60 | 156 |
+| 34 | Ôn tập hình phẳng | `lines`, `shapes`, `draw` | 17 / 180 / 99 | 296 |
+| 35 | Ôn tập đo lường | `kg`, `litre`, `clock` | 180 / 180 / 50 | 410 |
+| 36 | Ôn tập chung | `sub2`, `shapes`, `calendar` | 60 / 180 / 140 | 380 |

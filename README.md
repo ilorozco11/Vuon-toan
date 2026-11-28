@@ -117,7 +117,13 @@ Chữ/nút theo thang lớn hiện có; iPad và điện thoại đặt sân kh�
 - Không cần `SITE_PASSWORD` hoặc `SESSION_SECRET`; các secret cũ được giữ nguyên khi deploy nhưng không còn được sử dụng.
 - Logs bật; traces lấy mẫu 10%; preview URL tắt.
 
-### Deploy lại Worker đã setup
+### Tự động phát hành khi merge vào main
+
+Đặt secret `CLOUDFLARE_API_TOKEN` trong GitHub → Settings → Secrets and variables → Actions của repo. Token cần quyền cập nhật Worker `vuon-toan` và truy vấn D1 để script kiểm tra schema trên account trong `cloudflare.deploy.json`.
+
+Khi một PR được merge, sự kiện push trên `main` chạy build và kiểm thử Node, Chromium, WebKit. Job `Deploy Cloudflare Worker` tải artifact `worker-<commit SHA>` đã kiểm thử và phát hành lên Worker hiện có. Các lượt PR chỉ chạy CI. Xem kết quả trong Actions → Build and test. Nếu deploy lỗi do token hoặc cấu hình, sửa nguyên nhân rồi chọn **Re-run failed jobs** cho commit hiện tại của `main`.
+
+### Deploy thủ công Worker đã setup
 
 Cung cấp `CLOUDFLARE_API_TOKEN` qua secret store của shell/CI, giới hạn quyền Workers Scripts Edit trên đúng account trong config. Chạy:
 
@@ -126,7 +132,7 @@ npm ci
 npm run deploy:cloudflare
 ```
 
-Lệnh build, chạy tests rồi upload qua Cloudflare API; bảo toàn secret và D1 binding hiện có. Script dừng nếu Worker chưa tồn tại, chưa bind D1 tên `VUON_DB` hoặc thiếu bảng sao lưu/bưu thiếp. Cần áp dụng `migrations/0001_vaults.sql` và `migrations/0003_public_api_limits.sql` trước khi phát hành. Script kiểm tra bảng hạn mức và các trigger tính dung lượng. CI GitHub hiện build và chạy toàn bộ test Node 24 trên push/PR; deploy sản xuất vẫn là thao tác chủ động.
+Lệnh build, chạy tests rồi upload qua Cloudflare API; bảo toàn secret và D1 binding hiện có. Script dừng nếu Worker chưa tồn tại, chưa bind D1 tên `VUON_DB` hoặc thiếu bảng sao lưu/bưu thiếp. Cần áp dụng `migrations/0001_vaults.sql` và `migrations/0003_public_api_limits.sql` trước khi phát hành. Script kiểm tra bảng hạn mức và các trigger tính dung lượng.
 
 Sau deploy, kiểm tra app mở trực tiếp trong cửa sổ ẩn danh, trả lời một câu, reload/resume, đảo/xưởng và Hộ Chiếu. Đổi hostname không tự chuyển localStorage; nếu có tiến độ trên site cũ, xuất bản sao ở đó rồi nhập trên URL mới.
 

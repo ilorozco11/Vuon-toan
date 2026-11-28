@@ -90,9 +90,9 @@ export function advanceRun(workshop,access){
  if(next.run.cursor>=steps.length){next.run.status='done';const result=checkOrder(run.orderId,steps,run.program);if(result.passed&&!next.completed.includes(run.orderId))next.completed.push(run.orderId);const effects=unlockedEffects(next);if(!next.effect&&effects.length)next.effect=effects[0].id;next.run.effect=next.effect;}
  return next;
 }
-export function validWorkshop(w,island){
+export function validWorkshop(w,island,harbor){
  if(!record(w)||!int(w.pins,0,1e9)||!int(w.remainder,0,2)||!record(w.programs)||!record(w.orders)||!Array.isArray(w.completed)||new Set(w.completed).size!==w.completed.length||!w.completed.every(id=>ORDERS.some(o=>o.id===id)))return false;
- const ids=['world-1','world-2','world-3'],access=buildAccess(island);
+ const ids=['world-1','world-2','world-3'],access=buildAccess(island,harbor);
  if(Object.keys(w.programs).length!==3||!ids.every(id=>validProgram(w.programs[id]))||Object.keys(w.orders).length!==3||!ids.every(id=>w.orders[id]===null||ORDERS.some(o=>o.id===w.orders[id]&&o.requires.every(k=>access.toys.includes(k)))))return false;
  if(w.completed.some(id=>!ORDERS.find(o=>o.id===id).requires.every(k=>access.toys.includes(k))))return false;
  if(w.effect!==null&&!unlockedEffects(w).some(e=>e.id===w.effect))return false;

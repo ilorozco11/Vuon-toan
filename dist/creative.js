@@ -14,7 +14,9 @@ export const TOYS=[
  {id:'spring',name:'Bệ nhún trên mây',icon:'☁️',mission:'m10',description:'Cho Thỏ nhảy một vòng trên mây rồi chạm đất.',settings:['Nhún thấp','Nhún vừa','Nhún cao']},
  {id:'robot',name:'Robot làm bánh',icon:'🤖',mission:'m12',description:'Làm một chiếc bánh ngộ nghĩnh, gửi tặng bạn ở cuối đường nối.',settings:['Bánh ngôi sao','Bánh trái tim','Bánh mặt cười']}
 ];
-export const DECOR=[['tree','Cây','🌳'],['flower','Hoa','🌷'],['flag','Cờ','🚩'],['door','Cửa','🚪'],['window','Cửa sổ','🪟'],['fence','Hàng rào','🪵'],['table','Bàn','🪑'],['chair','Ghế','🪑'],['lamp','Đèn','💡'],['gift','Hộp quà','🎁'],['cloud','Đám mây','☁️'],['sign','Biển hình','⭐'],...explorationDecor];
+export {HARBOR_MODELS} from './harbor-catalog.js';
+import {HARBOR_MODELS,earnedHarborModels} from './harbor-catalog.js';
+export const DECOR=[['tree','Cây','🌳'],['flower','Hoa','🌷'],['flag','Cờ','🚩'],['door','Cửa','🚪'],['window','Cửa sổ','🪟'],['fence','Hàng rào','🪵'],['table','Bàn','🪑'],['chair','Ghế','🪑'],['lamp','Đèn','💡'],['gift','Hộp quà','🎁'],['cloud','Đám mây','☁️'],['sign','Biển hình','⭐'],...explorationDecor,...HARBOR_MODELS];
 const ideaGroups=[
  ['Nhà cửa kỳ quặc',['Nhà đội mũ cầu vồng','Lâu đài bánh sinh nhật','Khách sạn cho mây','Trường học của khủng long']],
  ['Công viên ngộ nghĩnh',['Sở thú trên trời','Sân nhún của Thỏ','Đường hầm ú òa','Vườn hoa biết hát']],
@@ -38,7 +40,7 @@ export const MATERIAL_REWARDS=[
  {mission:'m11',material:'water',decor:['cloud','gift']}
 ];
 export const unlockedToys=island=>TOYS.filter(t=>missionPassed(island,t.mission)).map(t=>t.id);
-export function buildAccess(island){const rewards=MATERIAL_REWARDS.filter(r=>missionPassed(island,r.mission));return {materials:rewards.map(r=>r.material),decor:rewards.flatMap(r=>r.decor).concat(explorationLights(island || {}).filter(light=>light.lit).map(light=>explorationRewardId(light.region))),toys:unlockedToys(island)}}
+export function buildAccess(island,harbor){const rewards=MATERIAL_REWARDS.filter(r=>missionPassed(island,r.mission));return {materials:rewards.map(r=>r.material),decor:rewards.flatMap(r=>r.decor).concat(explorationLights(island || {}).filter(light=>light.lit).map(light=>explorationRewardId(light.region)),earnedHarborModels(harbor)),toys:unlockedToys(island)}}
 export const rewardMission=id=>MATERIAL_REWARDS.find(r=>r.material===id||r.decor.includes(id))?.mission||TOYS.find(t=>t.id===id)?.mission;
 export const rewardName=id=>MATERIALS.find(m=>m[0]===id)?.[1]||DECOR.find(d=>d[0]===id)?.[1]||TOYS.find(t=>t.id===id)?.name||id;
 export function rewardsForMission(id){const r=MATERIAL_REWARDS.find(r=>r.mission===id);return r?[r.material,...r.decor]:TOYS.filter(t=>t.mission===id).map(t=>t.id)}

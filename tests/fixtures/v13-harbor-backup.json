@@ -1,0 +1,112 @@
+{
+  "version": 13,
+  "storageRevision": 5,
+  "sync": {
+    "enabled": false,
+    "lastSyncedRevision": 0
+  },
+  "learning": {
+    "skills": {}
+  },
+  "learningHistory": {
+    "startedOn": "2026-11-01",
+    "days": {}
+  },
+  "workshop": {
+    "pins": 0,
+    "remainder": 0,
+    "programs": {
+      "world-1": [],
+      "world-2": [],
+      "world-3": []
+    },
+    "orders": {
+      "world-1": null,
+      "world-2": null,
+      "world-3": null
+    },
+    "completed": [],
+    "effect": null,
+    "run": null
+  },
+  "legacyIsland": null,
+  "quests": {},
+  "island": {
+    "rulesVersion": 2,
+    "missions": {
+      "m01": {
+        "completed": true,
+        "best": 3,
+        "attempts": 1
+      }
+    },
+    "dailyBonus": null,
+    "activeWorldId": "world-1",
+    "worlds": [
+      {
+        "id": "world-1",
+        "name": "Đảo của bé",
+        "voxels": {
+          "7,7,0": {
+            "material": "grass",
+            "color": 0
+          }
+        },
+        "objects": [],
+        "links": {},
+        "nextId": 1,
+        "camera": {
+          "zoom": 1,
+          "rotation": 0,
+          "panX": 0,
+          "panY": 0
+        }
+      },
+      {
+        "id": "world-2",
+        "name": "Vườn trên mây",
+        "voxels": {},
+        "objects": [],
+        "links": {},
+        "nextId": 1,
+        "camera": {
+          "zoom": 1,
+          "rotation": 0,
+          "panX": 0,
+          "panY": 0
+        }
+      },
+      {
+        "id": "world-3",
+        "name": "Xưởng bất ngờ",
+        "voxels": {},
+        "objects": [],
+        "links": {},
+        "nextId": 1,
+        "camera": {
+          "zoom": 1,
+          "rotation": 0,
+          "panX": 0,
+          "panY": 0
+        }
+      }
+    ]
+  },
+  "recent": {},
+  "seenActivities": [],
+  "results": {
+    "1": {
+      "best": 4,
+      "last": 4,
+      "attempts": 1
+    }
+  },
+  "days": [
+    "2026-11-18"
+  ],
+  "rewards": [],
+  "mistakes": {},
+  "seconds": 0,
+  "sound": false,
+  "session": null
+}

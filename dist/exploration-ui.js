@@ -21,7 +21,7 @@ function landmark(region, count, index) {
   return `<div class="exp-terrain" aria-hidden="true"><span>${region.icon}</span><div>${landmarks[index].slice(0,count).map(icon=>`<i>${icon}</i>`).join('')}</div></div>`;
 }
 
-export function explorationMarkup(island, {regionId, pending, day, voyage}) {
+export function explorationMarkup(island, {regionId, pending, day, voyage, harborLabel}) {
   const lights = explorationLights(island);
   const region = explorationRegion(regionId);
   const unlocked = missionPassed(island,'m01');
@@ -51,6 +51,8 @@ export function explorationMarkup(island, {regionId, pending, day, voyage}) {
     </section>`;
   }
   return `<section class="creative-mission-page expedition">
+    ${unlocked&&harborLabel?`<div class="harbor-compass"><div><b>⛵ Làng Cảng Hải Âu</b><small>Xây sáu bến bên vịnh</small></div>
+      <button type="button" class="btn" data-act="harbor">${harborLabel} →</button></div>`:''}
     <div class="exp-map-header"><div><h2 tabindex="-1">Hải đăng Sáu Sắc</h2><p>${done}/24 nhiệm vụ khám phá · ${lit}/6 màu đèn</p></div>
       <button class="text-btn" data-act="tab" data-tab="missions">🎁 Nhiệm vụ mở khối</button></div>
     ${!unlocked?`<div class="exp-invitation"><p>Mở khối cỏ để nhận La bàn và ghé sáu địa danh.</p>

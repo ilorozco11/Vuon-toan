@@ -651,3 +651,47 @@ dialog { max-width: 600px; max-height: 85dvh; overflow: auto; }
 .harbor-bin .harbor-cargo{display:block;width:80px;height:44px;margin:.3rem 0}
 
 .creative-items .material-group{grid-column:1/-1;margin:8px 0 0;font-size:1rem}
+
+.arch{max-width:780px;margin:auto;color:#213f52;text-align:center}
+.arch nav,.arch-row,.arch-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;margin:12px 0}
+.arch nav{justify-content:flex-start}
+.arch nav button:last-child{margin-left:auto}
+.arch .panel{background:linear-gradient(160deg,#fffdf4,white 40%,#ecf9f6);padding:clamp(12px,3vw,30px);border-radius:26px}
+.arch h1{font-size:clamp(1.45rem,4vw,2.1rem);color:#21475a;margin:.4em auto;outline:none}
+.arch p{line-height:1.5;margin:.7em auto}
+.arch button{min-height:44px;margin:3px;white-space:normal}
+.arch :focus-visible{outline:3px solid #bb5327;outline-offset:3px}
+.arch-art{display:block;width:100%;margin:12px auto;border-radius:22px}
+.arch-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:12px;margin:16px auto}
+.arch-grid section,.arch details{padding:12px;background:#e4f4fa;border-radius:18px;text-align:left;margin:6px 0}
+.arch-grid section:nth-child(2){background:#f3eaff}
+.arch-grid section:nth-child(3){background:#dff5df}
+.arch-grid section:nth-child(4){background:#fff0d9}
+.arch h3{margin:6px auto}
+.arch summary{cursor:pointer;font-weight:bold;padding:10px}
+.arch [role=status]:not(:empty){background:#ffedbe;border-radius:14px;padding:12px}
+.arch hr{margin:18px 0;border:1px dashed #bdddd6}
+.arch-bar b{display:block;background:#514c91;border-radius:10px;color:#fff2c1;letter-spacing:3px;padding:10px 4px;min-width:max-content}
+.arch .lit{fill:#ffeb89;background:#f8bd58;color:#294463;filter:drop-shadow(0 0 5px gold)}
+.arch-tiles{display:grid;grid-template-columns:1fr 1fr;width:160px;margin:auto}
+.arch-tiles button{height:68px;font-size:30px}
+.arch-load{font-size:44px;width:130px;margin:auto;border-bottom:6px solid #348d99}
+.arch-track,.arch-tide{font-size:1.2rem;padding:20px;background:#ddf2fe;border-radius:16px;overflow-wrap:anywhere}
+.arch-tide{background:linear-gradient(to top,#81d3e9 var(--level),#ffe5b4 var(--level))}
+.arch-count{font-size:1.35rem;text-align:left;max-width:250px;margin:auto}
+.arch [data-clock]{touch-action:none}
+.arch-ship{offset-distance:45%}
+@media(prefers-reduced-motion:no-preference){
+ .arch-ship{animation:arch-flight 8s ease-in-out infinite alternate}
+ .arch-whale{animation:arch-rise 1s ease-out}
+ .arch-pet{animation:arch-hop 2s ease-in-out infinite alternate}
+ .arch-pet.pet1{animation-name:arch-sway;transform-origin:310px 165px}
+ .arch-pet.pet2{animation-name:arch-run}
+ .perform .arch-pet,.perform .arch-ship{animation-duration:3s}
+ .arch-load{transition:transform .3s}
+}
+@keyframes arch-rise{from{transform:translateY(160px)}}
+@keyframes arch-flight{from{offset-distance:0%}to{offset-distance:100%}}
+@keyframes arch-hop{to{transform:translateY(-32px)}}
+@keyframes arch-sway{to{transform:rotate(-25deg)}}
+@keyframes arch-run{to{transform:translateX(115px)}}

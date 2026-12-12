@@ -1,3 +1,4 @@
+import {archLabel} from './archipelago-ui.js';
 import {EXPLORATION_REGIONS, EXPLORATION_COLORS, explorationMission, explorationRegion,
   explorationLights, explorationUnlocked, nextExplorationMission, dailyExploration, explorationRewardId} from './island-exploration.js';
 import {missionPassed} from './island-rules.js';
@@ -21,13 +22,14 @@ function landmark(region, count, index) {
   return `<div class="exp-terrain" aria-hidden="true"><span>${region.icon}</span><div>${landmarks[index].slice(0,count).map(icon=>`<i>${icon}</i>`).join('')}</div></div>`;
 }
 
-export function explorationMarkup(island, {regionId, pending, day, voyage, harborLabel}) {
+export function explorationMarkup(island, {regionId, pending, day, voyage, arch, harborLabel}) {
   const lights = explorationLights(island);
   const region = explorationRegion(regionId);
   const unlocked = missionPassed(island,'m01');
   const done = Object.values(island.exploration || {}).filter(record=>record.completed).length;
   const active = explorationMission(pending);
   const lit = lights.filter(light=>light.lit).length;
+  const primary = arch?.recent ? "archipelago" : pending ? "lesson" : lit===6 && !island.beacon ? "beacon" : "harbor";
   const daily = island.beacon && dailyExploration(day);
   if (region && unlocked) {
     const index = EXPLORATION_REGIONS.indexOf(region);
@@ -51,13 +53,14 @@ export function explorationMarkup(island, {regionId, pending, day, voyage, harbo
     </section>`;
   }
   return `<section class="creative-mission-page expedition">
+    ${unlocked&&arch?`<div class="harbor-compass"><div><b>🐋 Quần đảo Kỳ Diệu</b><small>${arch.solutions.length}/24 nhiệm vụ · 4 mảnh hải đồ</small></div><button class="${primary==='archipelago'?'btn':'text-btn'}" data-act="archipelago">${archLabel(arch)} →</button></div>`:''}
     ${unlocked&&harborLabel?`<div class="harbor-compass"><div><b>⛵ Làng Cảng Hải Âu</b><small>Xây sáu bến bên vịnh</small></div>
-      <button type="button" class="btn" data-act="harbor">${harborLabel} →</button></div>`:''}
+      <button type="button" class="${primary==='harbor'?'btn':'text-btn'}" data-act="harbor" >${harborLabel} →</button></div>`:''}
     <div class="exp-map-header"><div><h2 tabindex="-1">Hải đăng Sáu Sắc</h2><p>${done}/24 nhiệm vụ khám phá · ${lit}/6 màu đèn</p></div>
       <button class="text-btn" data-act="tab" data-tab="missions">🎁 Nhiệm vụ mở khối</button></div>
     ${!unlocked?`<div class="exp-invitation"><p>Mở khối cỏ để nhận La bàn và ghé sáu địa danh.</p>
       <button class="btn" data-act="mission" data-mission="m01">Mở khối cỏ →</button></div>`:''}
-    ${pending && unlocked?`<div class="exp-invitation"><button class="btn" data-act="mission" data-mission="${pending}">Tiếp tục${active?' '+active.title:''} →</button></div>`:''}
+    ${pending && unlocked?`<div class="exp-invitation"><button class="${primary==='lesson'?'btn':'text-btn'}" data-act="mission" data-mission="${pending}" >Tiếp tục${active?' '+active.title:''} →</button></div>`:''}
     <div class="exp-chart" aria-label="Hải đồ sáu địa danh">
       ${EXPLORATION_REGIONS.map((place,i)=>{
         const count = place.missions.filter(m=>island.exploration?.[m.id]?.completed).length;
@@ -68,7 +71,7 @@ export function explorationMarkup(island, {regionId, pending, day, voyage, harbo
       <div class="exp-beacon ${island.beacon?'active':''}">
         <div class="exp-lighthouse" aria-hidden="true"><i></i><b></b><span></span></div>
         <div class="exp-lights" aria-label="${lit} trên 6 màu đã thắp">${lights.map((light,i)=>`<span style="--exp-color:${EXPLORATION_COLORS[i]}" class="${light.lit?'lit':''}"></span>`).join('')}</div>
-        ${lit===6?`<button class="btn" data-act="exp-beacon">${island.beacon?'Xem sáu thuyền về hội':'Bật hải đăng'}</button>`:''}
+        ${lit===6?`<button class="${primary==='beacon'?'btn':'text-btn'}" data-act="exp-beacon" >${island.beacon?'Xem sáu thuyền về hội':'Bật hải đăng'}</button>`:''}
         ${voyage?`<div class="exp-fleet" role="img" aria-label="Sáu chiếc thuyền đã về hội">${EXPLORATION_COLORS.map((color,i)=>`<i style="--exp-color:${color};--boat-delay:${i*110}ms">⛵</i>`).join('')}</div>`:''}
       </div>
     </div>

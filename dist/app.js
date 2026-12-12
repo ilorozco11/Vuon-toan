@@ -1,3 +1,5 @@
+import {mountArchipelago} from './archipelago-ui.js';
+import {validArchipelago} from './archipelago-state.js';
 import {choiceQuestion} from './question-policy.js';
 import {semesterQuestions,nextSemesterLesson,ensureSemester,markDisplayed,semesterBank,semesterDiagram} from './semester.js';
 import {EXPLORATION_MISSIONS, explorationMission, explorationRegion} from './island-exploration.js';
@@ -40,7 +42,24 @@ function exportProgress(){const blob=new Blob([JSON.stringify(state,null,2)],{ty
 function island(){shell(islandMarkup());const returnInfo=islandReturn;islandReturn=null;if(returnInfo?.worldId&&returnInfo.worldId!==state.island.activeWorldId){
  const result=writeStorage({...state,island:{...state.island,activeWorldId:returnInfo.worldId}});
  if(result.ok)state=result.state;
- }islandDispose=mountIsland(document.querySelector('#creative-island'),state.island,{creativeDirect:true,toggleSound:()=>{state.sound=!state.sound;if(!save())state.sound=!state.sound;return state.sound},exit:()=>{page='home';render()},openBuild:!!returnInfo&&!returnInfo.workshop&&!returnInfo.explore,openExploration:!!returnInfo?.explore,explorationRegion:returnInfo?.region,pendingMission:()=>state.session?.phase!=='result'?state.session?.islandMission:null,openWorkshop:!!returnInfo?.workshop,getWorkshop:()=>state.workshop,commitWorkshop,getHarbor:()=>state.harbor,openHarbor,commitHarborReward,startLearning:daily,focusToy:returnInfo?.kind,focusReward:returnInfo?.reward,focusPlaced:!!returnInfo?.worldId,save,toast,confirm:confirmAction,startMission:startIslandMission,exportBackup:exportProgress,day:localDate,isSoundEnabled:()=>state.sound})}
+ }islandDispose=mountIsland(document.querySelector('#creative-island'),state.island,{creativeDirect:true,toggleSound:()=>{state.sound=!state.sound;if(!save())state.sound=!state.sound;return state.sound},exit:()=>{page='home';render()},openBuild:!!returnInfo&&!returnInfo.workshop&&!returnInfo.explore,openExploration:!!returnInfo?.explore,explorationRegion:returnInfo?.region,pendingMission:()=>state.session?.phase!=='result'?state.session?.islandMission:null,openWorkshop:!!returnInfo?.workshop,getWorkshop:()=>state.workshop,commitWorkshop,getArchipelago:()=>state.archipelago,openArchipelago,getHarbor:()=>state.harbor,openHarbor,commitHarborReward,startLearning:daily,focusToy:returnInfo?.kind,focusReward:returnInfo?.reward,focusPlaced:!!returnInfo?.worldId,save,toast,confirm:confirmAction,startMission:startIslandMission,exportBackup:exportProgress,day:localDate,isSoundEnabled:()=>state.sound})}
+
+function openArchipelago(){
+ if(!missionPassed(state.island,'m01'))return;
+ page='archipelago';render();window.scrollTo(0,0);
+}
+function archipelago(){
+ shell('<div id="arch-root"></div>');
+ islandDispose=mountArchipelago(document.querySelector('#arch-root'),{
+  get:()=>state,day:localDate,exit:()=>exitHarbor({explore:true}),
+  commit:next=>{
+   if(!validArchipelago(next.archipelago,missionPassed(state.island,'m01')))return false;
+   const result=writeStorage(next,{keepView:true});
+   if(result.ok)state=result.state;
+   return result.ok;
+  }
+ });
+}
 
 function openHarbor(){
  if(!missionPassed(state.island,'m01'))return;
@@ -60,6 +79,7 @@ function commitHarbor(command){
  if(!missionPassed(state.island,'m01'))return {ok:false,reason:'locked'};
  const candidate=harborCandidate(state,command,localDate());
  if(!candidate)return {ok:false,reason:'invalid'};
+ candidate.archipelago={...state.archipelago,recent:false};
  const result=writeStorage(candidate,{keepView:true});
  if(result.ok){
   state=result.state;storageMessage='';
@@ -102,13 +122,14 @@ function startCurriculum(skill=null,level=1){
 function startIslandMission(id,requestedLesson){
  if(migrationPending){render();return}
  if(!islandUnlocked(state.island,id)){toast('Bé hoàn thành nhiệm vụ trước nhé!');return}
- if(state.session?.islandMission===id&&state.session.phase!=='result'&&(!requestedLesson||state.session.semesterLesson===requestedLesson)){page='study';render();return}
+ if(state.session?.islandMission===id&&state.session.phase!=='result'&&(!requestedLesson||state.session.semesterLesson===requestedLesson)){state.archipelago.recent=false;page='study';render();return}
  replaceSession(()=>{
   const before=structuredClone(state);
   const lesson=explorationMission(id)?null:requestedLesson||nextSemesterLesson(state.island,id);
   const progress=lesson?ensureSemester(state):null;
   const questions=lesson?semesterQuestions(lesson,progress.seen):missionQuestions(id,state.recent);
   const launch=set=>{
+    state.archipelago.recent=false;
     state.session=createSession(lesson||7);
     Object.assign(state.session,{phase:'practice',game:'island',islandMission:id,islandRulesVersion:ISLAND_RULES,buildProgress:0,questions:set});
     if(lesson){
@@ -266,7 +287,7 @@ function bindCloudPanel(){const input=document.querySelector('#passport'),status
  document.querySelector('#cloud-history').onclick=async()=>{try{const passport=read(),result=await vaultHistory(passport);status.replaceChildren(document.createTextNode('Ba bản gần nhất: '));for(const item of result.history){const button=document.createElement('button');button.type='button';button.className='text-btn';button.textContent=`Bản ${item.revision}`;button.onclick=async()=>{try{await restoreRemote(passport,item.revision)}catch(error){status.textContent=error.message}};status.append(button)}}catch(error){status.textContent=error.message}};
  const postcardStatus=document.querySelector('#postcard-status'),codeInput=document.querySelector('#postcard-code'),preview=document.querySelector('#postcard-preview');document.querySelector('#postcard-create').onclick=async()=>{try{const response=await fetch('/api/postcards',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(postcardPayload(state.island.worlds.find(w=>w.id===state.island.activeWorldId)||state.island.worlds[0]))}),data=await response.json();if(!response.ok)throw Error(data.error||'Chưa tạo được bưu thiếp.');codeInput.value=data.code;postcardStatus.textContent=`Mã ${data.code} dùng được trong 30 ngày.`}catch(error){postcardStatus.textContent=error.message}};document.querySelector('#postcard-open').onclick=async()=>{try{const code=codeInput.value.trim(),response=await fetch('/api/postcards?code='+encodeURIComponent(code)),data=await response.json();if(!response.ok)throw Error(data.error||'Không mở được bưu thiếp.');const world={...data.payload.world,name:'Đảo bưu thiếp'};preview.innerHTML=sceneSVG(world,{exporting:true,reduced:true});postcardStatus.textContent=`Đảo bạn có ${Object.keys(world.voxels).length} khối và ${world.objects.length} đồ vật. Đây là bản chỉ đọc.`}catch(error){preview.replaceChildren();postcardStatus.textContent=error.message}}}
 function parentPage(){parent();const grid=document.querySelector('.parent-grid');grid?.insertAdjacentHTML('afterend',`<div class="panel cloud-panel"><h2>Hộ Chiếu sao lưu mã hóa</h2><p>Mã chỉ nằm trong phiên này và không gửi lên máy chủ. Hãy cất riêng mã để mở bản sao trên thiết bị khác.</p><label>Mã Hộ Chiếu<input id="passport" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${syncPassport||''}" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XX"></label><div class="lesson-actions"><button class="btn secondary" id="passport-new">Tạo mã mới</button><button class="btn" id="cloud-save">Sao lưu lên đám mây</button><button class="btn secondary" id="cloud-load">Khôi phục bản mới nhất</button><button class="btn secondary" id="cloud-history">Xem 3 bản gần nhất</button></div><div id="passport-qr"></div><p id="cloud-status" role="status"></p></div><div class="panel postcard-panel"><h2>Bưu thiếp Liên Đảo</h2><p>Chia sẻ một bản đảo chỉ đọc trong 30 ngày, không kèm tên hay lời nhắn tự do.</p><div class="lesson-actions"><button class="btn secondary" id="postcard-create">Tạo mã 6 số</button><input id="postcard-code" inputmode="numeric" maxlength="6" aria-label="Mã bưu thiếp 6 số"><button class="btn secondary" id="postcard-open">Mở bưu thiếp</button></div><p id="postcard-status" role="status"></p><div id="postcard-preview" aria-live="polite"></div></div>`);bindCloudPanel()}
-function render(){if(migrationPending){renderMigration();return}if(writeLocked&&page!=='harbor'){renderStorageGate();return}({home,map,games,island,harbor,garden,parent:parentPage,study,curriculum,family}[page]||home)()}
+function render(){if(migrationPending){renderMigration();return}if(writeLocked&&page!=='harbor'){renderStorageGate();return}({home,map,games,island,harbor,archipelago,garden,parent:parentPage,study,curriculum,family}[page]||home)()}
 function downloadJSON(text,name){const url=URL.createObjectURL(new Blob([text],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000)}
 function renderMigration(){
  app.innerHTML=`<main class="migration-gate"><section class="panel"><h1>Lưu hành trình trước khi khám phá</h1><p>Trình duyệt chưa lưu được bản cập nhật và hành trình của bé. Dữ liệu cũ vẫn nguyên vẹn. Mình cần lưu thành công trước khi bé tiếp tục chơi.</p><p>Phụ huynh hãy tải bản sao, kiểm tra dung lượng trình duyệt rồi thử lưu lại.</p><div class="lesson-actions"><button class="btn secondary" id="migration-backup">↓ Tải bản sao cũ</button><button class="btn" id="migration-retry">Thử lưu lại</button></div><p id="migration-status" role="status"></p></section></main>`;

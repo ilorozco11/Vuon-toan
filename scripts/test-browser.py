@@ -21,7 +21,7 @@ try:
  env={**os.environ,'BASE_URL':url}
  island_suites=[
   'island-hud-browser.py','exploration-browser.py','harbor-browser.py',
-  'archipelago-browser.py','mobile-study-ux-browser.py',
+  'archipelago-browser.py','mobile-study-ux-browser.py','place-value-hints-browser.py',
  ]
  suites=island_suites if os.environ.get('ISLAND_BROWSER_ONLY')=='1' else [
   'activities-browser.py','quests-browser.py','calendar-regression-browser.py',
@@ -48,7 +48,7 @@ try:
     suites=[]
    browser.close()
  for suite in suites:
-  env['BASE_URL']=url if suite in ('island-3d-browser.py','featured-journey-browser.py','island-draft-browser.py','mobile-study-ux-browser.py') else url+'/?view=camp'
+  env['BASE_URL']=url if suite in ('island-3d-browser.py','featured-journey-browser.py','island-draft-browser.py','mobile-study-ux-browser.py','place-value-hints-browser.py') else url+'/?view=camp'
   print('Running '+suite,flush=True)
   result=subprocess.run([sys.executable,'-u',str(root/'tests'/suite)],env=env,cwd=root,timeout=600,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
   print(result.stdout,flush=True);(artifacts/(suite+'.log')).write_text(result.stdout)

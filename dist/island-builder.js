@@ -74,7 +74,9 @@ export function mountIsland(root, island, api) {
   if (!returning && (api.openBuild || api.focusReward || api.focusToy)) trail?.mode(false);
   const mesh = () => !!trail?.mesh();
   const roaming = () => mesh() && trail.roam();
-  if (api.openBuild) ui.tab = 'build';
+  // Both trail walking and building use the 3D scene. An explicit return to
+  // the trail must not restore the panel from which the lesson was launched.
+  if (api.openBuild || api.openWalk) ui.tab = 'build';
   if (api.openExploration) ui.tab = 'explore';
   if (buildAccess(island, api.getHarbor?.()).decor.includes(api.focusReward)) {
     Object.assign(ui, {

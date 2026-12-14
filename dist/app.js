@@ -33,7 +33,7 @@ import {islandMarkup,islandResultMarkup} from './island-ui.js';
 import {bindSpeechButton,stopSpeech} from './speech.js';
 import {scratchpadMarkup,mountScratchpad} from './scratchpad.js';
 import {makeSpotErrorQuestion,spotErrorSet,validSpotError} from './bunny-tutor.js';
-import {placeValueHint,regroupHintFor} from './math-hints.js';
+import {nextPlaceValueStep,placeValueHint,regroupHintFor} from './math-hints.js';
 import {createFamilyRound,answerFamily,familyCoopMarkup} from './family-coop.js';
 import {createPassport,formatPassport,pushVault,pullVault,vaultHistory,decryptState} from './sync.js';
 import {passportSvg} from './qr-svg.js';
@@ -110,7 +110,7 @@ function island(){shell(islandMarkup());const returnInfo=islandReturn;islandRetu
   else{islandDraft.pending();refreshStorageNotice()}
   return ok;
  }
- islandDispose=mountIsland(document.querySelector('#creative-island'),editor,{creativeDirect:true,toggleSound:()=>{save({...state,sound:!state.sound});return state.sound},exit:()=>{page='home';render()},openBuild:!!returnInfo&&!returnInfo.workshop&&!returnInfo.explore&&!returnInfo.keepExploring,questReward:returnInfo?.questReward,specialCompleted:completedShowcases(state.island),openExploration:!!returnInfo?.explore,explorationRegion:returnInfo?.region,pendingMission:()=>state.session?.phase!=='result'?state.session?.islandMission:null,openWorkshop:!!returnInfo?.workshop,getWorkshop:()=>state.workshop,commitWorkshop,getArchipelago:()=>state.archipelago,openArchipelago,getHarbor:()=>state.harbor,openHarbor,commitHarborReward:(world,next,kind)=>commitHarborReward(editor,world,next,kind),startLearning:()=>daily(true),canResumeLearning:()=>!!state.session&&state.session.phase!=='result'&&!state.session.islandMission,startPractice:(skill,level)=>startTrailPractice(skill,level),startTrailSkill:startTrailPractice,openParent:()=>openParentGate(()=>{page='parent';render();window.scrollTo(0,0)}),focusToy:returnInfo?.kind,focusReward:returnInfo?.reward,focusPlaced:!!returnInfo?.worldId,save:saveEditor,isDraftPending:()=>islandDraft.dirty,toast,confirm:confirmAction,startMission:startIslandMission,exportBackup:exportProgress,day:localDate,isSoundEnabled:()=>state.sound})}
+ islandDispose=mountIsland(document.querySelector('#creative-island'),editor,{creativeDirect:true,toggleSound:()=>{save({...state,sound:!state.sound});return state.sound},exit:()=>{page='home';render()},openWalk:!!returnInfo?.keepExploring,openBuild:!!returnInfo&&!returnInfo.workshop&&!returnInfo.explore&&!returnInfo.keepExploring,questReward:returnInfo?.questReward,specialCompleted:completedShowcases(state.island),openExploration:!!returnInfo?.explore,explorationRegion:returnInfo?.region,pendingMission:()=>state.session?.phase!=='result'?state.session?.islandMission:null,openWorkshop:!!returnInfo?.workshop,getWorkshop:()=>state.workshop,commitWorkshop,getArchipelago:()=>state.archipelago,openArchipelago,getHarbor:()=>state.harbor,openHarbor,commitHarborReward:(world,next,kind)=>commitHarborReward(editor,world,next,kind),startLearning:()=>daily(true),canResumeLearning:()=>!!state.session&&state.session.phase!=='result'&&!state.session.islandMission,startPractice:(skill,level)=>startTrailPractice(skill,level),startTrailSkill:startTrailPractice,openParent:()=>openParentGate(()=>{page='parent';render();window.scrollTo(0,0)}),focusToy:returnInfo?.kind,focusReward:returnInfo?.reward,focusPlaced:!!returnInfo?.worldId,save:saveEditor,isDraftPending:()=>islandDraft.dirty,toast,confirm:confirmAction,startMission:startIslandMission,exportBackup:exportProgress,day:localDate,isSoundEnabled:()=>state.sound})}
 
 function openArchipelago(){
  if(!missionPassed(state.island,'m01')||!persistDraft())return;
@@ -336,9 +336,12 @@ if(s.phase==='result'&&s.questId){questResult(s,heading);return}if(s.phase==='re
 if(s.halfway){renderBreak(s,heading);return}const q=s.questions[s.index];if(q?.type==='activity'){renderInteractive(s,q,heading);return}if(q?.type==='spot-error'&&(s.spotPhase||'find-bug')==='find-bug'){renderSpotError(s,q,heading);return}if(!q){transition(s.phase==='review'?'intro':s.phase==='practice'?'test':'result');return}if(s.retryMessage)feedback=s.retryMessage;const answered=s.answered;let answerUI='';if(q.type==='match'){answerUI=`<div class="match-grid"><div class="match-col">${q.pairs.map((p,i)=>`<button class="match-btn ${s.matched.includes(p.id)?'matched':''} ${matchLeft===i?'selected':''}" data-left="${i}" ${s.matched.includes(p.id)||answered?'disabled':''}>${esc(p.label)}</button>`).join('')}</div><div class="match-col">${q.right.map((a,i)=>`<button class="match-btn ${s.matched.some(id=>q.pairs.find(p=>p.id===id).answer===a)?'matched':''}" data-right="${i}" ${s.matched.some(id=>q.pairs.find(p=>p.id===id).answer===a)||answered?'disabled':''}>${esc(a)}</button>`).join('')}</div></div>`}else{answerUI=`<div class="options">${q.choices.map((a,i)=>`<button class="option ${answered&&a===q.answer?'correct':''} ${answered&&selected===a&&a!==q.answer?'wrong':''}" data-answer="${i}" ${answered?'disabled':''}>${esc(a)}</button>`).join('')}</div>`}
 shell(`<div class="study">${heading}<div class="panel"><div class="eyebrow">${s.isRepair?'CÙNG THỬ MỘT CÂU TƯƠNG TỰ':s.semesterLesson?`HỌC KỲ I · BÀI ${s.semesterLesson}/${SEMESTER_COUNT} · CÂU ${s.index+1}/3`:s.curriculum?`CHUYẾN KHÁM PHÁ · CÂU ${s.index+1}/${s.questions.length} · MỨC ${q.level}`:s.islandMission?`ĐẢO KHỐI VUÔNG · CÔNG TRÌNH ${MISSIONS.findIndex(m=>m.id===s.islandMission)+1}/${MISSIONS.length} · CÂU ${s.index+1}/3`:s.questId?`CẤP ${parseStage(s.questId).level} · CHẶNG ${parseStage(s.questId).round} · NHIỆM VỤ ${s.index+1}/6`:s.game?'SÂN CHƠI TOÁN':`BÀI ${l.id}`} · ${phaseNames[s.phase]} ${s.phase==='test'?'· 4/5 câu để đạt lượt này':''}</div>${q.type==='spot-error'?`<h2 class="question-title">${esc(q.problemText)}</h2><p>Bé đã tìm ra bước ${q.bugStepIndex+1}: ${esc(q.bunnySteps[q.bugStepIndex])}</p><p>Chọn kết quả đúng sau khi sửa nhé.</p>`:`<h2 class="question-title">${esc(q.prompt)}</h2>`}<button class="text-btn" id="speak-prompt">🔊 Nghe đề</button><p class="muted">👆 Chạm chọn đáp án đúng nhé!</p>${s.islandMission?`<div class="island-quest-build" aria-label="Tiến độ công trình ${s.buildProgress||0} trên 3">${[0,1,2].map(i=>`<span class="${i<(s.buildProgress||0)?'built':''}">🧱</span>`).join('')}</div>`:''}${semesterDiagram(q)}${q.visual?`<div class="visual">${q.visual}</div>`:''}${answerUI}${scratchpadMarkup()}<div aria-live="polite">${answered?`<div class="feedback ${s.wrong?'retry':''}"><b>${s.wrong?'🌱 Mình cùng xem cách làm nhé.':'✨ Chính xác, bé giỏi lắm!'}</b><br>${q.explanation}</div>`:feedback?`<div class="feedback retry">${feedback}</div>`:''}</div><div class="lesson-actions"><button class="text-btn" id="hint" ${answered||s.phase==='test'?'disabled':''}>💡 Cho bé một gợi ý</button>${answered?'<button class="btn" id="next">Tiếp tục →</button>':'<span class="muted" style="font-size:var(--text-small);align-self:center">Cứ thong thả suy nghĩ nhé!</span>'}</div></div></div>`);bindSpeech(q.problemText||q.prompt,'#speak-prompt',q.family==='clock15'||/clock/.test(q.skill)?'time':'auto');bindScratchpad();
 document.querySelectorAll('[data-answer]').forEach(b=>b.onclick=()=>answer(q.choices[Number(b.dataset.answer)]));
-document.querySelector('#hint').onclick=()=>changedSession(session=>{
+const hintButton=document.querySelector('#hint');
+const step=nextPlaceValueStep(q,s.hintLevel);
+if(step?.exhausted)hintButton.disabled=true;
+if(!hintButton.disabled)hintButton.onclick=()=>changedSession(session=>{
  session.usedHint=true;
- session.hintLevel=(session.hintLevel||0)+1;
+ session.hintLevel=step?.level??((session.hintLevel||0)+1);
  session.retryMessage='🐰 '+hintFor(q,session);
 });
 if(answered)document.querySelector('#next').onclick=next;
@@ -372,7 +375,11 @@ function answer(a,candidate=structuredClone(state)){
  const outcome=submitQuestion(s,correct);Object.assign(s,outcome.session);let earnedPin=false;
  if(q.family==='exploration'&&q.data.mode==='journey'&&outcome.independent)s.featuredCorrect=true;
  if(!correct)candidate.mistakes[q.skill]=(candidate.mistakes[q.skill]||0)+1;
- if(outcome.retry){s.retryMessage='🌱 Mình thử lại nhé. '+(regroupHintFor(q,q.type==='activity'?s.interaction?.value:a)||hintFor(q,s));save(candidate);render();return}
+ if(outcome.retry){
+  s.retryMessage=outcome.hintExhausted?'🌱 Chưa đúng rồi. Bé thử chọn đáp án khác nhé!':
+   '🌱 Mình thử lại nhé. '+(regroupHintFor(q,q.type==='activity'?s.interaction?.value:a)||hintFor(q,s));
+  save(candidate);render();return;
+ }
  if(correct){
   if(q.type==='activity'&&!candidate.seenActivities.includes(q.family))candidate.seenActivities.push(q.family);
   const creditSession={...s,answered:false};earnedPin=creditAnswer(candidate.workshop,creditSession,true,q.type==='spot-error'?2:1);s.pinCredited=creditSession.pinCredited;

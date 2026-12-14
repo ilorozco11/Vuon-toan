@@ -1,5 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {topicBySkill} from '../dist/curriculum.js';
+import {fresh} from '../dist/state.js';
+import {recordMission} from '../dist/island.js';
+import {EXPLORATION_REGIONS,nextExplorationMission} from '../dist/island-exploration.js';
 import {emptyWorld} from '../dist/creative.js';
 import {home,landmarks,walkRoute,terrain,worldView} from '../dist/island-world.js';
 
@@ -31,5 +35,20 @@ test('the 3D viewport keeps the original editor targets reachable on portrait ph
     const view=worldView(w,h,false);
     assert.ok(view.width>=500);
     assert.ok(view.height>=480);
+  }
+});
+
+test('each location has a lesson from the start and all six storylines unlock after m01',()=>{
+  const {island}=fresh();
+  const regions=landmarks.map(m=>m.region||m.id);
+  assert.equal(new Set(landmarks.map(m=>m.id)).size,10);
+  for(const point of landmarks){
+    if(point.id!=='house')assert.ok(topicBySkill.has(point.skill),point.id);
+    assert.equal(nextExplorationMission(island,point.region||point.id),null);
+  }
+  recordMission(island,'m01',3,island.rulesVersion);
+  for(const area of EXPLORATION_REGIONS){
+    assert.ok(regions.includes(area.id),area.id);
+    assert.equal(nextExplorationMission(island,area.id)?.id,area.missions[0].id);
   }
 });

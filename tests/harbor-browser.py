@@ -322,7 +322,7 @@ with sync_playwright() as playwright:
         browser=playwright.webkit.launch()
     else:
         binary=os.environ.get('CHROMIUM_PATH','/usr/bin/chromium' if os.path.exists('/usr/bin/chromium') else None)
-        browser=playwright.chromium.launch(executable_path=binary,args=['--no-sandbox'])
+        browser=playwright.chromium.launch(executable_path=binary,args=['--no-sandbox','--enable-unsafe-swiftshader'])
     try:
         mobile(browser)
         desktop(browser)

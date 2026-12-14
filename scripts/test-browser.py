@@ -20,7 +20,27 @@ try:
  else:raise RuntimeError('Browser server did not become ready')
  env={**os.environ,'BASE_URL':url}
  suites=['island-hud-browser.py','exploration-browser.py','harbor-browser.py','archipelago-browser.py'] if os.environ.get('ISLAND_BROWSER_ONLY')=='1' else ['activities-browser.py','quests-browser.py','calendar-regression-browser.py','creative-browser.py','island-3d-browser.py','island-hud-browser.py','exploration-browser.py','harbor-browser.py','archipelago-browser.py','improvements-browser.py','storage-browser.py']
+ # WebKit's Linux headless engine may be built without a WebGL device.
+ # Test the actual recovery path only when the engine itself lacks WebGL.
+ if os.environ.get('BROWSER_ENGINE')=='webkit' and os.environ.get('ISLAND_BROWSER_ONLY')=='1':
+  from playwright.sync_api import sync_playwright,expect
+  with sync_playwright() as pw:
+   browser=pw.webkit.launch(headless=True)
+   page=browser.new_page(viewport={'width':390,'height':844})
+   page.goto(url+'/?view=camp')
+   if not page.evaluate("!!document.createElement('canvas').getContext('webgl')"):
+    page.goto(url)
+    expect(page.locator('#creative-island[data-view=unavailable]')).to_be_visible()
+    expect(page.locator('#creative-stage')).to_have_count(0)
+    page.locator('[data-act=trail-retry]').click()
+    expect(page.locator('.trail-offline')).to_be_visible()
+    page.locator('[data-act=exit]').click()
+    expect(page.locator('[data-daily]').first).to_be_visible()
+    print('PASS WebKit: recovery to Today. SKIP 3D gameplay and harbor: this engine has no WebGL. Verify on Safari hardware.',flush=True)
+    suites=[]
+   browser.close()
  for suite in suites:
+  env['BASE_URL']=url if suite=='island-3d-browser.py' else url+'/?view=camp'
   print('Running '+suite,flush=True)
   result=subprocess.run([sys.executable,'-u',str(root/'tests'/suite)],env=env,cwd=root,timeout=600,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
   print(result.stdout,flush=True);(artifacts/(suite+'.log')).write_text(result.stdout)

@@ -1,26 +1,46 @@
 import {home,landmarks,createIslandView} from './island-world.js';
 import {project} from './island-scene.js';
+import {nextExplorationMission} from './island-exploration.js';
 
-export function createTrail(onLoss) {
-  let view=createIslandView(()=>{view=null;onLoss()});
-  const actions={house:'Ôn 3 câu',farm:'Học hôm nay',workshop:'Vào xưởng',lighthouse:'Xem bến tàu'};
-  const action=region=>actions[region.id]||region.label;
-  let flat=false,revision=0,walking=!!view,place=null,stage=null,actor=null;
-  const mesh=()=>!!view&&!flat;
+const icons={
+  back:'M13 5 6 12l7 7M6 12h14',
+  compass:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM16 8l-2.5 5.5L8 16l2.5-5.5Z',
+  menu:'M4 6h16M4 12h16M4 18h16',
+  bag:'M5 20V10a7 7 0 0 1 14 0v10a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1ZM8 21v-7h8v7M9 9h6',
+  map:'m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3Zm6-3v15m6-12v15',
+  home:'m3 11 9-8 9 8M5 10v11h5v-7h4v7h5V10',
+  cube:'m3 7 9-5 9 5v10l-9 5-9-5ZM3 7l9 5 9-5m-9 5v10',
+  view:'M3 9V4h5m8 0h5v5m0 6v5h-5M8 20H3v-5M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',
+  book:'M12 6Q7 2 2 5v14q5-3 10 1 5-4 10-1V5q-5-3-10 1Zm0 0v14'
+};
+export const trailIcon=id=>`<svg class="trail-icon" width="22" height="22" aria-hidden="true" viewBox="0 0 24 24"><path d="${icons[id]}" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+export function createTrail(onLoss,island) {
+  function unavailable(){view=null;onLoss()}
+  let view=createIslandView(unavailable);
+  let revision=0,walking=!!view,place=null,stage=null,actor=null;
+  const mesh=()=>!!view;
   const roam=()=>mesh()&&walking;
   const stop=()=>{view?.stop();stage=null};
+  const mark=id=>landmarks.find(m=>m.id===id);
+  const goal=point=>nextExplorationMission(island,point.region||point.id);
+  const action=point=>goal(point)?.title||point.task;
   function mode(walk){walking=walk;place=null;stop()}
-  function toggle(){
-    if(!view)return;
-    flat=!flat;
-    if(flat)mode(false);
+  function retry(){
+    view=createIslandView(unavailable);
+    if(view&&!actor)walking=true;
   }
-  function mount(node,world,ui,done,reduced) {
+  function mount(node,world,ui,done,reduced,reward){
     if(!mesh()||!node)return;
     actor=ui.rabbit??={...home};
     stage=node;
     stage.dataset.rabbit=[actor.x,actor.y].join(',');
     view.attach(stage,{data:world,position:actor,walk:walking,revision,done,reduced});
+    if(reward){
+      const p=project(actor.x,actor.y,actor.z-1,world.camera.rotation);
+      const stars=Array.from({length:8},(_,i)=>`<path transform="rotate(${i*45}) translate(0 -43)" d="M0-7 2-2 6 0 2 2 0 7 -2 2 -6 0 -2-2Z"/>`).join('');
+      const group=stage.querySelector('[data-camera-world]');
+      group.insertAdjacentHTML('beforeend',`<g data-celebration="" pointer-events="none" transform="translate(${p.x} ${p.y-22})"><g class="trail-celebration" fill="#ffef85"><circle r="33" fill="none" stroke="#fff9bf" stroke-width="3"/>${stars}</g></g>`);
+    }
   }
   function centre(world,x,y,z) {
     const c=world.camera,p=project(x,y,z-1,c.rotation);
@@ -31,28 +51,35 @@ export function createTrail(onLoss) {
     if(!roam()||!stage)return;
     const region=destination||landmarks.find(m=>m.x===point.x&&m.y===point.y);
     const message=stage.parentElement.querySelector('.trail-message');
+    const title=stage.parentElement.querySelector('.trail-title');
+    const target=stage.parentElement.querySelector('.trail-action');
+    const primary=stage.parentElement.querySelector('.trail-default');
     const say=text=>{if(message)message.textContent=text};
     const update=()=>{
       stage.dataset.rabbit=[actor.x,actor.y].join(',');
       place=region;
-      const target=stage.parentElement.querySelector('.trail-action');
-      if(target){
-        target.hidden=!region;
-        if(region)target.textContent=action(region)+' →';
-      }
-      say(region?'Đến nơi rồi!':'Chạm tên để khám phá');
+      target.hidden=!region;primary.hidden=!!region;
+      if(region){target.textContent='Bắt đầu →';title.textContent=region.label}
+      else title.textContent='Đường mòn của Thỏ';
+      say(region?action(region):'Chạm vào tên một nơi để ghé thăm.');
       const p=project(actor.x,actor.y,actor.z-1,world.camera.rotation);
       const c=world.camera,svg=stage.querySelector('svg');
       const rect=svg.getBoundingClientRect(),m=svg.getScreenCTM();
       const x=(480+(p.x-480)*c.zoom+c.panX)*m.a+m.e-rect.x;
       const y=(310+(p.y-310)*c.zoom+c.panY)*m.d+m.f-rect.y;
-      if(x<45||x>rect.width-45||y<145||y>rect.height-165)centre(world,actor.x,actor.y,actor.z);
+      if(x<80||x>rect.width-80||y<155||y>rect.height-190)centre(world,actor.x,actor.y,actor.z);
       sync(world);view.refresh();
     };
-    stage.parentElement.querySelector('.trail-action').hidden=true;
-    place=null;
-    say(region?'Đến '+region.label+'…':'Thỏ đang đi…');
-    if(!view.go(point,!!region,update))say('Dốc cao quá. Chọn ô khác nhé!');
+    place=null;target.hidden=true;primary.hidden=true;
+    title.textContent='Trên đường đi';
+    say(region?'Cùng Thỏ đến '+region.label+'…':'Thỏ đang đi…');
+    stage.querySelector('[data-celebration]')?.remove();
+    for(const el of stage.parentElement.querySelectorAll('[data-landmark]'))
+      el.setAttribute('aria-pressed',String(el.dataset.landmark===region?.id));
+    if(!view.go(point,!!region,update)){
+      title.textContent='Thỏ chưa tới được';say('Dốc cao quá. Chọn ô khác nhé!');
+      primary.hidden=false;
+    }
   }
   function sync(world) {
     const c=world.camera;
@@ -64,31 +91,33 @@ export function createTrail(onLoss) {
     const dirs=[[0,-1],[1,0],[0,1],[-1,0]];
     const index=['ArrowUp','ArrowRight','ArrowDown','ArrowLeft'].indexOf(key);
     const [dx,dy]=dirs[(index-world.camera.rotation+4)%4];
-    const point={x:actor.x+dx,y:actor.y+dy};
-    walk(world,point,null);
+    walk(world,{x:actor.x+dx,y:actor.y+dy},null);
   }
   function reset(world) {
     if(actor)Object.assign(actor,home);
     place=null;
     Object.assign(world.camera,{zoom:1,rotation:0,panX:0,panY:0});
   }
-  function controls(){
-    if(!view)return '';
-    return `<div class="trail-controls" role="group" aria-label="Chế độ đảo">
-      ${mesh()?`<button data-act="trail-walk" aria-pressed="${walking}">Đi dạo</button>
-      <button data-act="trail-build" aria-pressed="${!walking}">Xây</button>`:''}
-      <button data-act="trail-view" aria-label="Chuyển sang ${flat?'3D':'2D'}">${flat?'3D':'2D'}</button>
-      ${roam()?'<button data-act="trail-home" aria-label="Đưa Thỏ về đường mòn">⌂</button>':''}
-    </div>
-    ${roam()?`<div class="trail-pins" aria-label="Địa điểm trên đảo">${landmarks.map(m=>
-      `<button type="button" data-act="trail-mark" data-landmark="${m.id}" aria-label="Đi tới ${m.label}"><span>${m.label}</span></button>`
+  function controls(primary,done,reward){
+    if(!roam())return '';
+    const heading=place?place.label:reward?'Thỏ đã về đảo!':done?'Chuyến đi tiếp theo':'Cùng Thỏ khám phá';
+    const tip=place?action(place):reward?'Hoàn thành thử thách!':'Chạm tên một nơi để ghé thăm.';
+    return `<div class="trail-pins" aria-label="Địa điểm trên đảo">${landmarks.map(m=>
+      `<button type="button" data-act="trail-mark" data-landmark="${m.id}" aria-label="Đi tới ${m.label}" aria-pressed="${place?.id===m.id}"><span>${m.label}</span></button>`
     ).join('')}</div>
-    <div class="trail-prompt">
-      <span class="trail-message" role="status">${place?'Đến nơi rồi!':'Chạm đất để đi · Chạm tên để ghé thăm'}</span>
-      <button class="trail-action" data-act="trail-interact" ${place?'':'hidden'}>${place?action(place)+' →':''}</button>
-    </div>`:''}`;
+    <div class="trail-prompt ${!done?'island-first-mission':''}">
+      <div class="trail-progress" aria-label="${done} trên 12 nhiệm vụ">${trailIcon('book')}<small>${done}/12</small></div>
+      <div class="trail-journal" role="status"><b class="trail-title">${heading}</b><span class="trail-message">${tip}</span></div>
+      <div class="trail-default" ${place?'hidden':''}>${primary}</div>
+      <button class="trail-action" data-act="trail-interact" ${place?'':'hidden'}>Bắt đầu →</button>
+    </div>`;
   }
-  return {mesh,roam,mode,toggle,stop,walk,reset,step,controls,mount,refresh:()=>view?.refresh(),
-    mark:id=>landmarks.find(m=>m.id===id),destination:()=>place?.id,
-    dirty:()=>revision++,dispose:()=>view?.dispose()};
+  function destinations(){
+    return `<div class="creative-modal-backdrop"><section class="creative-modal trail-stops" role="dialog" aria-modal="true" aria-label="Điểm đến">
+      <div><h2>Thỏ đi đâu nhỉ?</h2><button data-act="trail-close" aria-label="Đóng danh sách">×</button></div>
+      <div class="trail-list">${landmarks.map((site,i)=>`<button data-act="trail-stop" data-stop="${site.id}"><i>${i+1}</i><span><b>${site.label}</b><small>${action(site)}</small></span></button>`).join('')}</div>
+      </section></div>`;
+  }
+  return {mesh,roam,mode,retry,stop,walk,reset,step,controls,mount,destinations,refresh:()=>view?.refresh(),
+    mark,goal,destination:()=>place?.id,dirty:()=>revision++,dispose:()=>view?.dispose()};
 }

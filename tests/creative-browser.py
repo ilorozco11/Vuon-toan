@@ -3,7 +3,7 @@ import os,json
 from playwright.sync_api import sync_playwright,expect
 BASE_URL=os.environ.get('BASE_URL','http://127.0.0.1:4173')
 with sync_playwright() as p:
- browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH', '/usr/bin/chromium' if os.path.exists('/usr/bin/chromium') else None),args=['--no-sandbox'])
+ browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH', '/usr/bin/chromium' if os.path.exists('/usr/bin/chromium') else None),args=['--no-sandbox','--enable-unsafe-swiftshader'])
  try:
   page=browser.new_page(viewport={'width':1194,'height':834},has_touch=True)
   errors=[];page.on('pageerror',lambda e:errors.append(str(e)));page.goto(BASE_URL)

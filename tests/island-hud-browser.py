@@ -15,7 +15,7 @@ def session(page):
 
 with sync_playwright() as p:
     engine = os.environ.get('BROWSER_ENGINE', 'chromium')
-    browser = p.webkit.launch(headless=True) if engine == 'webkit' else p.chromium.launch(headless=True, executable_path=os.environ.get('CHROMIUM_PATH', '/usr/bin/chromium' if os.path.exists('/usr/bin/chromium') else None), args=['--no-sandbox'])
+    browser = p.webkit.launch(headless=True) if engine == 'webkit' else p.chromium.launch(headless=True, executable_path=os.environ.get('CHROMIUM_PATH', '/usr/bin/chromium' if os.path.exists('/usr/bin/chromium') else None), args=['--no-sandbox','--enable-unsafe-swiftshader'])
     for width, height in [(360, 640), (390, 844), (844, 390), (768, 1024), (1024, 768), (1440, 900)]:
         page = browser.new_page(viewport={'width': width, 'height': height})
         page.goto(os.environ.get('BASE_URL', 'http://127.0.0.1:4173'))
@@ -98,9 +98,8 @@ with sync_playwright() as p:
       blocks['6,7,1']={material:'sand',color:0};localStorage.setItem('vuontoan-v1',JSON.stringify(s))
     }""")
     island(page)
-    # Keep the original precision editor covered on WebGL-capable devices too.
-    if page.locator('#creative-island[data-view="3d"]').count():
-        page.locator('[data-act=trail-view]').tap()
+    # The precision editor shares the same 3D surface as walking.
+    page.locator('[data-act=trail-build]').tap()
     page.locator('.creative-tools [data-tool="select"]').tap()
     page.locator('[data-block="7,7,0"][data-face="top"]').tap()
     page.locator('[data-act="detonate"]').tap()

@@ -57,7 +57,7 @@ export function validSession(s,state){
  if(s===null)return true;
  try{
   if(!object(s)||!integer(s.lesson,1,lessons.length)||!['review','intro','practice','test','result'].includes(s.phase)||!Array.isArray(s.questions)||!s.questions.every(questionOK)||!integer(s.index)||!integer(s.score)||!Array.isArray(s.matched))return false;
-  for(const key of ['answered','wrong','usedHint','isRepair','needsRepair','halfway','dailyJourney'])if(s[key]!==undefined&&typeof s[key]!=='boolean')return false;
+  for(const key of ['answered','wrong','usedHint','isRepair','needsRepair','halfway','dailyJourney','fromIsland'])if(s[key]!==undefined&&typeof s[key]!=='boolean')return false;
   if(s.phase==='intro'){if(s.questions.length||s.index||s.score||s.game)return false}
   else if(s.phase==='result'){
    if(s.questions.length||s.index)return false;
@@ -77,6 +77,7 @@ export function validSession(s,state){
   if(s.questions.some(q=>q.family==='exploration'&&q.islandMission!==s.islandMission))return false;
   if(explorationMission(s.islandMission)&&s.questions.some(q=>q.family!=='exploration'))return false;
   if(s.dailyJourney&&(!s.curriculum||s.curriculum.skill!==null))return false;
+  if(s.fromIsland&&!s.curriculum)return false;
   if(s.curriculum&&(s.game!=='curriculum'||![1,2,3].includes(s.curriculum.level)||(s.curriculum.skill!==null&&!topicBySkill.has(s.curriculum.skill))))return false;
   if(s.game&&!['curriculum','island','detective','bunny','match',...ACTIVITY_FAMILIES].includes(s.game))return false;
   const q=s.questions[s.index];

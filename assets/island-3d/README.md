@@ -6,7 +6,7 @@
 
 - **Blender:** File → Import → glTF 2.0 → chọn `dao-cua-be.glb` để xem tiểu cảnh mẫu, hoặc chọn tệp riêng trong `models/`. Bật Material Preview để thấy màu. Tiểu cảnh chỉ để trình bày, không phải ảnh chụp màn chơi.
 - **Three.js / Godot:** nhập GLB với vật liệu mặc định có màu đỉnh (`COLOR_0`). Nếu thay vật liệu, giữ hỗ trợ vertex colors. Dùng ánh sáng môi trường và một đèn hướng để thấy rõ các mặt.
-- **Game Vườn Toán:** không phải tải GLB. WebGL đọc trực tiếp các mặt từ module JS; máy không có WebGL vẫn dùng giao diện SVG của trò chơi.
+- **Game Vườn Toán:** không phải tải GLB. WebGL đọc trực tiếp các mặt từ module JS; máy không có WebGL vẫn vào Hôm nay để học; đảo chỉ chơi ở chế độ 3D.
 - **Xuất lại bộ GLB:** chạy `node scripts/export-island-assets.mjs ban-xuat-moi` từ thư mục gốc có `package.json` cấu hình ES modules. Dùng Node.js 20+; không cần npm install. Đích phải là thư mục chưa tồn tại. Lệnh xuất 51 mô hình tĩnh, một tiểu cảnh và manifest, không dựng ảnh PNG.
 
 ## Hệ tọa độ

@@ -168,6 +168,13 @@ export function updateExploration(q, state, action, value) {
   if (action === 'hour' && d.mode === 'clock' && bounded(index - 1, 12)) state.hour = index;
   if (action === 'minute' && d.mode === 'clock' && [0,15,30,45].includes(index)) state.minute = index;
   if (action === 'bin' && d.mode === 'load' && bounded(index, d.labels.length)) state.bin = index;
+  if (action==='bundle'&&q.islandMission==='firefly-forest-2'&&d.mode==='load'){
+    if(![1,2,5].includes(index)||d.count-state.selected.length<index)return state;
+    const picked=new Set(state.selected);
+    const next=numbers(d.count).filter(i=>!picked.has(i)).slice(0,index);
+    for(const i of next)updateExploration(q,state,'choose',i);
+    return state;
+  }
   if (action !== 'choose') return state;
   if (d.mode === 'load') {
     if (bounded(index, d.count) && !state.selected.includes(index)) {
@@ -183,6 +190,20 @@ export function updateExploration(q, state, action, value) {
   return state;
 }
 
+// Stable per question, not per render. Buttons still submit their original data indices.
+export function explorationChoiceOrder(q) {
+  const indices=numbers(q.data.labels.length);
+  if(!['sum','order'].includes(q.data.mode))return indices;
+  let rng=2166136261;
+  for(const c of `${q.islandMission}:${q.variant}:${q.data.labels.join('|')}`)rng=Math.imul(rng^c.charCodeAt(0),16777619)>>>0;
+  for(let i=indices.length-1;i>0;i--){
+    rng=(Math.imul(rng,1664525)+1013904223)>>>0;
+    const j=Math.floor(rng/4294967296*(i+1));
+    [indices[i],indices[j]]=[indices[j],indices[i]];
+  }
+  return indices;
+}
+
 export function renderExplorationActivity(q, state, disabled, button, clock) {
   const d = q.data;
   const title = (text, action, index, active = false, locked = false) =>
@@ -193,9 +214,11 @@ export function renderExplorationActivity(q, state, disabled, button, clock) {
     const shape = Object.keys(glyphs).find(label => row.endsWith(label));
     return `<div class="exp-clue">${shape ? `<span aria-hidden="true">${glyphs[shape]} </span>` : ''}${esc(row)}</div>`;
   }).join('');
-  const choices = d.labels.map((label, i) => title(
-    `${d.token ? d.token + ' ' : glyphs[label] ? glyphs[label] + ' ' : ''}${esc(label)}`,
-    'choose', i, state.selected.includes(i), d.mode === 'order' && state.selected.includes(i))).join('');
+  const choices = explorationChoiceOrder(q).map(i => {
+    const label=d.labels[i];
+    return title(`${d.token ? d.token + ' ' : glyphs[label] ? glyphs[label] + ' ' : ''}${esc(label)}`,
+      'choose', i, state.selected.includes(i), d.mode === 'order' && state.selected.includes(i));
+  }).join('');
   let body = `<div class="exp-answers">${choices}</div>`;
   if (d.mode === 'order') body += `<p>🚂 ${state.selected.map(i => esc(d.labels[i])).join(' → ') || 'Đường ray đang trống'}</p>`;
   if (d.mode === 'sum') body += `<p aria-live="polite">Đã chọn <strong>${total(d,state).toLocaleString('vi-VN')} ${esc(d.unit)}</strong></p>`;
@@ -212,6 +235,7 @@ export function renderExplorationActivity(q, state, disabled, button, clock) {
       `${esc(label)}<small>${(d.initial || 0) + (state.counts[i] || 0)} ${esc(d.unit)}</small><span aria-hidden="true">${icons(d.token,(d.initial || 0) + (state.counts[i] || 0))}</span>`,
       'bin', i, state.bin === i)).join('')}</div>
       ${ready && q.islandMission === 'turtle-bay-4' ? '<p role="status">Hai chiếc bè đã rời bến!</p>' : ''}
+      ${q.islandMission==='firefly-forest-2'?`<div class="exp-answers" role="group" aria-label="Treo đèn theo bó"><p>Còn ${d.count-state.selected.length} đèn. Chọn cành rồi thêm đèn lẻ hoặc một bó.</p>${[1,2,5].map(n=>title('Treo '+n+' đèn', 'bundle', n, false,d.count-state.selected.length<n)).join('')}</div>`:''}
       <div class="exp-answers exp-tokens">${numbers(d.count).map(i => title(
         `<span aria-hidden="true">${d.token}</span><span class="exp-sr">Món ${i + 1}</span>`,
         'choose', i, state.selected.includes(i), state.selected.includes(i))).join('')}</div>`;

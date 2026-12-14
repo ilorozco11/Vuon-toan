@@ -7,13 +7,16 @@ import {islandAsset} from './island-assets.js';
 
 export const home = {x:8,y:8};
 export const landmarks = [
-  {id:'house', label:'Nhà Thỏ', x:4,y:4, size:1.55},
-  {id:'farm', label:'Vườn rau', x:6,y:11, size:1.3},
-  {id:'workshop', label:'Xưởng', x:11,y:6, size:1.35},
-  {id:'lighthouse', label:'Bến tàu', x:13,y:13, size:1.3},
-  {id:'turtle-bay', label:'Vịnh Rùa', x:3,y:19, size:1.5},
-  {id:'firefly-forest', label:'Đom đóm', x:19,y:3, size:1.35},
-  {id:'star-observatory', label:'Đài sao', x:19,y:18, size:1.65}
+  {id:'house', label:'Nhà Thỏ', x:4,y:4, size:1.5, roof:1.75, task:'Ôn 3 câu'},
+  {id:'farm', label:'Vườn rau', x:6,y:11, size:1.2, roof:1.9, task:'Nhân 2', skill:'mult2'},
+  {id:'workshop', label:'Xưởng hình', x:11,y:6, size:1.28, roof:2.15, task:'Tìm hình', skill:'flatshapes'},
+  {id:'clock', region:'wind-station', label:'Đồng hồ', x:16,y:11, size:1.23, roof:2.1, task:'Xem giờ',skill:'clock'},
+  {id:'bridge', region:'cloud-bridge', label:'Cầu gỗ', x:10,y:15, size:1.62, roof:.78, task:'Đo độ dài',skill:'lengthcalc'},
+  {id:'market', region:'floating-market', label:'Chợ nhỏ', x:13,y:14, size:1.16, roof:1.42, task:'Tính tiền',skill:'money'},
+  {id:'lighthouse', label:'Bến tàu', x:19,y:8, size:1.35, roof:2.35, task:'Chọn đơn vị',skill:'measurechoice'},
+  {id:'turtle-bay', label:'Vịnh Rùa', x:3,y:19, size:1.7, roof:.61, task:'Ghép đủ 10',skill:'pairs10'},
+  {id:'firefly-forest', label:'Đom đóm', x:19,y:3, size:1.55, roof:.8, task:'Chia đều',skill:'div2'},
+  {id:'star-observatory', label:'Đài sao', x:19,y:18, size:1.45, roof:.98,task:'Đếm sao',skill:'tally'}
 ];
 const deltas=[[1,0],[0,1],[-1,0],[0,-1]];
 const inside=(x,y)=> x>=0 && x<SIZE && y>=0 && y<SIZE;
@@ -57,8 +60,9 @@ export function walkRoute(height, start, goal, approach=false) {
 
 export function worldView(width,height,walk=true) {
   // Keep finger targets reasonably large on phones, and leave room under HUD.
-  const scale=Math.min(width/(walk?390:500),height/480,Math.max(width/930,height/845),1.68);
-  return {scale, width:width/scale,height:height/scale,cx:480,cy:400};
+  const scale=walk?Math.min(width/440,height/665,Math.max(width/1140,height/925),1.36):
+    Math.min(width/500,height/480,Math.max(width/930,height/845),1.68);
+  return {scale, width:width/scale,height:height/scale,cx:480,cy:walk?(height<500?395:420):400};
 }
 
 const vertexShader = `
@@ -143,7 +147,7 @@ function buildMesh(world,heights,walk,earned) {
   const mesh=geometry(), {cube,top,model}=mesh;
   const isCloud=world.id==='world-2', isAutumn=world.id==='world-3';
   const grass=isCloud?['#a3dbb6','#a6dfba','#97d7ad']:isAutumn?['#edc473','#e9bc6d','#f3c87a']:['#9fdb6a','#a9df70','#98d568'];
-  const water=isCloud?'#9cccf8':isAutumn?'#46bfc0':'#36bcd1';
+  const water=isCloud?'#9cccf8':isAutumn?'#46bfc0':'#39b9c6';
   const blocked=new Set(world.objects.map(o=>o.x*SIZE+o.y));
   const free=(x,y)=>!blocked.has(x*SIZE+y)&&heights[x][y]===groundLevel(x,y);
   // Ocean with irregular shallows, tiny crests and three bands of beach.
@@ -151,13 +155,25 @@ function buildMesh(world,heights,walk,earned) {
   for(let x=-10;x<SIZE+10;x++)for(let y=-10;y<SIZE+10;y++){
     const n=noise(x,y),edge=Math.max(-x,-y,x-SIZE+1,y-SIZE+1);
     if(edge>0){
-      if(edge<=1 || edge<1.6+n)top(x,-1.46,y,.51,.51,isCloud?'#d6efff':'#69ddda');
-      if(n<.15)top(x,-1.32,y,.18+n*3,.036,'#d6fbff',1,1);
+      const waves=.7*Math.sin(x*.46+y*.84)+.4*Math.sin(x*1.3-y*.93);
+      if(edge<3.8+waves)top(x,-1.49,y,.51,.51,isCloud?'#c4ecff':'#48cbd0');
+      if(edge<2.6+waves)top(x,-1.46,y,.51,.51,isCloud?'#d6efff':'#71dbcf');
+      if(edge===1&&n+waves>.47){
+        cube(x,-.54,y,'#f5d793',-1.52,[],'#d1ab71');
+        if(n>.66)model('rock',x,-.53,y,.88);
+      }
+      if(n<.17){
+        top(x,-1.32,y,.16+n*2,.033,'#dafbfa',1,1);
+        top(x+.16,-1.3,y+.21,.09+n,.028,'#8ceff3',1,1);
+      }
       continue;
     }
     const z=groundLevel(x,y),border=Math.min(x,y,SIZE-x-1,SIZE-y-1);
     const shore=border<=.75+n, trail=walk&&((Math.abs(x-y)<2&&x>=4&&x<14)||
-      (Math.abs(x+y-16)<2&&x>=4&&x<12));
+      (Math.abs(x+y-16)<2&&x>=4&&x<12)||
+      (Math.abs(x+y-25)<2&&x>=10&&x<16)||
+      (Math.abs(x-y-5)<1&&x>10&&x<16)||
+      (Math.abs(x-y+5)<1&&y>10&&y<16));
     const color=shore?'#ffe099':trail?'#f5d795':z===3?'#f0f9ef':z?'#86bb75':grass[Math.floor(n*3)];
     const hidden=deltas.map(([dx,dy])=>inside(x+dx,y+dy)&&groundLevel(x+dx,y+dy)>=z);
     cube(x,z,y,color,-1.5,hidden,shore?'#e3a766':'#bc8956');
@@ -171,8 +187,12 @@ function buildMesh(world,heights,walk,earned) {
       top(x-.23,z+.016,y+.16,.105,.06,color,.9);
       top(x+.12,z+.016,y-.08,.06,.055,color,1.06);
     }
-    if(!walk||!free(x,y)||trail||shore||landmarks.some(k=>near(k,{x,y})<3))continue;
-    if(n>.895) {
+    if(!free(x,y)||trail||shore||landmarks.some(k=>near(k,{x,y})<3))continue;
+    if(!walk){
+      if(border===2&&n>.75)model('grass',x,z+.04,y,.52,n);
+      continue;
+    }
+    if(n>.845) {
       top(x+.12,z+.02,y+.07,.42,.39,color,.79);
       model(z?'pine':n>.95?'tree':'bush',x,z+.025,y,.88+n*.21,n,Math.floor(n*47)%3);
     } else if(n<.046) model('flower',x,z,y,.75,0,(x+y)%4);
@@ -217,7 +237,8 @@ function buildMesh(world,heights,walk,earned) {
       if(free(x,y))model('carrot',x,heights[x][y],y,.79,.65,n%3);
     }
   }
-  model('boat',-2,-1.39,9,1.66,.7,0,1);
+  model('boat',-3,-1.39,3,1.8,.7,0,1);
+  model('boat',3,-1.39,-3,1.45,-.42,1,1);
   model('boat',15,-1.39,-2,1.46,-.6,1,1);
   return mesh.array();
 }
@@ -255,7 +276,7 @@ export function createIslandView(onLoss){
     };
     const hero=geometry();
     hero.shadow(0,.022,0,.47,.36,'#bba464',4);
-    hero.model('bunny',0,0,0,1.3,0,0,4);
+    hero.model('bunny',0,0,0,1.5,0,0,4);
     upload(1,hero.array());
     let stage=null,world,walking,heights,reduced=false,focus,camera,actor;
     let frame=0,previous=0,journey=null,sceneKey,version,earnings,lastWorld;
@@ -297,25 +318,34 @@ export function createIslandView(onLoss){
       gl.uniform4f(uniforms.view,2*zoom/width,-2*zoom/height,
         (480+panX-cx)*2/width,(cy-310-panY+(310-169)*zoom)*2/height);
       if(walking){
+        // Labels are laid out anew after every camera move. Prefer above roofs,
+        // but keep text out of the HUD and don't stack names on small devices.
+        const placed=[];
+        const atPhone=w<600, low=h<500;
         for(const el of stage.parentElement.querySelectorAll('[data-landmark]')){
           const point=landmarks.find(m=>m.id===el.dataset.landmark);
           const {x,y}=point,p=project(x,y,heights[x][y]-1,rotation);
           const left=(p.x-480)*zoom+480+panX-cx,top=(p.y-310)*zoom+310+panY-cy;
-          const heightsPx={house:1.74,farm:1.9,workshop:2.18,lighthouse:2.35,
-            'turtle-bay':.59,'firefly-forest':.79,'star-observatory':.98};
-          let xPx=w/2+left*focus.scale;
-          let yPx=h/2+(top-24*heightsPx[point.id]*point.size*zoom)*focus.scale-3;
-          // On wide screens / in landscape the top roof can touch the HUD.
-          // Offset its sign alongside the roof rather than cover the scene.
-          if(point.id==='house' && yPx<128 && yPx>-75){
-            xPx+=Math.min(h<500?205:138,w*.25);yPx=Math.max(112,yPx+53);
+          const u=w/2+left*focus.scale,foot=h/2+top*focus.scale;
+          const v=foot-24*point.roof*point.size*zoom*focus.scale-5;
+          const half=atPhone?39:48;
+          const candidates=[[u,v],[u-62,v+22],[u+62,v+22],[u,foot+44],[u-66,foot+6],[u+66,foot+6]];
+          if(point.id==='market')candidates.unshift([u,v-7]);
+          if(point.id==='star-observatory')candidates.unshift([u+(atPhone?37:60),v+8]);
+          if(point.id==='house'&&low)candidates.unshift([u,foot-39]);
+          const ok=([cx,cy])=>cx>half&&cx<w-half&&cy>(low?50:99)&&cy<h-(low?76:160)&&
+            !(cx>w-80&&cy<166)&&!(cx<215&&cy<96)&&
+            !placed.some(([ox,oy])=>Math.abs(cx-ox)<2*half+2&&Math.abs(cy-oy)<42);
+          const slot=candidates.find(ok);
+          // Landscape phones use six central pins. All locations stay one
+          // tap away in the journal list, including any off-screen marker.
+          const sparse=low&&w<940&&['market','star-observatory','firefly-forest','lighthouse'].includes(point.id);
+          el.hidden=(sparse&&el.getAttribute('aria-pressed')!=='true')||!slot||u<0||u>w||foot<38||foot>h-65;
+          if(!el.hidden){
+            const [px,py]=slot;placed.push(slot);
+            el.style.left=px+'px';el.style.top=py+'px';
+            el.style.setProperty('--pin-x',Math.max(-16,Math.min(16,u-px))+'px');
           }
-          if(point.id==='lighthouse'&&rotation%2===0){
-            xPx-=70;yPx+=26;
-          }
-          el.style.left=xPx+'px';el.style.top=yPx+'px';
-          el.hidden=xPx<38||xPx>w-38||yPx<105||yPx>h-103||
-            (xPx<172&&yPx<233&&!!stage.closest('.creative-layout')?.parentElement.querySelector('.island-first-mission'));
         }
       }
       paint(performance.now());
@@ -326,9 +356,9 @@ export function createIslandView(onLoss){
       let {x,y,z}=actor,yaw=Math.PI/4-world.camera.rotation*Math.PI/2;
       if(journey){
         const {path,start,arrive}=journey;
-        const step=Math.max(0,(now-start)/155);
+        const step=Math.max(0,(now-start)/Math.min(155,2000/path.length));
         if(step>=path.length-1){
-          Object.assign(actor,path.at(-1));journey=null;
+          Object.assign(actor,path.at(-1));journey=null;stage.querySelector('[data-route]')?.remove();
           arrive();return;
         }
         const a=path[Math.floor(step)],b=path[Math.floor(step)+1],f=step%1;
@@ -359,6 +389,15 @@ export function createIslandView(onLoss){
       if(!walking||!heights)return false;
       const path=walkRoute(heights,actor,point,approach);
       if(!path)return false;
+      const map=stage.querySelector('[data-camera-world]');
+      map?.querySelector('[data-route]')?.remove();
+      if(!reduced&&path.length>1){
+        const points=path.map(tile=>{
+          const p=project(tile.x,tile.y,tile.z-1,world.camera.rotation);
+          return [p.x,p.y].join(',');
+        }).join(' ');
+        map?.insertAdjacentHTML('beforeend',`<polyline data-route="" points="${points}" fill="none" pointer-events="none" stroke="#fff9cb" stroke-width="6" stroke-linecap="round" stroke-dasharray=".1 12"/>`);
+      }
       if(journey){
         if(near(journey.path.at(-1),path.at(-1))===0)return true;
         journey=null;

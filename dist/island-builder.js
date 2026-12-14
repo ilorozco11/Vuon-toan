@@ -18,6 +18,23 @@ function materialGroup(id) {
 }
 const toolLabels=[['select','↖','Chọn'],['place','▧','Xây'],['paint','◉','Sơn'],['erase','⌫','Gỡ'],['copy','▣','Chép'],['link','⌁','Nối'],['hand','✋','Kéo']];
 const button=(label,action,attrs='',cls='')=>`<button type="button" class="${cls}" data-act="${action}" ${attrs}>${label}</button>`;
+function positionInspector(inspector,anchor){
+ const a=anchor.getBoundingClientRect(),box=inspector.getBoundingClientRect();
+ const maxLeft=window.innerWidth-box.width-8,maxTop=Math.max(70,window.innerHeight-box.height-150);
+ let left=a.right+12<=maxLeft?a.right+12:a.left-box.width-12;
+ let top=Math.max(70,Math.min(maxTop,a.top));
+ // WebKit hit-tests the compatibility click after pointerup. Keep newly
+ // mounted command buttons off the selected face when neither side fits.
+ if(left<8){
+  const above=a.top-box.height-16,below=a.bottom+16;
+  if(above>=70||below<=maxTop){
+   left=(a.left+a.right-box.width)/2;
+   top=above>=70?Math.min(above,maxTop):Math.max(70,below);
+  }
+ }
+ Object.assign(inspector.style,{left:Math.max(8,Math.min(maxLeft,left))+'px',top:top+'px',right:'auto',bottom:'auto'});
+}
+
 export function mountIsland(root,island,api){
  let editEffect=null;
  let workshopDispose=null;let session=sessions.get(island);if(!session){session={histories:{},worldUI:{}};sessions.set(island,session)}
@@ -119,7 +136,7 @@ export function mountIsland(root,island,api){
  if(api.creativeDirect){
   root.classList.add('island-game');
   root.dataset.view='3d';root.dataset.walk=String(roaming());
-  if(mesh()&&ui.tab==='build'){trail.mount(root.querySelector('#creative-stage'),world,ui,done,reduced(),celebration);celebration=null}root.dataset.panel=hudPanel||'';root.dataset.confirm=String(confirmPlacement);root.dataset.camera=String(cameraOpen)}if(api.creativeDirect&&hudPanel==='inspect'&&ui.point){const inspector=root.querySelector('.island-inspector'),anchor=ui.selectedId?root.querySelector(`[data-object="${ui.selectedId}"]`):root.querySelector(`[data-block="${ui.point.x},${ui.point.y},${ui.point.z}"][data-face="top"]`);if(inspector?.getBoundingClientRect&&anchor?.getBoundingClientRect&&Number.isFinite(window.innerWidth)){const a=anchor.getBoundingClientRect(),box=inspector.getBoundingClientRect(),vw=window.innerWidth,vh=window.innerHeight,left=a.right+12+box.width<=vw-8?a.right+12:Math.max(8,a.left-box.width-12),maxTop=Math.max(70,vh-box.height-150),top=Math.max(70,Math.min(maxTop,a.top));Object.assign(inspector.style,{left:Math.max(8,Math.min(vw-box.width-8,left))+'px',top:top+'px',right:'auto',bottom:'auto'})}}if(focused){const target=focusStage?root.querySelector('#creative-stage'):focusAct?[...root.querySelectorAll(`[data-act="${focusAct}"]${focusAttrs}`)].find(el=>el.getClientRects?.().length):null;(target?.getClientRects?.().length?target:root.querySelector('#creative-stage'))?.focus()}if(ui.tab==='workshop')workshopDispose=mountWorkshop(root.querySelector('#workshop-root'),island,world,{...api,placeToy:kind=>{ui.tab='build';ui.palette='toys';ui.kind=kind;ui.mode='place';ui.point=null;notice='Chọn một ô trống để đặt máy, rồi trở lại Xưởng máy nhé.';render()},changeWorld:id=>{island.activeWorldId=id;world=island.worlds.find(w=>w.id===id);ui=session.worldUI[id]||(session.worldUI[id]=defaults());ui.tab='workshop';persist();render()}});
+  if(mesh()&&ui.tab==='build'){trail.mount(root.querySelector('#creative-stage'),world,ui,done,reduced(),celebration);celebration=null}root.dataset.panel=hudPanel||'';root.dataset.confirm=String(confirmPlacement);root.dataset.camera=String(cameraOpen)}if(api.creativeDirect&&hudPanel==='inspect'&&ui.point){const inspector=root.querySelector('.island-inspector'),anchor=ui.selectedId?root.querySelector(`[data-object="${ui.selectedId}"]`):root.querySelector(`[data-block="${ui.point.x},${ui.point.y},${ui.point.z}"][data-face="top"]`);if(inspector?.getBoundingClientRect&&anchor?.getBoundingClientRect&&Number.isFinite(window.innerWidth))positionInspector(inspector,anchor);}if(focused){const target=focusStage?root.querySelector('#creative-stage'):focusAct?[...root.querySelectorAll(`[data-act="${focusAct}"]${focusAttrs}`)].find(el=>el.getClientRects?.().length):null;(target?.getClientRects?.().length?target:root.querySelector('#creative-stage'))?.focus()}if(ui.tab==='workshop')workshopDispose=mountWorkshop(root.querySelector('#workshop-root'),island,world,{...api,placeToy:kind=>{ui.tab='build';ui.palette='toys';ui.kind=kind;ui.mode='place';ui.point=null;notice='Chọn một ô trống để đặt máy, rồi trở lại Xưởng máy nhé.';render()},changeWorld:id=>{island.activeWorldId=id;world=island.worlds.find(w=>w.id===id);ui=session.worldUI[id]||(session.worldUI[id]=defaults());ui.tab='workshop';persist();render()}});
  }
  function ideasMarkup(){const daily=dailyIdeas(api.day());const ids=new Set(daily.map(i=>i.id));const list=[...daily,...IDEAS.filter(i=>!ids.has(i.id))];return `<section class="creative-ideas"><div class="creative-section-heading"><span>✦</span><div><h2>Một ý tưởng nhỏ. Một thế giới rất riêng.</h2><p>Không có bài mẫu phải giống. Bé có thể làm khác, làm lạ và làm lại!</p></div></div>${ui.idea!==null?`<div class="active-idea">Đang tưởng tượng: <b>${IDEAS[ui.idea].title}</b> ${button('Về bàn xây →','tab','data-tab="build"','btn secondary')}</div>`:''}<div class="creative-idea-grid">${list.map(i=>`<article class="creative-idea-card ${ids.has(i.id)?'daily':''}"><small>${ids.has(i.id)?'☀ Gợi ý hôm nay':esc(i.group)}</small><span>${TOYS.find(t=>t.id===i.toys[0]).icon} ${TOYS.find(t=>t.id===i.toys[1]).icon}</span><h3>${i.title}</h3><p>Thử kết hợp ${i.toys.map(id=>TOYS.find(t=>t.id===id).name.toLowerCase()).join(' và ')}. Mở khối bằng các nhiệm vụ toán, rồi dựng cảnh theo ý bé nhé.</p><b>Bé muốn làm khác thế nào?</b>${button('Mình thử ý tưởng này →','idea',`data-idea="${i.id}"`)}</article>`).join('')}</div></section>`}
  function missionsMarkup(){

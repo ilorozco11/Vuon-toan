@@ -1,6 +1,6 @@
 """Browser smoke test. Run with the app served at http://localhost:4173 and Playwright installed."""
 import os
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 
 def island(page):
@@ -100,8 +100,22 @@ with sync_playwright() as p:
     island(page)
     # The precision editor shares the same 3D surface as walking.
     page.locator('[data-act=trail-build]').tap()
-    page.locator('.creative-tools [data-tool="select"]').tap()
-    page.locator('[data-block="7,7,0"][data-face="top"]').tap()
+    select = page.locator('.creative-tools [data-tool="select"]')
+    select.tap()
+    expect(select).to_have_attribute('aria-pressed', 'true')
+    face = page.locator('[data-block="7,7,0"][data-face="top"]')
+    # WebKit may retarget its compatibility click to an inspector button
+    # that appears under the finger between pointerup and click.
+    box = face.bounding_box()
+    face.tap(position={'x':box['width']/2, 'y':box['height']*.78})
+    inspector = page.locator('.island-inspector')
+    expect(inspector).to_be_visible()
+    menu = inspector.bounding_box()
+    assert (menu['y']+menu['height'] <= box['y']-8 or menu['y'] >= box['y']+box['height']+8
+            or menu['x']+menu['width'] <= box['x']-8 or menu['x'] >= box['x']+box['width']+8), (box, menu)
+    inspector.locator('[data-act="inspect-close"]').tap()
+    expect(inspector).to_be_hidden()
+    face.tap()
     page.locator('[data-act="detonate"]').tap()
     def blocks():
         return page.evaluate("JSON.parse(localStorage.getItem('vuontoan-v1')).island.worlds[0].voxels")

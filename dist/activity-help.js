@@ -1,4 +1,4 @@
-import {explorationHelp} from './exploration-questions.js';
+import {explorationHelp} from './exploration-engine.js';
 
 export function activityHelp(q){
  if(q.family==='exploration')return {text:explorationHelp(q.data.mode),selector:'[data-action]'};

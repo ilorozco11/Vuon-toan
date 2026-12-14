@@ -1,7 +1,7 @@
 import {SIZE,groundLevel,COLORS,MATERIALS,isToy} from './creative.js';
 export const escapeXML=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-export function rotateCell(x,y,rotation=0){return [[x,y],[SIZE-1-y,x],[SIZE-1-x,SIZE-1-y],[y,SIZE-1-x]][rotation]}
-export function project(x,y,z,rotation=0){const [a,b]=rotateCell(x,y,rotation);return {x:480+(a-b)*24,y:145+(a+b)*12-z*24}}
+import {rotateCell,project,svgTransform} from './island-camera.js';
+export {rotateCell,project};
 const points=p=>p.map(a=>a.join(',')).join(' ');
 const poly=(p,fill,more='')=>`<polygon points="${points(p)}" fill="${fill}" ${more}/>`;
 const top=(x,y)=>[[x,y-12],[x+24,y],[x,y+12],[x-24,y]];
@@ -84,7 +84,7 @@ export function sceneSVG(world,{mesh=false,effect=null,layer=0,hitLayer=layer,sh
   const target=directGround?`data-cell="${x},${y}" style="cursor:crosshair"`:'';
   items.push({depth:rx+ry-.1,html:(height||rx===SIZE-1||ry===SIZE-1?sides:'')+poly(top(p.x,surface),fill,`stroke="#a9b287" stroke-width=".7" ${target}`)});
  }
- let body=`<defs><linearGradient id="scene-sky" x2="0" y2="1"><stop stop-color="#e5f1f3"/><stop offset="1" stop-color="#fff1d4"/></linearGradient><marker id="link-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#7960a3"/></marker></defs><style>${sceneStyles}</style><g ${mesh?'display="none"':''}><rect x="-120" y="-95" width="1200" height="865" fill="url(#scene-sky)"/><circle cx="840" cy="80" r="28" fill="#ffdc79" stroke="#efd19a" stroke-width="2"/><g fill="#fffdf4" opacity=".9"><ellipse cx="155" cy="100" rx="75" ry="15"/><ellipse cx="120" cy="88" rx="28" ry="22"/><ellipse cx="165" cy="81" rx="40" ry="29"/><ellipse cx="745" cy="220" rx="55" ry="12"/><ellipse cx="730" cy="207" rx="26" ry="21"/></g></g><g data-camera-world="" transform="translate(${camera.panX} ${camera.panY}) translate(480 310) scale(${camera.zoom}) translate(-480 -310)"><ellipse ${mesh?'display="none"':''} cx="480" cy="480" rx="335" ry="91" fill="#7a9c9f" opacity=".12"/>`;
+ let body=`<defs><linearGradient id="scene-sky" x2="0" y2="1"><stop stop-color="#e5f1f3"/><stop offset="1" stop-color="#fff1d4"/></linearGradient><marker id="link-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#7960a3"/></marker></defs><style>${sceneStyles}</style><g ${mesh?'display="none"':''}><rect x="-120" y="-95" width="1200" height="865" fill="url(#scene-sky)"/><circle cx="840" cy="80" r="28" fill="#ffdc79" stroke="#efd19a" stroke-width="2"/><g fill="#fffdf4" opacity=".9"><ellipse cx="155" cy="100" rx="75" ry="15"/><ellipse cx="120" cy="88" rx="28" ry="22"/><ellipse cx="165" cy="81" rx="40" ry="29"/><ellipse cx="745" cy="220" rx="55" ry="12"/><ellipse cx="730" cy="207" rx="26" ry="21"/></g></g><g data-camera-world="" transform="${svgTransform(camera)}"><ellipse ${mesh?'display="none"':''} cx="480" cy="480" rx="335" ry="91" fill="#7a9c9f" opacity=".12"/>`;
  for(const [key,b] of Object.entries(world.voxels)){const [x,y,z]=key.split(',').map(Number),p=project(x,y,z,rotation),[rx,ry]=rotateCell(x,y,rotation),color=b.color===0&&!b.painted?(naturalColors.get(b.material)||COLORS[0]):COLORS[b.color];const muted=!showAll&&!running&&!exporting&&z>layer;
  const dirs=[[[0,1],[1,0]],[[-1,0],[0,1]],[[0,-1],[-1,0]],[[1,0],[0,-1]]][rotation];
  const blocked=(dx,dy,dz)=>Boolean(world.voxels[[x+dx,y+dy,z+dz]]);

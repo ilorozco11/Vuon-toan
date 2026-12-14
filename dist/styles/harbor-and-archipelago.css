@@ -1,0 +1,130 @@
+
+/* Làng Cảng Hải Âu */
+.harbor-compass,.harbor-intro,.harbor-prize{
+ display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap
+}
+.harbor-compass{background:#fff1ce;border:1px solid #ead199;border-radius:16px;padding:1rem;margin-bottom:1rem}
+.harbor-compass b,.harbor-compass small{display:block}
+.harbor-compass small{margin-top:.25rem;color:#544f3d}
+.harbor{max-width:900px;margin:0 auto;color:#234943;padding:0 0 1rem}
+.harbor h1{margin:0;color:#173e37}
+.harbor p{margin:.55rem 0 1rem}
+.harbor-nav{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem .9rem;margin-bottom:1rem}
+.harbor-nav .text-btn{min-height:44px}
+.harbor-intro,.harbor-work,.harbor-place-detail,.harbor-letter{
+ background:#fffcf2;border:1px solid #dfd8be;border-radius:22px;padding:clamp(1rem,3vw,2rem)
+}
+.harbor-intro p,.harbor-letter p,.harbor-place-detail p{margin-bottom:0}
+.harbor-map{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(.35rem,2vw,1.05rem);list-style:none;
+ padding:clamp(.55rem,2vw,1.3rem);margin:1rem 0;border:1px solid #9eccbb;border-radius:24px;
+ background:repeating-linear-gradient(-10deg,#d3eee5 0 28px,#dcefe7 29px 32px,#d3eee5 34px 55px)
+}
+.harbor-map li{min-width:0}
+.harbor-place{
+ width:100%;height:100%;min-height:8rem;display:flex;flex-direction:column;align-items:center;justify-content:center;
+ gap:.2rem;border-radius:17px;border:1px solid #b5c9ad;border-bottom:4px solid var(--harbor-place);
+ background:#fffbeb;color:#264a42;text-align:center;padding:.35rem;overflow-wrap:anywhere
+}
+.harbor-place svg{max-width:100%;width:78px;height:70px}
+.harbor-place:disabled{background:#eaf0e4;color:#59675d;border-color:#bdcabb}
+.harbor-place[aria-pressed=true]{outline:2px solid var(--harbor-place);outline-offset:2px}
+.harbor-map .built .harbor-place{background:#f8fce6}
+.harbor-place-detail details{margin:.65rem 0}
+.harbor-place-detail summary{cursor:pointer;color:#185d4b}
+.harbor-letter{margin-top:1rem;background:#fff1ce}
+.harbor-kicker{font-weight:800;color:var(--harbor-place,#286653)}
+.harbor-step{font-size:.9rem;color:#46554e}
+.harbor-prompt{font-weight:750}
+.harbor-controls{margin:.85rem 0}
+.harbor-diagram{display:block;width:min(100%,480px);height:auto;border-radius:14px;background:#e7f1e9;margin:.35rem 0 .65rem;color:#234943}
+.harbor-diagram text{fill:currentColor;font-family:inherit}
+.harbor-options{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:.6rem}
+.harbor-control{
+ appearance:none;min-height:44px;padding:.4rem .65rem;background:#fffcf5;border:1px solid #a7bfb5;
+ border-radius:11px;color:#234943;font:inherit;font-weight:700;cursor:pointer
+}
+.harbor-control:hover:not(:disabled){background:#e3f4eb}
+.harbor-control[aria-pressed=true]{border-color:#1e6d55;background:#d0eddd;box-shadow:inset 0 0 0 1px #1e6d55}
+.harbor button:focus-visible,.harbor input:focus-visible,.harbor summary:focus-visible{outline:3px solid #7358a5;outline-offset:2px}
+.harbor-bins{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(165px,100%),1fr));gap:.5rem}
+.harbor-bin{background:#ecf4eb;border:1px dashed #89aa98;border-radius:12px;padding:.4rem}
+.harbor-bin>div{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem;margin-top:.35rem;min-height:.9rem}
+.harbor-bank{grid-column:1/-1;background:#f8efda}
+.harbor-control[data-harbor=piece]{display:inline-flex;align-items:center;gap:.25rem;touch-action:none;cursor:grab}
+.harbor-money .harbor-control[data-harbor=piece]{background:#fff0bc;border-radius:5px;border-style:double}
+.harbor-money .harbor-control[data-harbor=piece][aria-pressed=true]{background:#d0eddd}
+.harbor-water-status,.harbor-feedback{font-size:.95rem}
+.harbor-water-status:empty,.harbor-feedback:empty{display:none}
+.harbor-water{animation:harbor-flow .65s ease-out}
+@keyframes harbor-flow{from{opacity:.12}to{opacity:1}}
+.harbor-calendar{max-width:420px;border:1px solid #c7d9cf;border-radius:14px;padding:.5rem;background:#eef6ef}
+.harbor-calendar-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:.4rem}
+.harbor-calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.15rem;text-align:center}
+.harbor-calendar-grid button{padding:.2rem;min-width:0}
+.harbor-calendar-grid [data-start]{border-bottom:3px solid #ad771e}
+.harbor-amount input{
+ margin:.3rem;width:7ch;min-height:44px;border:1px solid #a7bfb5;border-radius:9px;padding:.4rem;font:inherit;color:inherit
+}
+.harbor-help,.harbor-prize{padding:.75rem;border-radius:12px;background:#edf5e6}
+.harbor-prize{margin:.75rem 0;justify-content:flex-start}
+.harbor-prize p{flex:1 1 12rem;margin:0}
+.harbor-prize svg{width:68px;height:78px}
+.harbor-arrangement,.harbor-finale{padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:.5rem}
+.harbor-arrangement li,.harbor-finale li{padding:.45rem .65rem;border-radius:10px;background:#e7f1e9}
+.harbor-arrangement li span{margin-left:.5rem}
+.harbor-save-error{position:sticky;bottom:0;padding:.8rem;margin-top:.8rem;border:1px solid #bd8941;border-radius:12px;background:#fff2cf;z-index:2}
+.harbor-save-error p{margin-top:0}
+@media(max-width:500px){.harbor-place{font-size:.83rem}.harbor-place svg{height:52px}.harbor-place small{font-size:.75rem}}
+@media(prefers-reduced-motion:reduce){.harbor-water{animation:none}}
+.harbor-diagram[data-scale],.harbor-diagram[data-clock]{touch-action:none;cursor:crosshair}
+.harbor-calendar-head b{display:flex;align-items:center;gap:.45rem}
+.harbor-calendar-grid svg{display:block;width:min(100%,34px);height:auto;margin:auto}
+.harbor-calendar-grid svg text{fill:currentColor}
+.harbor-bin .harbor-cargo{display:block;width:80px;height:44px;margin:.3rem 0}
+
+.creative-items .material-group{grid-column:1/-1;margin:8px 0 0;font-size:1rem}
+
+.arch{max-width:780px;margin:auto;color:#213f52;text-align:center}
+.arch nav,.arch-row,.arch-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;margin:12px 0}
+.arch nav{justify-content:flex-start}
+.arch nav button:last-child{margin-left:auto}
+.arch .panel{background:linear-gradient(160deg,#fffdf4,white 40%,#ecf9f6);padding:clamp(12px,3vw,30px);border-radius:26px}
+.arch h1{font-size:clamp(1.45rem,4vw,2.1rem);color:#21475a;margin:.4em auto;outline:none}
+.arch p{line-height:1.5;margin:.7em auto}
+.arch button{min-height:44px;margin:3px;white-space:normal}
+.arch :focus-visible{outline:3px solid #bb5327;outline-offset:3px}
+.arch-art{display:block;width:100%;margin:12px auto;border-radius:22px}
+.arch-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:12px;margin:16px auto}
+.arch-grid section,.arch details{padding:12px;background:#e4f4fa;border-radius:18px;text-align:left;margin:6px 0}
+.arch-grid section:nth-child(2){background:#f3eaff}
+.arch-grid section:nth-child(3){background:#dff5df}
+.arch-grid section:nth-child(4){background:#fff0d9}
+.arch h3{margin:6px auto}
+.arch summary{cursor:pointer;font-weight:bold;padding:10px}
+.arch [role=status]:not(:empty){background:#ffedbe;border-radius:14px;padding:12px}
+.arch hr{margin:18px 0;border:1px dashed #bdddd6}
+.arch-bar b{display:block;background:#514c91;border-radius:10px;color:#fff2c1;letter-spacing:3px;padding:10px 4px;min-width:max-content}
+.arch .lit{fill:#ffeb89;background:#f8bd58;color:#294463;filter:drop-shadow(0 0 5px gold)}
+.arch-tiles{display:grid;grid-template-columns:1fr 1fr;width:160px;margin:auto}
+.arch-tiles button{height:68px;font-size:30px}
+.arch-load{font-size:44px;width:130px;margin:auto;border-bottom:6px solid #348d99}
+.arch-track,.arch-tide{font-size:1.2rem;padding:20px;background:#ddf2fe;border-radius:16px;overflow-wrap:anywhere}
+.arch-tide{background:linear-gradient(to top,#81d3e9 var(--level),#ffe5b4 var(--level))}
+.arch-count{font-size:1.35rem;text-align:left;max-width:250px;margin:auto}
+.arch [data-clock]{touch-action:none}
+.arch-ship{offset-distance:45%}
+@media(prefers-reduced-motion:no-preference){
+ .arch-ship{animation:arch-flight 8s ease-in-out infinite alternate}
+ .arch-whale{animation:arch-rise 1s ease-out}
+ .arch-pet{animation:arch-hop 2s ease-in-out infinite alternate}
+ .arch-pet.pet1{animation-name:arch-sway;transform-origin:310px 165px}
+ .arch-pet.pet2{animation-name:arch-run}
+ .perform .arch-pet,.perform .arch-ship{animation-duration:3s}
+ .arch-load{transition:transform .3s}
+}
+@keyframes arch-rise{from{transform:translateY(160px)}}
+@keyframes arch-flight{from{offset-distance:0%}to{offset-distance:100%}}
+@keyframes arch-hop{to{transform:translateY(-32px)}}
+@keyframes arch-sway{to{transform:rotate(-25deg)}}
+@keyframes arch-run{to{transform:translateX(115px)}}

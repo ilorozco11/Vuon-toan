@@ -60,6 +60,16 @@ jobs:
       - run: python -m playwright install --with-deps chromium
       - name: Run all browser suites with an owned local server
         run: python3 scripts/test-browser.py
+      - name: Rehearse upgrade and rollback with synthetic saves
+        env:
+          V15_SHA: 54075987c4e3a7fc8585ed8c00ce3ac96c40fd63
+          V16_ROLLBACK_SHA: fd3d17f6a5deee17ca1f249f8a251d353174d9a1
+        run: |
+          git fetch --no-tags --depth=1 origin "$V15_SHA" "$V16_ROLLBACK_SHA"
+          mkdir -p "$RUNNER_TEMP/vuon-v15" "$RUNNER_TEMP/vuon-v16-rollback"
+          git archive "$V15_SHA" dist | tar -x -C "$RUNNER_TEMP/vuon-v15"
+          git archive "$V16_ROLLBACK_SHA" dist | tar -x -C "$RUNNER_TEMP/vuon-v16-rollback"
+          python3 tests/release-roundtrip.py --v15 "$RUNNER_TEMP/vuon-v15" --rollback "$RUNNER_TEMP/vuon-v16-rollback"
       - name: Upload browser evidence
         if: always()
         uses: actions/upload-artifact@v4

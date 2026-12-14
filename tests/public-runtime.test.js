@@ -5,6 +5,13 @@ test('public app and token-protected backups work in workerd without site secret
  try{
   const home=await mf.dispatchFetch('http://local.test/');assert.equal(home.status,200);assert.match(await home.text(),/src="app.js"/);
   assert.equal((await mf.dispatchFetch('http://local.test/app.js')).status,200);
+  for(const css of ['island-hud.css','harbor-and-archipelago.css','practice-mobile.css']){
+   const url='http://local.test/styles/'+css;
+   const response=await mf.dispatchFetch(url);assert.equal(response.status,200);
+   assert.match(response.headers.get('Content-Type'),/^text\/css/);assert.ok((await response.text()).length>500);
+   const head=await mf.dispatchFetch(url,{method:'HEAD'});assert.equal(head.status,200);assert.equal(await head.text(),'');
+  }
+  assert.equal((await mf.dispatchFetch('http://local.test/styles/missing.css')).status,404);
   const legacy=await mf.dispatchFetch('http://local.test/login',{redirect:'manual'});assert.equal(legacy.status,303);assert.equal(legacy.headers.get('Location'),'/');
   const db=await mf.getD1Database('VUON_DB');const sql=await readFile('migrations/0001_vaults.sql','utf8');
   for(const statement of sql.replace(/--[^\n]*/g,'').split(';').filter(s=>s.trim()))await db.prepare(statement).run();

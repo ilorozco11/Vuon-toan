@@ -1,3 +1,4 @@
+import {islandMission, missionForLesson} from './island-catalog.js';
 import {lessons} from './content.js';
 import {choiceQuestion} from './question-policy.js';
 
@@ -191,7 +192,7 @@ export function semesterQuestions(id,seen,allowReview=false) {
 // One pre-fix template used day 29 even when the following Thursday fell in March.
 export function repairSemesterCalendar(session) {
   if(!Number.isInteger(session?.semesterLesson)||session.semesterLesson<1||
-     session.semesterLesson>36||!Array.isArray(session.questions))return session;
+     !missionForLesson(session.semesterLesson)||!Array.isArray(session.questions))return session;
   let repaired=false;
   const questions=session.questions.map((q,form)=>{
     if(q?.prompt!=='Ngày 22 tháng 2 là thứ Năm. Cùng thứ đó tuần sau là ngày mấy?'||q.answer!=='29')return q;
@@ -203,8 +204,8 @@ export function repairSemesterCalendar(session) {
   return repaired?{...session,questions}:session;
 }
 export function nextSemesterLesson(island,mission) {
-  const first=3*(Number(mission.slice(1))-1)+1;
-  return [first,first+1,first+2].find(id=>!island.semester?.best?.[id]||island.semester.best[id]<2)??first;
+  const ids=islandMission(mission).lessons;
+  return ids.find(id=>(island.semester?.best?.[id]??0)<2)??ids[0];
 }
 
 export function ensureSemester(state) {
@@ -233,7 +234,7 @@ export function markDisplayed(session,progress) {
 }
 export function validSemester(s) {
   return s===undefined || !!s && typeof s.best==='object' && s.best!==null && !Array.isArray(s.best) &&
-    Object.entries(s.best).every(([id,score])=>String(Number(id))===id && Number.isInteger(+id) && +id>=1 && +id<=36 && Number.isInteger(score) && score>=0 && score<=3) &&
+    Object.entries(s.best).every(([id,score])=>String(Number(id))===id && Number.isInteger(+id) && missionForLesson(+id) && Number.isInteger(score) && score>=0 && score<=3) &&
     Array.isArray(s.seen) && s.seen.every(k=>typeof k==='string' && k.length<3000) && new Set(s.seen).size===s.seen.length;
 }
 

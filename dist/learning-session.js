@@ -1,6 +1,7 @@
+import {explorationEngine} from './exploration-engine.js';
 import {choiceQuestion,minimumLevel,QUESTION_POLICY} from './question-policy.js';
 import {makeQuestion,lessons} from './content.js';
-import {basicActivity} from './activities.js';
+import {basicActivity} from './activity-engine.js';
 import {questQuestion,parseStage,repairTimeQuestCalendar} from './quests.js';
 import {MISSIONS,missionQuestion} from './island.js';
 import {makeSpotErrorQuestion,BUNNY_CONTENT_VERSION} from './bunny-tutor.js';
@@ -19,7 +20,8 @@ function variantForRepair(old,index){
 }
 function drawRepair(old,index,attempt){
  if(old.quest)return questQuestion(old.quest.world,old.quest.level,old.quest.variant+index,old.quest.interactive);
- if(old.islandMission)return missionQuestion(old.islandMission,old.family==='exploration'?old.variant+index:index,old.policyVersion||1);
+ if(old.family==='exploration')return explorationEngine(old).repair(old,index);
+ if(old.islandMission)return missionQuestion(old.islandMission,index);
  if(old.type==='activity'){
   const preserve=['time','clock15','regroup1000','groups'].includes(old.family);
   return basicActivity(old.family,preserve?variantForRepair(old,index):index,old.skill,old.minLevel||1);

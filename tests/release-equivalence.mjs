@@ -126,7 +126,7 @@ function milestones(o) {
     assert.ok(o.island.islandUnlocked(island,id),'expected unlocked: '+id);
     for (const score of [1,3,2]) {
       const result = o.island.recordMission(island,id,score,2);
-      const earned = o.catalog.recordShowcase(island,id,true);
+      const earned = o.catalog.recordShowcase(island,id,true,result.passed);
       assert.ok(o.island.validIsland(island),'invalid after '+id);
       history.push([id,score,result,earned,o.catalog.completedShowcases(island),o.catalog.explorationLights(island)]);
     }

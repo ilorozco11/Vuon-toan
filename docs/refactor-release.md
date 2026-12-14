@@ -37,3 +37,11 @@ Mục tiêu là giữ nguyên cách chơi và định dạng lưu, không thay r
 Không dùng dữ liệu của bé cho migration thử. Bản chơi thử riêng không nối với
 kho sao lưu thật. Thay đổi nào về schema hoặc kết quả học trong tương lai phải
 được kiểm tra riêng, không tính là refactor tương đương.
+
+## Giới hạn đã biết từ trước refactor
+
+Chuỗi máy liên kết chạy từ robot tới hai cổng và không sửa bản đồ, nhưng chỉ dấu
+sáng theo đối tượng trong chế độ 3D còn phụ thuộc vào vật đang được chọn. Đối
+chiếu sáu trường hợp hiển thị cho kết quả trùng với v16 trước refactor, kể cả
+khi giảm chuyển động. Đây không phải lỗi mới của bản refactor; có thể bổ sung
+vòng sáng độc lập với lựa chọn ở PR riêng, không cần phục hồi chế độ 2D.

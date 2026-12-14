@@ -124,6 +124,19 @@ export function sceneSVG(world,{mesh=false,effect=null,layer=0,hitLayer=layer,sh
   const {x,y,z}=effect.blast,p=project(x,y,z,rotation);
   body+=`<g pointer-events="none" fill="#ffd769">${[-1,0,1].map(dx=>`<rect x="${p.x}" y="${p.y}" width="5" height="5"><animateTransform attributeName="transform" type="translate" to="${dx*28} -22" dur=".28s"/><animate attributeName="opacity" from="1" to="0" dur=".28s" fill="freeze"/></rect>`).join('')}</g>`;
  }
+ // Mesh objects are drawn by WebGL. Mark each active endpoint in the projected
+ // overlay without duplicating its artwork, changing selection or catching taps.
+ if(mesh && active && !exporting){
+  for(const object of world.objects){
+   if(object.id!==active.id && object.id!==active.partnerId)continue;
+   const p=project(object.x,object.y,object.z,rotation);
+   body+=`<g data-active-toy="${escapeXML(object.id)}" pointer-events="none" transform="translate(${p.x} ${p.y+16})" fill="none">
+    <ellipse rx="27" ry="12" stroke="#18534b" stroke-width="6"/>
+    <ellipse rx="27" ry="12" stroke="#ffe566" stroke-width="3"/>
+    <path d="M-7 -80 0 -72 7 -80Z" fill="#ffe566" stroke="#18534b" stroke-width="2"/>
+   </g>`;
+  }
+ }
  if(active){const a=world.objects.find(o=>o.id===active.id),b=world.objects.find(o=>o.id===(active.partnerId||active.targetId));if(a){const p=project(a.x,a.y,a.z,rotation),q=b?project(b.x,b.y,b.z,rotation):{x:p.x+65,y:p.y-40};body+=`<g pointer-events="none"><text font-size="23" text-anchor="middle" x="${reduced?q.x:0}" y="${reduced?q.y-38:0}">${a.kind==='robot'?['⭐','💗','😊'][a.setting]:a.kind==='mushroom'?'♫':a.kind==='rainbow'?'🌈':a.kind==='portal'?['✦','◌','✿'][a.setting]:'🐰'}${reduced?'':`<animateMotion dur=".85s" fill="freeze" path="M${p.x} ${p.y-46} Q${(p.x+q.x)/2} ${Math.min(p.y,q.y)-110} ${q.x} ${q.y-35}"/>`}</text></g>`}}
  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-120 -95 1200 865" preserveAspectRatio="xMidYMid meet" aria-label="${escapeXML(world.name)} : ${Object.keys(world.voxels).length} khối, ${world.objects.length} đồ vật" role="img">${body}</g>${exporting?`<text x="35" y="584" font-family="sans-serif" font-weight="bold" font-size="22" fill="#39362e">${escapeXML(world.name)} · Vườn Toán của bé</text>`:''}</svg>`;
 }

@@ -257,3 +257,11 @@ export function semesterDiagram(q) {
   }
   return '';
 }
+
+// Mission 1 groups several lessons. Passing one lesson does not earn a block yet.
+export function firstBlockProgress(island) {
+  const ids = islandMission('m01').lessons;
+  const left = ids.filter(id => (island.semester?.best?.[id] ?? 0) < 2).length;
+  return left && !island.starterUnlocked && !island.missions?.m01?.completed
+    ? `Còn ${left} bài để mở Cỏ` : '';
+}

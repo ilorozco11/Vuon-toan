@@ -38,10 +38,9 @@ Không dùng dữ liệu của bé cho migration thử. Bản chơi thử riêng
 kho sao lưu thật. Thay đổi nào về schema hoặc kết quả học trong tương lai phải
 được kiểm tra riêng, không tính là refactor tương đương.
 
-## Giới hạn đã biết từ trước refactor
+## Hoàn thiện sau review
 
-Chuỗi máy liên kết chạy từ robot tới hai cổng và không sửa bản đồ, nhưng chỉ dấu
-sáng theo đối tượng trong chế độ 3D còn phụ thuộc vào vật đang được chọn. Đối
-chiếu sáu trường hợp hiển thị cho kết quả trùng với v16 trước refactor, kể cả
-khi giảm chuyển động. Đây không phải lỗi mới của bản refactor; có thể bổ sung
-vòng sáng độc lập với lựa chọn ở PR riêng, không cần phục hồi chế độ 2D.
+Khi chạy thử chuỗi máy, đảo 3D đánh dấu đồ chơi đang chạy và cả hai đầu cổng
+liên kết, không cần chọn vật trước. Dấu này không thay đổi bản đồ đã lưu và
+vẫn hiện khi bật giảm chuyển động. Kiểm thử bao phủ sáu tổ hợp chọn vật và
+giảm chuyển động.

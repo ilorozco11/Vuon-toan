@@ -19,7 +19,15 @@ try:
   except OSError:time.sleep(.1)
  else:raise RuntimeError('Browser server did not become ready')
  env={**os.environ,'BASE_URL':url}
- suites=['island-hud-browser.py','exploration-browser.py','harbor-browser.py','archipelago-browser.py'] if os.environ.get('ISLAND_BROWSER_ONLY')=='1' else ['activities-browser.py','quests-browser.py','calendar-regression-browser.py','creative-browser.py','island-3d-browser.py','featured-journey-browser.py','island-hud-browser.py','exploration-browser.py','harbor-browser.py','archipelago-browser.py','improvements-browser.py','storage-browser.py']
+ island_suites=[
+  'island-hud-browser.py','exploration-browser.py','harbor-browser.py',
+  'archipelago-browser.py','mobile-study-ux-browser.py',
+ ]
+ suites=island_suites if os.environ.get('ISLAND_BROWSER_ONLY')=='1' else [
+  'activities-browser.py','quests-browser.py','calendar-regression-browser.py',
+  'creative-browser.py','island-3d-browser.py','featured-journey-browser.py',
+  'island-draft-browser.py',*island_suites,'improvements-browser.py','storage-browser.py',
+ ]
  # WebKit's Linux headless engine may be built without a WebGL device.
  # Test the actual recovery path only when the engine itself lacks WebGL.
  if os.environ.get('BROWSER_ENGINE')=='webkit' and os.environ.get('ISLAND_BROWSER_ONLY')=='1':
@@ -40,7 +48,7 @@ try:
     suites=[]
    browser.close()
  for suite in suites:
-  env['BASE_URL']=url if suite in ('island-3d-browser.py','featured-journey-browser.py') else url+'/?view=camp'
+  env['BASE_URL']=url if suite in ('island-3d-browser.py','featured-journey-browser.py','island-draft-browser.py','mobile-study-ux-browser.py') else url+'/?view=camp'
   print('Running '+suite,flush=True)
   result=subprocess.run([sys.executable,'-u',str(root/'tests'/suite)],env=env,cwd=root,timeout=600,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
   print(result.stdout,flush=True);(artifacts/(suite+'.log')).write_text(result.stdout)

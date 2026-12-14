@@ -20,6 +20,12 @@ export class ProgressStore {
   return {raw,inspected:inspectStoredVersion(raw)};
  }
  matches(raw){return this.#loaded&&raw===this.#lastRaw}
+ // Sharing must use the exact snapshot that survived a write, including
+ // when another context changed storage before its storage event arrived.
+ isCurrent(){
+  if(!this.#loaded||this.#lastRaw===null||!this.#writer.owned)return false;
+  try{return this.matches(this.#read())}catch{return false}
+ }
  commit(candidate,{locked=false,reason='stale_tab',retry=false}={}){
   if(!this.#loaded)return rejected('read_error');
   if(!this.#writer.owned)return rejected(this.#writer.reason||'other_writer');

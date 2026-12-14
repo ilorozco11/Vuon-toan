@@ -182,3 +182,18 @@
 @media (prefers-reduced-motion: reduce) {
   .exp-fleet i, .exp-bins-ready { animation: none; }
 }
+
+/* Always keep the exit and world switch reachable while a build is unsaved. */
+#creative-island .island-draft {
+  display:flex; align-items:center; gap:6px;
+  margin:0; padding:4px 6px; font-size:12px; line-height:1.15;
+}
+#creative-island.island-game .island-draft {
+  z-index:7; top:calc(max(8px,env(safe-area-inset-top)) + 54px);
+  left:max(8px,env(safe-area-inset-left)); max-width:calc(100% - 78px);
+}
+#creative-island .island-draft button {
+  margin:0; padding:4px 7px; min-height:44px; font-size:13px; line-height:1.1;
+  color:#173f34; background:#fffdf5; border:1px solid; border-radius:8px;
+}
+#creative-island .trail-offline .island-draft { position:static; max-width:100% }

@@ -5,3 +5,22 @@ export function specificRegroupHint(a,b,isSubtract,wrongVal){
 }
 
 export function regroupHintFor(question,selected){const model=question?.model||question?.data;if(!model||!['add','sub'].includes(model.op))return null;return specificRegroupHint(Number(model.a),Number(model.b),model.op==='sub',Number(selected))}
+
+// Match the exact v16 stems, including resumed questions created before this change.
+// Never turn an unrelated “number” exercise into a place-value exercise.
+export function placeValueHint(question, level = 1) {
+  if (question.skill !== 'number') return null;
+  const parts = /^([1-9]) chục và (\d) đơn vị tạo thành số nào\?$/.exec(question.prompt);
+  if (parts) {
+    const [, tens, ones] = parts;
+    if (level <= 1) return `Hình dung ${tens} bó que, mỗi bó 10 que, và ${ones} que rời. Đếm các bó trước nhé.`;
+    if (level === 2) return `${tens} chục là ${tens}0. Thêm ${ones} đơn vị: ${tens}0 + ${ones} = ?`;
+    return `Viết ${tens} ở hàng chục, rồi viết ${ones} ở hàng đơn vị bên phải. Bé ghép được số nào?`;
+  }
+  const digit = /^Số ([1-9])(\d) có chữ số hàng (chục|đơn vị) là mấy\?$/.exec(question.prompt);
+  if (!digit) return null;
+  const [, tens, ones, place] = digit;
+  const side = place === 'chục' ? 'bên trái' : 'bên phải';
+  if (level <= 1) return `Trong số có hai chữ số, chữ số hàng ${place} đứng ${side}.`;
+  return `Tách ${tens}${ones} thành ${tens}0 + ${ones}. Chỉ vào chữ số ${side} của ${tens}${ones} nhé.`;
+}

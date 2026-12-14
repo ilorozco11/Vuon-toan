@@ -2,6 +2,7 @@ import { home, landmarks, createIslandView, regionalRewards } from './island-wor
 import { project, clampPan, svgTransform } from './island-camera.js';
 import { createSceneCache } from './island-geometry.js';
 import { MISSIONS } from './island.js';
+import { firstBlockProgress } from './semester.js';
 import { nextExplorationMission } from './island-exploration.js';
 
 const icons = {
@@ -159,6 +160,7 @@ export function createTrail(onLoss, island, specialCompleted = []) {
   function controls(primary, done, reward) {
     if (!roam()) return '';
     const prize = regionalRewards.get(reward);
+    const progress = island.semester?.best && firstBlockProgress(island);
     const heading = place
       ? place.label
       : prize
@@ -167,14 +169,14 @@ export function createTrail(onLoss, island, specialCompleted = []) {
           ? 'Thỏ đã về đảo!'
           : done
             ? 'Chuyến đi tiếp theo'
-            : 'Cùng Thỏ khám phá';
+            : progress || 'Cùng Thỏ khám phá';
     const tip = place
       ? action(place)
       : prize
         ? prize.message
         : reward
           ? 'Hoàn thành thử thách!'
-          : 'Chạm tên một nơi để ghé thăm.';
+          : progress ? 'Mỗi bài tự đúng ít nhất 2/3 câu.' : 'Chạm tên một nơi để ghé thăm.';
     return `<div class="trail-pins" aria-label="Địa điểm trên đảo">${landmarks
       .map(
         (m) =>

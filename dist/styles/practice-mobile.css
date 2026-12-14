@@ -13,3 +13,14 @@
 @media (prefers-reduced-motion:reduce){
  .study .panel,.study .progress span,.study .option,.study .success .big{animation:none;transition:none}
 }
+
+/* Keep the only remaining action beside its feedback, not under a disabled hint.
+   The root scroller already accounts for the bottom navigation via scroll-padding. */
+.study .lesson-actions:has(#next) { justify-content: flex-end; margin-top: 12px; }
+.study .lesson-actions:has(#next) .text-btn:disabled { display: none; }
+.study :is(#next, .feedback, [data-action="journey-next"], #activity-check) { scroll-margin-block: 12px; }
+@media (max-width:600px) {
+  .study .feedback { margin-top: 12px; padding: 12px; }
+  .study .feedback p { margin-block: 4px; }
+  .study #next { width: 100%; }
+}

@@ -1,5 +1,5 @@
 import { names, slots } from './island-editor.js';
-import { nextSemesterLesson } from './semester.js';
+import { firstBlockProgress, nextSemesterLesson } from './semester.js';
 import { lessons } from './content.js';
 import { explorationMarkup } from './exploration-ui.js';
 import { explorationRegion } from './island-exploration.js';
@@ -73,10 +73,14 @@ export function positionInspector(inspector, anchor) {
   Object.assign(inspector.style, rect);
 }
 
+function draftActions() {
+  return `<div class="storage-warning island-draft" role="status"><strong>Đảo chưa lưu</strong>
+    ${button('Thử lưu lại', 'retry-save')}${button('Tải bản nháp', 'backup')}</div>`;
+}
 export function offlineMarkup(saved) {
   return `<section class="trail-offline" role="alert">${trailIcon('cube')}<h2>Chưa mở được đảo 3D</h2>
     <p>Đồ họa WebGL đang tạm ngưng hoặc chưa được bật. Bé thử lại hoặc về Hôm nay để tiếp tục học nhé.</p>
-    ${saved ? '' : `<p>Thay đổi mới nhất chưa được lưu.</p>${button('Lưu bản sao', 'backup')}`}
+    ${saved ? '' : draftActions()}
     ${button('Thử lại', 'trail-retry')}${button('Về Hôm nay', 'exit')}</section>`;
 }
 function dock({ ui, hasMesh, walking, hasReward }) {
@@ -172,7 +176,7 @@ function workbench(view) {
               : 'Đặt cửa thứ nhất'
             : 'Đặt ' + names[ui.kind]
           : 'Đặt khối';
-  return `${!walking && !hasReward('grass') ? `<div class="panel island-first-mission"><h2>Mở khối đầu tiên</h2><p>Đúng 2/3 câu mỗi bài 1–3 để mở bộ cỏ, cây và hoa.</p>${button(`Ôn bài ${nextSemesterLesson(island, 'm01')} →`, 'mission', 'data-mission="m01"', 'btn')}</div>` : ''}<div class="creative-layout"><section class="creative-workbench"><div class="creative-stage-frame"><div class="creative-stage-label"><span class="live-dot"></span> ${run ? 'Sân khấu của bé' : `Bàn xây · Tầng ${ui.layer + 1}/${HEIGHT}`}</div><div class="creative-camera">${direct ? button(trailIcon('view'), 'hud-camera', `aria-label="Góc nhìn" aria-expanded="${cameraOpen}"`, 'camera-toggle') : ''}${button('−', 'zoom-out', 'aria-label="Thu nhỏ"')}<span id="camera-percent">${Math.round(world.camera.zoom * 100)}%</span>${button('+', 'zoom-in', 'aria-label="Phóng to"')}${button('↻', 'camera-rotate', 'aria-label="Xoay góc nhìn 90 độ"')}${button('⌂', 'camera-home', 'aria-label="Về góc nhìn ban đầu"')}</div><div id="creative-stage" tabindex="0" aria-label="${walking ? 'Đảo 3D. Chạm đất hoặc dùng mũi tên để đi. Chạm tên để tới địa điểm.' : 'Bàn xây. Phím mũi tên chọn ô, Enter đặt vật.'}">${sceneSVG(world, scene)}</div>${!run ? journal(view) : ''}<div class="creative-stage-hint ${run || ui.portalFirst || ui.mode === 'link' ? 'important' : ''}">${run ? `${run.finished ? '✨' : '▶'} ${esc(run.message)}` : ui.portalFirst ? '🌀 Đã chọn cửa vào. Chọn một ô khác cho cửa ra.' : ui.mode === 'link' ? `⌁ ${ui.linkFrom ? 'Chạm đồ chơi tiếp theo để nối.' : 'Chạm đồ chơi bắt đầu, rồi chạm món tiếp theo.'}` : '💡 Chạm để xây · Kéo để nhìn quanh'}</div></div>
+  return `${!walking && !hasReward('grass') ? `<div class="panel island-first-mission"><h2>${firstBlockProgress(island) || 'Mở khối đầu tiên'}</h2><p>Đúng 2/3 câu mỗi bài 1–3 để mở bộ cỏ, cây và hoa.</p>${button(`Ôn bài ${nextSemesterLesson(island, 'm01')} →`, 'mission', 'data-mission="m01"', 'btn')}</div>` : ''}<div class="creative-layout"><section class="creative-workbench"><div class="creative-stage-frame"><div class="creative-stage-label"><span class="live-dot"></span> ${run ? 'Sân khấu của bé' : `Bàn xây · Tầng ${ui.layer + 1}/${HEIGHT}`}</div><div class="creative-camera">${direct ? button(trailIcon('view'), 'hud-camera', `aria-label="Góc nhìn" aria-expanded="${cameraOpen}"`, 'camera-toggle') : ''}${button('−', 'zoom-out', 'aria-label="Thu nhỏ"')}<span id="camera-percent">${Math.round(world.camera.zoom * 100)}%</span>${button('+', 'zoom-in', 'aria-label="Phóng to"')}${button('↻', 'camera-rotate', 'aria-label="Xoay góc nhìn 90 độ"')}${button('⌂', 'camera-home', 'aria-label="Về góc nhìn ban đầu"')}</div><div id="creative-stage" tabindex="0" aria-label="${walking ? 'Đảo 3D. Chạm đất hoặc dùng mũi tên để đi. Chạm tên để tới địa điểm.' : 'Bàn xây. Phím mũi tên chọn ô, Enter đặt vật.'}">${sceneSVG(world, scene)}</div>${!run ? journal(view) : ''}<div class="creative-stage-hint ${run || ui.portalFirst || ui.mode === 'link' ? 'important' : ''}">${run ? `${run.finished ? '✨' : '▶'} ${esc(run.message)}` : ui.portalFirst ? '🌀 Đã chọn cửa vào. Chọn một ô khác cho cửa ra.' : ui.mode === 'link' ? `⌁ ${ui.linkFrom ? 'Chạm đồ chơi tiếp theo để nối.' : 'Chạm đồ chơi bắt đầu, rồi chạm món tiếp theo.'}` : '💡 Chạm để xây · Kéo để nhìn quanh'}</div></div>
  <div class="creative-tools" role="group" aria-label="Công cụ xây">${toolLabels.map(([id, icon, label]) => button(`<span>${icon}</span>${label}`, 'tool', `data-tool="${id}" aria-pressed="${ui.mode === id}" ${run ? 'disabled' : ''}`, ui.mode === id ? 'active' : '')).join('')}</div><div class="creative-layer-row"><span>Tầng xây</span><div>${direct ? button('Tự động', 'layer-auto', `aria-pressed="${!ui.manualLayer}"`, !ui.manualLayer ? 'active' : '') : ''}${Array.from(
    { length: HEIGHT },
    (_, n) => n
@@ -186,7 +190,7 @@ function workbench(view) {
      )
    )
    .join('')}</div></div>
- <div class="creative-action-row">${run ? button('✎ Về bàn xây', 'stop', '', 'btn secondary') : button(actionText, 'place', `${!ui.point || !['place', 'paint', 'erase'].includes(ui.mode) ? 'disabled' : ''}`, 'btn')}<div>${button('↶', 'undo', `aria-label="Hoàn tác" ${!edits.past.length || run ? 'disabled' : ''}`)}${button('↷', 'redo', `aria-label="Làm lại" ${!edits.future.length || run ? 'disabled' : ''}`)}</div>${button(run ? '▶ Chạy lại' : '▶ Chạy thử', 'run', `${!world.objects.some((o) => isToy(o.kind)) ? 'disabled' : ''}`, 'btn creative-play')}</div><p class="creative-status" role="status">${esc(notice)}${ui.point ? ` <span>Ô ${ui.point.x + 1}, ${ui.point.y + 1} · tầng ${ui.point.z + 1}</span>` : ''}</p>${!saved ? '<div class="storage-warning">Chưa lưu được vào trình duyệt. Công trình vẫn còn trong phiên này. ' + button('↓ Xuất tiến độ ngay', 'backup', '', 'btn secondary') + '</div>' : ''}
+ <div class="creative-action-row">${run ? button('✎ Về bàn xây', 'stop', '', 'btn secondary') : button(actionText, 'place', `${!ui.point || !['place', 'paint', 'erase'].includes(ui.mode) ? 'disabled' : ''}`, 'btn')}<div>${button('↶', 'undo', `aria-label="Hoàn tác" ${!edits.past.length || run ? 'disabled' : ''}`)}${button('↷', 'redo', `aria-label="Làm lại" ${!edits.future.length || run ? 'disabled' : ''}`)}</div>${button(run ? '▶ Chạy lại' : '▶ Chạy thử', 'run', `${!world.objects.some((o) => isToy(o.kind)) ? 'disabled' : ''}`, 'btn creative-play')}</div><p class="creative-status" role="status">${esc(notice)}${ui.point ? ` <span>Ô ${ui.point.x + 1}, ${ui.point.y + 1} · tầng ${ui.point.z + 1}</span>` : ''}</p>${saved ? '' : draftActions()}
  <div class="creative-bottom-actions">${button('📷 Chụp công trình', 'photo')}${button('↓ Lưu bản sao', 'backup')}${button('Xóa thế giới này', 'clear', '', 'creative-danger')}</div></section>`;
 }
 function palette({ ui, world, run, direct, island, unlocked, hasReward, harbor, obj, next }) {

@@ -94,7 +94,14 @@ function applyEdit(w,a,allowed){
  if(!validWorld(w))throw Error('Thao tác vượt giới hạn của thế giới.');
  return [...falls,...extraFalls];
 }
-const snapshot=w=>clone({voxels:w.voxels,objects:w.objects,links:w.links,nextId:w.nextId});
+const editableFields=w=>({voxels:w.voxels,objects:w.objects,links:w.links,nextId:w.nextId});
+const snapshot=w=>clone(editableFields(w));
+// A harbor award can change a world outside the editor. Undo/redo restores
+// whole snapshots, so only reuse a stack if its cursor still matches that world.
+export function historyMatchesWorld(world,edits) {
+  const cursor=edits.past.at(-1)?.after ?? edits.future.at(-1)?.before;
+  return !cursor || JSON.stringify(cursor)===JSON.stringify(editableFields(world));
+}
 export function editWorld(world,action,allowed=noAccess()) {const next=clone(world);const falls=applyEdit(next,action,allowed);if(!worldAllowed(next,allowed))throw Error('Công trình có vật liệu chưa mở.');const before=snapshot(world),after=snapshot(next);if(JSON.stringify(before)===JSON.stringify(after))return null;Object.assign(world,after);return {before,after,falls}}
 export function history(){return {past:[],future:[]}}
 export function rememberEdit(h,edit){if(!edit)return false;h.past.push(edit);if(h.past.length>30)h.past.shift();h.future=[];return true}

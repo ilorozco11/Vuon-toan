@@ -18,6 +18,7 @@ import {
   cellKey,
   editWorld,
   history,
+  historyMatchesWorld,
   rememberEdit,
   undoEdit,
   redoEdit,
@@ -49,8 +50,10 @@ export function mountIsland(root, island, api) {
   let ui = session.worldUI[world.id] || (session.worldUI[world.id] = defaults()),
     run = null,
     preview = null,
-    notice = 'Chọn vật liệu, rồi chạm để xây. Kéo để nhìn quanh.',
-    saved = session.saved ?? true;
+    notice = buildAccess(island, api.getHarbor?.()).materials.length
+      ? 'Chọn vật liệu, rồi chạm để xây. Kéo để nhìn quanh.'
+      : 'Ôn bài 1–3, mỗi bài tự đúng ít nhất 2/3 câu để mở Cỏ.',
+    saved = api.isDraftPending ? !api.isDraftPending() : (session.saved ?? true);
   let celebration = api.questReward;
   const returning = regionalRewards.has(celebration);
   const completed = new Set(api.specialCompleted || []);
@@ -129,6 +132,11 @@ export function mountIsland(root, island, api) {
   }
   if (returning) ui.tab = 'build';
   const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  // Reconcile once on remount, before any edit. Keep unrelated islands' undo stacks.
+  for (const item of island.worlds) {
+    const edits = session.histories[item.id];
+    if (edits && !historyMatchesWorld(item, edits)) delete session.histories[item.id];
+  }
   const h = () => session.histories[world.id] || (session.histories[world.id] = history());
   const currentObject = () => world.objects.find((o) => o.id === ui.selectedId);
   const allowed = () => unlockedToys(island);
@@ -277,6 +285,9 @@ export function mountIsland(root, island, api) {
       focusStage = focused?.id === 'creative-stage';
     workshopDispose?.();
     workshopDispose = null;
+    // A parent can retry from outside the island. The mount's old cached
+    // flag cannot tell whether that independent retry succeeded.
+    if (api.isDraftPending) saved = !api.isDraftPending();
     const unlocked = allowed(),
       done = Object.values(island.missions).filter((r) => r.completed).length,
       next = MISSIONS.find((m) => !island.missions[m.id]?.completed && islandUnlocked(island, m.id)),
@@ -320,7 +331,7 @@ export function mountIsland(root, island, api) {
       canOpenParent: !!api.openParent,
       canResume: walking && api.canResumeLearning?.(),
       sound: api.isSoundEnabled(),
-      guideStep: session.guideStep,
+      guideStep: saved ? session.guideStep : null,
       hasMesh: mesh(),
       scene: ui.tab === 'build' ? sceneOptions() : null,
       edits: ui.tab === 'build' ? h() : null,
@@ -554,6 +565,7 @@ export function mountIsland(root, island, api) {
         'run',
         'photo',
         'backup',
+        'retry-save',
         'preview',
         'close-preview',
         'world',
@@ -661,6 +673,13 @@ export function mountIsland(root, island, api) {
     }
     if (act === 'harbor' && missionPassed(island, 'm01')) {
       api.openHarbor?.();
+      return;
+    }
+    if (act === 'retry-save') {
+      notice = persist()
+        ? 'Đã lưu công trình trên máy.'
+        : 'Chưa lưu được. Tải bản nháp trước khi đóng trang nhé.';
+      render();
       return;
     }
     if (act === 'exit') {

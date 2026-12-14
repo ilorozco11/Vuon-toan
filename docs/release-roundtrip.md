@@ -29,6 +29,21 @@ origin và bộ nhớ giữa các lần mở trang trong một ngữ cảnh mớ
 của bé. Mọi kết nối ngoài đều bị chặn; API sao lưu được giả lập, còn thao tác mã hóa
 và giải mã chạy thật trong trình duyệt.
 
+## Kiểm tra trên CI
+
+Trong hai job trình duyệt, `bash tests/prepare-releases.sh` tải đúng hai commit
+ở trên và kiểm tra mã cây Git của từng thư mục `dist/`. Không dùng dữ liệu thật
+hay thông tin đăng nhập ứng dụng. Job Chromium chạy thêm phép đối chiếu nội dung
+bằng Node 24. Cả Chromium và WebKit chạy `release-roundtrip.py` và bộ giao diện
+học trên điện thoại; Chromium kiểm tra thêm bản nháp khi xây. Kiểm tra quay lui
+yêu cầu WebGL thật hoặc render bằng phần mềm, không coi màn hình khôi phục khi
+thiếu WebGL là đã kiểm tra trò chơi.
+
+Bản v15 là mốc trên main. Mốc v16 trước refactor có trong lịch sử nhánh PR #34.
+Nếu dự định squash hoặc xóa nhánh, cần giữ commit v16 bằng tag bền vững trước
+khi dọn lịch sử. Nếu không tải được một mốc, CI dừng thay vì tự thay bằng bản
+mới. Không dùng SHA của bản sao cục bộ nếu SHA khác GitHub.
+
 ## Đối chiếu nội dung khi refactor
 
 `release-equivalence.mjs` cấp cùng dãy số giả ngẫu nhiên cho hai bản v16 độc lập.
@@ -50,7 +65,7 @@ so sánh riêng; không vì thế đổi luôn mốc kiểm tra quay lui dữ li
 | Kịch bản | Mốc bắt buộc |
 | --- | --- |
 | v15 → bản mới, hết dung lượng | Giữ nguyên từng byte, tải được tệp gốc, thử lại thành công khi cấp lại dung lượng. |
-| Bài đang làm, hai thẻ | Thẻ thứ hai chỉ đọc. Đổi sang v16 cũ sau khi trả lời rồi quay lại bản mới, vẫn đúng câu và chỉ nhận thưởng một lần. |
+| Bài đang làm, hai thẻ | Thẻ thứ hai chỉ đọc. Đổi sang v16 cũ sau khi trả lời rồi quay lại bản mới, vẫn đúng câu. Khi hết chỗ ở bước nhận thưởng, thử lại chỉ được ghi một lần. |
 | Hạ xuống v15 | Chỉ đọc, không thay đổi bản lưu v16. **Không dùng v15 làm bản quay lui để chơi tiếp**. |
 | Bài Ga Gió | Cả lượt v15, lượt v16 và lượt mới mở từ bản đồ đều giữ thao tác dở khi chuyển bản. |
 | Đảo đã hoàn thành | Đủ 24 nhiệm vụ, 3 huy hiệu và hải đăng; focus bàn phím, chạm xây, giảm chuyển động, khối cũ và mới còn sau quay lui. |

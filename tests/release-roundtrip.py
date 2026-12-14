@@ -147,7 +147,7 @@ class Release:
     def quest(self):
         p = self.page
         old = self.seed('v15','quest')
-        p.add_init_script("""if(sessionStorage.getItem('noSpace')){
+        p.add_init_script("""{
           const set=Storage.prototype.setItem;
           Storage.prototype.setItem=function(k,v){
             if(k==='vuontoan-v1' && sessionStorage.getItem('noSpace'))
@@ -189,6 +189,15 @@ class Release:
             if index==2:
                 self.deploy('candidate')
                 p.locator('[data-resume]').click()
+            if index == 5:
+                # The answer was saved but the final award cannot be committed.
+                # Retrying must not grant two attempts, two badges, or two payouts.
+                before = raw(p)
+                p.evaluate("sessionStorage.setItem('noSpace','1')")
+                p.locator('#next').click()
+                expect(p.locator('#storage-note')).to_be_visible()
+                assert raw(p) == before, 'failed award commit changed saved bytes'
+                p.evaluate("sessionStorage.removeItem('noSpace')")
             p.locator('#next').click()
         done = state(p)
         assert done['session']['phase']=='result' and done['session']['questStarsGained']==3
@@ -205,7 +214,7 @@ class Release:
         expect(p.locator('.migration-gate')).to_contain_text('mới hơn')
         assert raw(p)==before, 'old v15 code overwrote a v16 save'
         self.deploy('candidate')
-        print('PASS: v15 quota retry + exact backup, two tabs, answered quest across rollback, no duplicate rewards, v15 read-only.')
+        print('PASS: v15 quota retry + exact backup, two tabs, answered quest across rollback, award quota retry, no duplicate rewards, v15 read-only.')
 
     def journeys(self):
         p = self.page

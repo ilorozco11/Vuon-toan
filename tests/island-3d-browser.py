@@ -112,7 +112,16 @@ with sync_playwright() as p:
         page.locator('[data-act=trail-interact]').tap()
         session=page.evaluate("JSON.parse(localStorage.getItem('vuontoan-v1')).session")
         assert session['curriculum']['skill']==skill and session['fromIsland'] and len(session['questions'])==6,session
+        if landmark=='clock':
+            page.locator('[data-nav=island][aria-label]:visible').last.tap()
+            page.reload()
+            resume=page.locator('.trail-default [data-act=trail-daily]')
+            expect(resume).to_contain_text('Tiếp tục')
+            resume.tap()
+            expect(page.locator('.study')).to_be_visible()
+            resumed=page.evaluate("JSON.parse(localStorage.getItem('vuontoan-v1')).session")
+            assert resumed['questions']==session['questions'] and resumed['index']==session['index']
         page.evaluate("localStorage.removeItem('vuontoan-v1')")
     browser.close()
     assert not errors,errors
-print('PASS: 3D walk, waypoint lesson, build/undo/redo, reload, reduced motion, GPU loss, safe recovery and four lesson families.')
+print('PASS: 3D walk, waypoint lesson, build/undo/redo, reload, reduced motion, GPU loss, safe recovery and four lesson families with resume.')

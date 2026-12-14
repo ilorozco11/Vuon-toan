@@ -78,9 +78,11 @@ export function mountIsland(root,island,api){
  }
  function journal(done){
   if(!roaming())return '';
-  const quest=api.pendingMission?.()||MISSIONS.find(m=>!missionPassed(island,m.id))?.id||'m01';
-  const primary=api.pendingMission?.()||!hasReward('grass')?
-    button(api.pendingMission?.()?'Tiếp tục →':`Ôn bài ${nextSemesterLesson(island,quest)} →`,'mission',`data-mission="${quest}"`):
+  const pending=api.pendingMission?.();
+  const quest=pending||MISSIONS.find(m=>!missionPassed(island,m.id))?.id||'m01';
+  const primary=api.canResumeLearning?.()?button('Tiếp tục →','trail-daily'):
+    pending||!hasReward('grass')?
+    button(pending?'Tiếp tục →':`Ôn bài ${nextSemesterLesson(island,quest)} →`,'mission',`data-mission="${quest}"`):
     button('Học 6 câu →','trail-daily');
   return trail.controls(primary,done,celebration);
  }

@@ -36,7 +36,7 @@ test('v13 restore and in-place upgrade preserve old data and initialize v14 exac
   const old=structuredClone(v13);
   assert.equal(inspectStoredVersion(JSON.stringify(old)).status,'known');
   const upgraded=migrate(old);
-  assert.equal(upgraded.version,15);
+  assert.equal(upgraded.version,16);
   assert.deepEqual(upgraded.harbor,emptyHarbor());
   assert.deepEqual(upgraded.island,old.island);
   assert.deepEqual(upgraded.learningHistory,old.learningHistory);

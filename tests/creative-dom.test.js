@@ -52,3 +52,26 @@ test('copying green-painted sand preserves the paint and a fresh sand selection 
   v.click('[data-material="sand"]');v.pick(9,7);assert.equal(block(9).painted,undefined);
  }finally{v.dispose()}
 });
+
+test('the preselected grass can be placed without a redundant tutorial tap',()=>{
+  const v=setup(true,true,'grass');
+  try {
+    v.click('[data-act="hud-close-help"]');
+    v.pick(7,7);
+    assert.match(v.root.querySelector('.island-guide').textContent,/Hoàn tác/);
+    v.click('[data-act="undo"]');
+    assert.equal(v.root.querySelector('.island-guide'),null);
+  } finally {v.dispose()}
+});
+
+test('each hotbar number uses the displayed slot even for extra materials',()=>{
+  const v=setup(true,true);
+  try{
+    v.click('[data-material="sand"]');
+    const slot=v.root.querySelector('.island-hotbar [data-material="sand"]');
+    assert.equal(slot.getAttribute('aria-keyshortcuts'),'6');
+    const event=new window.Event('keydown',{bubbles:true});event.key='6';
+    slot.dispatchEvent(event);v.pick(8,7);
+    assert.equal(v.island.worlds[0].voxels['8,7,0'].material,'sand');
+  } finally {v.dispose()}
+});

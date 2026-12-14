@@ -1,0 +1,13 @@
+.journey-board{--trail-ink:#193d35;--trail-accent:#236150;--trail-wash:#e8f3e8;border:1px solid #dae3d9;border-radius:18px;padding:clamp(12px,3vw,22px);background:linear-gradient(150deg,var(--trail-wash),#fffdf7 70%);color:var(--trail-ink)}
+.journey-board.theme-bridge,.journey-board.theme-gap{--trail-accent:#185b82;--trail-wash:#e3f2f7}
+.journey-board.theme-train{--trail-accent:#673970;--trail-wash:#f4e9f6}
+.journey-board.theme-buyer,.journey-board.theme-seller{--trail-accent:#7a481a;--trail-wash:#fcf0dc}
+.journey-board h3{font-size:clamp(17px,3vw,22px);margin-block:8px 12px;line-height:1.35}
+.journey-phase{display:inline-block;padding:4px 10px;border-radius:12px;background:#fff;border:1px solid #d0dfd2;color:var(--trail-accent);font-size:13px;font-weight:800}
+.journey-clues{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.journey-clues p{margin:0;padding:6px 9px;background:#fffdf7;border-radius:8px;font-size:14px}
+.journey-prior{margin:6px 0 10px;padding-inline-start:24px;color:#40564d;font-size:13px}
+.journey-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,112px),1fr));gap:8px}
+.journey-board .touch-tile{min-height:48px;white-space:normal;overflow-wrap:anywhere}
+.theme-train .journey-options:has(button:first-child:nth-last-child(2)){grid-template-columns:1fr}
+.journey-selected{font-weight:700;color:var(--trail-accent);min-height:24px;margin-block:8px}
+.journey-board .lesson-actions{display:flex;flex-wrap:wrap;gap:8px}.journey-board button[hidden]{display:none!important}

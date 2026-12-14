@@ -1,0 +1,25 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {fresh,migrate,normalizeImport,validState} from '../dist/state.js';
+import {buildAccess,editWorld} from '../dist/creative.js';
+import {recordMission} from '../dist/island.js';
+test('starter keeps its own reward tier and preserves saved builds through import and migration',()=>{
+ const old={...fresh(),version:15};delete old.lastDaily;
+ const next=migrate(old);assert.equal(next.version,16);
+ assert.deepEqual(next.island,old.island);
+ assert.deepEqual(buildAccess(next.island),{materials:[],decor:[],toys:[]});
+ next.island.starterUnlocked=true;
+ const access=buildAccess(next.island);
+ assert.deepEqual(access,{materials:['grass'],decor:['tree'],toys:[]});
+ editWorld(next.island.worlds[0],{type:'block',position:{x:7,y:7,z:0},material:'grass',color:0},access);
+ assert.equal(next.island.worlds[0].voxels['7,7,0'].material,'grass');
+ assert.deepEqual(normalizeImport(next).island,next.island);
+ assert.equal(validState({...next,version:15}),false);
+ assert.equal(validState({...next,lastDaily:'2026-02-30'}),false);
+ const reward=recordMission(next.island,'m01',2,next.island.rulesVersion);
+ assert.ok(reward.newRewards.includes('flower'));
+ assert.equal(reward.newRewards.includes('grass'),false);
+ assert.equal(reward.newRewards.includes('tree'),false);
+ assert.equal(buildAccess(next.island).materials.filter(x=>x==='grass').length,1);
+ assert.ok(buildAccess(next.island).decor.includes('flower'));
+});

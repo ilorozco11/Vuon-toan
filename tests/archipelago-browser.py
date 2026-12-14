@@ -101,7 +101,8 @@ def journey(browser):
 
 with sync_playwright() as pw:
     for engine in [getattr(pw,os.environ.get('BROWSER_ENGINE','chromium'))]:
-        browser=engine.launch()
+        browser=engine.launch(executable_path=os.environ.get('CHROMIUM_PATH'),
+            args=['--no-sandbox','--enable-unsafe-swiftshader']) if engine.name=='chromium' else engine.launch()
         journey(browser)
         browser.close()
         print('PASS',engine.name)

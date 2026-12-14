@@ -1,3 +1,4 @@
+import {islandMission, missionForLesson} from './island-catalog.js';
 import {lessons} from './content.js';
 import {choiceQuestion} from './question-policy.js';
 
@@ -25,7 +26,7 @@ function model(skill,form,n) {
     return [prompt,capacity?'l':'kg',capacity?'Đo dung tích bằng lít.':'Đo khối lượng bằng ki-lô-gam.', ['kg','l','cm']];
   }
   if(skill==='number' && form===2 && n%2) {
-    return [`Trong ba số ${a-3}, ${a+1} và ${a}, số nào lớn nhất?`,a+1,'So sánh hàng chục trước, rồi đến hàng đơn vị.'];
+    return [`Trong ba số ${a-3}, ${a+1} và ${a}, số nào lớn nhất?`,a+1,'So sánh hàng chục trước, rồi đến hàng đơn vị.',[a-3,a+1,a]];
   }
   if(skill==='lines' && n%2===0) {
     const count=3+n%7;
@@ -66,9 +67,9 @@ function model(skill,form,n) {
     arithmetic(`Số liền trước ${a} là số nào?`,a,'-',1),
     arithmetic(`Số liền sau ${a} là số nào?`,a,'+',1),
     arithmetic(`Tia số ghi ${a}, □, ${a+2}. Điền số còn thiếu.`,a,'+',1)][form];
-  if(skill==='terms') return [[`Trong ${a} + ${b} = ${a+b}, số hạng thứ hai là số nào?`,b,'Số hạng thứ hai đứng sau dấu cộng.'],
-    [`Trong ${a} − ${b} = ${a-b}, số bị trừ là số nào?`,a,'Số bị trừ đứng trước dấu trừ.'],
-    [`Trong ${a} − ${b} = ${a-b}, hiệu là số nào?`,a-b,'Hiệu là kết quả của phép trừ.']][form];
+  if(skill==='terms') return [[`Trong ${a} + ${b} = ${a+b}, số hạng thứ hai là số nào?`,b,'Số hạng thứ hai đứng sau dấu cộng.',[a,b,a+b]],
+    [`Trong ${a} − ${b} = ${a-b}, số bị trừ là số nào?`,a,'Số bị trừ đứng trước dấu trừ.',[a,b,a-b]],
+    [`Trong ${a} − ${b} = ${a-b}, hiệu là số nào?`,a-b,'Hiệu là kết quả của phép trừ.',[a,b,a-b]]][form];
   if(['kg','litre'].includes(skill)) {
     const unit=skill==='kg'?'kg':'l', item=skill==='kg'?'gạo':'nước';
     return [arithmetic(`Có ${a} ${unit} ${item}, thêm ${b} ${unit}. Nay có bao nhiêu ${unit}?`,a,'+',b,unit),
@@ -169,10 +170,15 @@ export function semesterBank(id) {
   }
   return cache.get(id);
 }
+// Keep the full bank for restoring saved sessions. Do not draw an equation with
+// two identical terms in a new three-button identification exercise.
+export function usableSemesterItem(q) {
+ return q.skill!=='terms'||new Set(q.choices).size===3;
+}
 export function semesterQuestions(id,seen,allowReview=false) {
   const history=new Set(seen), chosen=new Set(), result=[];
   for(const pool of semesterBank(id)){
-    const available=pool.filter(q=>!chosen.has(q.semesterKey));
+    const available=pool.filter(q=>usableSemesterItem(q)&&!chosen.has(q.semesterKey));
     const fresh=available.filter(q=>!history.has(q.semesterKey));
     const candidates=fresh.length?fresh:allowReview?available:[];
     if(!candidates.length)return null;
@@ -186,7 +192,7 @@ export function semesterQuestions(id,seen,allowReview=false) {
 // One pre-fix template used day 29 even when the following Thursday fell in March.
 export function repairSemesterCalendar(session) {
   if(!Number.isInteger(session?.semesterLesson)||session.semesterLesson<1||
-     session.semesterLesson>36||!Array.isArray(session.questions))return session;
+     !missionForLesson(session.semesterLesson)||!Array.isArray(session.questions))return session;
   let repaired=false;
   const questions=session.questions.map((q,form)=>{
     if(q?.prompt!=='Ngày 22 tháng 2 là thứ Năm. Cùng thứ đó tuần sau là ngày mấy?'||q.answer!=='29')return q;
@@ -198,8 +204,8 @@ export function repairSemesterCalendar(session) {
   return repaired?{...session,questions}:session;
 }
 export function nextSemesterLesson(island,mission) {
-  const first=3*(Number(mission.slice(1))-1)+1;
-  return [first,first+1,first+2].find(id=>!island.semester?.best?.[id]||island.semester.best[id]<2)??first;
+  const ids=islandMission(mission).lessons;
+  return ids.find(id=>(island.semester?.best?.[id]??0)<2)??ids[0];
 }
 
 export function ensureSemester(state) {
@@ -228,7 +234,7 @@ export function markDisplayed(session,progress) {
 }
 export function validSemester(s) {
   return s===undefined || !!s && typeof s.best==='object' && s.best!==null && !Array.isArray(s.best) &&
-    Object.entries(s.best).every(([id,score])=>String(Number(id))===id && Number.isInteger(+id) && +id>=1 && +id<=36 && Number.isInteger(score) && score>=0 && score<=3) &&
+    Object.entries(s.best).every(([id,score])=>String(Number(id))===id && Number.isInteger(+id) && missionForLesson(+id) && Number.isInteger(score) && score>=0 && score<=3) &&
     Array.isArray(s.seen) && s.seen.every(k=>typeof k==='string' && k.length<3000) && new Set(s.seen).size===s.seen.length;
 }
 
@@ -250,4 +256,12 @@ export function semesterDiagram(q) {
     return `<svg width="100%" height="65" viewBox="0 0 ${42+16*n[1]} 60" role="img" aria-label="Đoạn thẳng trên thước chia xăng-ti-mét"><rect x="2" y="30" width="${32+16*n[1]}" height="26" fill="#f4d89d"/>${ticks}<path d="M${12+n[0]*16} 23h${(n[1]-n[0])*16}" stroke="#346b50" stroke-width="5"/></svg>`;
   }
   return '';
+}
+
+// Mission 1 groups several lessons. Passing one lesson does not earn a block yet.
+export function firstBlockProgress(island) {
+  const ids = islandMission('m01').lessons;
+  const left = ids.filter(id => (island.semester?.best?.[id] ?? 0) < 2).length;
+  return left && !island.starterUnlocked && !island.missions?.m01?.completed
+    ? `Còn ${left} bài để mở Cỏ` : '';
 }

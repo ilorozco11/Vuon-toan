@@ -51,7 +51,7 @@ engine = os.environ.get('BROWSER_ENGINE', 'chromium')
 with sync_playwright() as p:
     browser = (p.webkit.launch(headless=True) if engine == 'webkit' else
                p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH',
-                   '/usr/bin/chromium' if os.path.exists('/usr/bin/chromium') else None), args=['--no-sandbox']))
+                   '/usr/bin/chromium' if os.path.exists('/usr/bin/chromium') else None), args=['--no-sandbox','--enable-unsafe-swiftshader']))
     page = browser.new_page(viewport={'width':390,'height':844}, has_touch=True, reduced_motion='reduce')
     page.set_default_timeout(8000)
     errors = []

@@ -53,6 +53,15 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Verify and stage pinned release builds
+        run: bash tests/prepare-releases.sh
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Compare seeded learning content, grading, and rewards
+        run: node tests/release-equivalence.mjs --v15 "$RUNNER_TEMP/vuon-v15" --rollback "$RUNNER_TEMP/vuon-v16-rollback"
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
@@ -60,6 +69,8 @@ jobs:
       - run: python -m playwright install --with-deps chromium
       - name: Run all browser suites with an owned local server
         run: python3 scripts/test-browser.py
+      - name: Rehearse upgrade and rollback with synthetic saves
+        run: python3 tests/release-roundtrip.py --engine chromium --v15 "$RUNNER_TEMP/vuon-v15" --rollback "$RUNNER_TEMP/vuon-v16-rollback"
       - name: Upload browser evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -74,6 +85,10 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Verify and stage pinned release builds
+        run: bash tests/prepare-releases.sh
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
@@ -81,6 +96,8 @@ jobs:
       - run: python -m playwright install --with-deps webkit
       - name: Exercise island and harbor in WebKit
         run: ISLAND_BROWSER_ONLY=1 BROWSER_ENGINE=webkit python3 scripts/test-browser.py
+      - name: Rehearse upgrade and rollback with synthetic saves in WebKit
+        run: python3 tests/release-roundtrip.py --engine webkit --v15 "$RUNNER_TEMP/vuon-v15" --rollback "$RUNNER_TEMP/vuon-v16-rollback"
 
   deploy:
     name: Deploy Cloudflare Worker

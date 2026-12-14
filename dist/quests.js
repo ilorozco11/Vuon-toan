@@ -1,7 +1,7 @@
 import {choiceQuestion} from './question-policy.js';
 import {rand,shuffle,clockSvg} from './content.js';
 import {daysInMonth} from './grade2-questions.js';
-import {activityQuestion,activitySkills,fingerprint,remember} from './activities.js';
+import {activityQuestion,activitySkills,fingerprint,remember} from './activity-engine.js';
 export const levels=[{id:1,name:'Khởi đầu',icon:'🌱',detail:'Nhận biết và tính trực tiếp · chạm chọn'},{id:2,name:'Khám phá',icon:'🌼',detail:'Vận dụng một bước · chạm chọn'},{id:3,name:'Chinh phục',icon:'🏆',detail:'Suy luận nhiều bước · vẫn chạm chọn'}];
 export const worlds=[
 {id:'ten',icon:'🥕',name:'Thung lũng cà rốt',subtitle:'Làm đầy chục, tách và gộp số',badge:'Bậc thầy khay chục',color:'peach',goals:['Cộng qua 10 với số nhỏ','Tách số và tìm phần còn lại','Tìm thành phần còn thiếu trong phạm vi 20']},

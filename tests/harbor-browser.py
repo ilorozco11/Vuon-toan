@@ -246,7 +246,7 @@ def import_v13(page):
     page.locator('#import-file').set_input_files(fixture)
     page.locator('#confirm-dialog').click()
     state=saved(page)
-    assert state['version']==15
+    assert state['version']==16
     assert state['harbor']['builtLayouts']=={}
     assert state['island']['worlds'][0]['voxels']['7,7,0']['material']=='grass'
 
@@ -322,7 +322,7 @@ with sync_playwright() as playwright:
         browser=playwright.webkit.launch()
     else:
         binary=os.environ.get('CHROMIUM_PATH','/usr/bin/chromium' if os.path.exists('/usr/bin/chromium') else None)
-        browser=playwright.chromium.launch(executable_path=binary,args=['--no-sandbox'])
+        browser=playwright.chromium.launch(executable_path=binary,args=['--no-sandbox','--enable-unsafe-swiftshader'])
     try:
         mobile(browser)
         desktop(browser)

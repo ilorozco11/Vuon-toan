@@ -21,7 +21,40 @@ export function exportableState(state){const copy=structuredClone(state);copy.se
 export async function encryptState(state,encKey){const iv=crypto.getRandomValues(new Uint8Array(12)),plain=encoder.encode(JSON.stringify({formatVersion:1,state:exportableState(state)})),cipher=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:encoder.encode('vuon-toan-vault-v1')},encKey,plain));return {formatVersion:1,iv:base64(iv),ciphertext:base64(cipher)}}
 export async function decryptState(envelope,encKey,normalize){if(!envelope||envelope.formatVersion!==1)throw Error('Bản sao đám mây không được hỗ trợ.');try{const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:unbase64(envelope.iv),additionalData:encoder.encode('vuon-toan-vault-v1')},encKey,unbase64(envelope.ciphertext)),payload=JSON.parse(decoder.decode(plain));if(payload.formatVersion!==1)throw Error();return normalize(payload.state)}catch{throw Error('Không giải mã được bản sao. Mã Hộ Chiếu có thể chưa đúng hoặc dữ liệu đã hỏng.')}}
 
-async function api(path,{method='GET',authToken,body}={}){const response=await fetch(path,{method,headers:{'X-Sync-Auth':authToken,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,cache:'no-store'}),data=await response.json().catch(()=>({}));if(response.status===409)return {conflict:true,...data};if(!response.ok)throw Error(data.error||`Không kết nối được đám mây (${response.status}).`);return data}
-export async function pullVault(passport,revision=null){const keys=await deriveSyncKeys(passport),query=new URLSearchParams({syncId:keys.syncId});if(revision!==null)query.set('revision',String(revision));return {...await api('/api/sync?'+query,{authToken:keys.authToken}),keys}}
-export async function pushVault(passport,state,baseRevision=0){const keys=await deriveSyncKeys(passport),envelope=await encryptState(state,keys.encKey),body={syncId:keys.syncId,baseRevision,...envelope};const size=new Blob([JSON.stringify(body)]).size;if(size>512*1024)throw Error('Bản sao lớn hơn 512 KB. Hãy xuất tệp JSON trên máy để giữ trọn công trình.');return {...await api('/api/sync',{method:'PUT',authToken:keys.authToken,body}),keys,envelope}}
+const positiveRevision=value=>Number.isSafeInteger(value)&&value>0;
+const invalidReceipt=()=>Error('Phản hồi đám mây không hợp lệ. Hãy kiểm tra lịch sử trước khi thử lại.');
+
+async function api(path,{method='GET',authToken,body}={}){
+ const response=await fetch(path,{
+  method,headers:{'X-Sync-Auth':authToken,...(body?{'Content-Type':'application/json'}:{})},
+  body:body?JSON.stringify(body):undefined,cache:'no-store'
+ });
+ const data=await response.json().catch(()=>null);
+ // Only the HTTP status, never a field in an untrusted body, decides conflicts.
+ if(method==='PUT'&&response.status===409){
+  if(!positiveRevision(data?.currentRevision))throw invalidReceipt();
+  return {conflict:true,currentRevision:data.currentRevision};
+ }
+ if(!response.ok)throw Error(data?.error||`Không kết nối được đám mây (${response.status}).`);
+ if(response.status!==200||!data||typeof data!=='object'||Array.isArray(data)||data.conflict)throw invalidReceipt();
+ return data;
+}
+
+export async function pullVault(passport,revision=null){
+ const keys=await deriveSyncKeys(passport),query=new URLSearchParams({syncId:keys.syncId});
+ if(revision!==null)query.set('revision',String(revision));
+ const data=await api('/api/sync?'+query,{authToken:keys.authToken});
+ if(!positiveRevision(data.revision)||revision!==null&&data.revision!==revision)throw invalidReceipt();
+ return {...data,keys};
+}
+
+export async function pushVault(passport,state,baseRevision=0){
+ if(!Number.isSafeInteger(baseRevision)||baseRevision<0||baseRevision===Number.MAX_SAFE_INTEGER)throw invalidReceipt();
+ const keys=await deriveSyncKeys(passport),envelope=await encryptState(state,keys.encKey);
+ const body={syncId:keys.syncId,baseRevision,...envelope};
+ if(new Blob([JSON.stringify(body)]).size>512*1024)throw Error('Bản sao lớn hơn 512 KB. Hãy xuất tệp JSON trên máy để giữ trọn công trình.');
+ const data=await api('/api/sync',{method:'PUT',authToken:keys.authToken,body});
+ if(!data.conflict&&data.revision!==baseRevision+1)throw invalidReceipt();
+ return {...data,keys,envelope};
+}
 export async function vaultHistory(passport){const keys=await deriveSyncKeys(passport);return {...await api('/api/sync/history?syncId='+keys.syncId,{authToken:keys.authToken}),keys}}

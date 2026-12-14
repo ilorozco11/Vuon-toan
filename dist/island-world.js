@@ -1,0 +1,281 @@
+// One renderer per island visit. No save model or live editor references.
+import { near, walkRoute, regionalRewards } from './island-terrain.js';
+import { cameraFrame, landmarkLayout, project } from './island-camera.js';
+import { rabbitMesh } from './island-geometry.js';
+export { landmarks, home, terrain, walkRoute, regionalRewards } from './island-terrain.js';
+export { worldView } from './island-camera.js';
+
+const vertexShader = `
+attribute vec3 point, tint;
+attribute float effect;
+uniform vec4 view;
+uniform vec4 pose;
+uniform vec2 angle;
+uniform vec2 center;
+uniform float time;
+uniform vec2 arrival;
+varying lowp vec3 color;
+void main(){
+  vec3 p=point;
+  float offset=0.;
+  if(effect==1.) offset=.06*sin(time*1.8+p.x*.68+p.z*.63);
+  if(effect==2.) offset=.08*sin(time*2.3+p.y);
+
+  // Only one newly finished scene moves, and only for its first 1.35 s.
+  if(effect>=5. && effect==arrival.x) {
+    float left=1.-smoothstep(.0,1.,arrival.y);
+    if(effect==5.) p.y-=.58*left;
+    if(effect==6.) p.x-=1.55*left;
+    if(effect==7.) { p.x+=1.23*left; p.y+=.17*sin(arrival.y*6.283185); }
+  }
+
+  vec2 d = p.xz - vec2(11.5);
+  vec2 q = vec2(dot(angle,d),dot(vec2(-angle.y,angle.x),d))+vec2(11.5);
+  float h=p.y+offset;
+  if(effect==4.){
+    vec2 local=vec2(p.x*pose.z+p.z*pose.y,p.z*pose.z-p.x*pose.y);
+    q+=vec2(dot(angle,local-p.xz),dot(vec2(-angle.y,angle.x),local-p.xz));
+    q+=center;
+    h+=pose.x;
+  }
+  vec2 screen=vec2((q.x-q.y)*24.,(q.x+q.y)*12.-h*24.);
+  gl_Position=vec4(screen*view.xy+view.zw,-(q.x+q.y+h)*.012,1.);
+  color=tint;
+}`;
+const fragmentShader = `
+precision mediump float;
+varying lowp vec3 color;
+void main(){gl_FragColor=vec4(color,1.);}`;
+
+function compile(gl, kind, source) {
+  const shader = gl.createShader(kind);
+  gl.shaderSource(shader, source);
+  gl.compileShader(shader);
+  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader));
+  return shader;
+}
+
+// One GL context per island visit. All scenery is a single static draw and
+// only the rabbit's transform moves. No external assets or network requests.
+export function createIslandView(onLoss) {
+  if (!globalThis.document?.createElement || !window.requestAnimationFrame) return null;
+  const canvas = document.createElement('canvas');
+  canvas.className = 'island-mesh';
+  canvas.setAttribute('aria-hidden', 'true');
+  let gl;
+  try {
+    gl = canvas.getContext('webgl', { alpha: false, antialias: true, powerPreference: 'low-power' });
+    if (!gl) return null;
+    const program = gl.createProgram();
+    const vs = compile(gl, gl.VERTEX_SHADER, vertexShader),
+      fs = compile(gl, gl.FRAGMENT_SHADER, fragmentShader);
+    gl.attachShader(program, vs);
+    gl.attachShader(program, fs);
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
+    gl.useProgram(program);
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthFunc(gl.LEQUAL);
+    const loc = (name) => gl.getUniformLocation(program, name);
+    const uniforms = Object.fromEntries(
+      ['view', 'pose', 'angle', 'time', 'center', 'arrival'].map((k) => [k, loc(k)])
+    );
+    const attributes = ['point', 'tint', 'effect'].map((name) => gl.getAttribLocation(program, name));
+    const buffers = [gl.createBuffer(), gl.createBuffer()],
+      counts = [0, 0];
+    const upload = (i, data) => {
+      counts[i] = data.length / 7;
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffers[i]);
+      gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+    };
+    const draw = (i) => {
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffers[i]);
+      attributes.forEach((loc, index) => {
+        gl.enableVertexAttribArray(loc);
+        gl.vertexAttribPointer(loc, index === 2 ? 1 : 3, gl.FLOAT, false, 28, index * 12);
+      });
+      gl.drawArrays(gl.TRIANGLES, 0, counts[i]);
+    };
+    upload(1, rabbitMesh());
+    let stage = null,
+      walking,
+      heights,
+      reduced = false,
+      camera,
+      actor,
+      move;
+    let frame = 0,
+      previous = 0,
+      journey = null,
+      disposed = false;
+    let firstEffect = 0,
+      arrivedAt = 0;
+    function stop() {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      journey = null;
+      stage = null;
+    }
+    function lost() {
+      if (disposed) return;
+      dispose();
+      onLoss();
+    }
+    canvas.addEventListener('webglcontextlost', lost);
+    function dispose() {
+      if (disposed) return;
+      disposed = true;
+      stop();
+      canvas.removeEventListener('webglcontextlost', lost);
+      for (const buffer of buffers) gl.deleteBuffer(buffer);
+      gl.deleteProgram(program);
+      gl.deleteShader(vs);
+      gl.deleteShader(fs);
+      if (!gl.isContextLost()) gl.getExtension('WEBGL_lose_context')?.loseContext();
+    }
+    function attach(node, options) {
+      if (disposed) return;
+      const { scene, walk, position } = options;
+      stage = node;
+      actor = { ...position };
+      move = options.onPosition;
+      reduced = options.reduced;
+      if (heights !== scene.heights) {
+        heights = scene.heights;
+        upload(0, scene.vertices);
+      }
+      firstEffect = !reduced && walk ? regionalRewards.get(options.reward)?.effect || 0 : 0;
+      arrivedAt = performance.now();
+      walking = walk;
+      actor.z = heights[actor.x][actor.y];
+      move(actor);
+      stage.prepend(canvas);
+      refresh(options.camera);
+    }
+    function refresh(nextCamera) {
+      if (!stage) return;
+      const w = stage.clientWidth,
+        h = stage.clientHeight;
+      if (!w || !h) return;
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const iw = Math.round(w * dpr),
+        ih = Math.round(h * dpr);
+      if (canvas.width !== iw || canvas.height !== ih) {
+        canvas.width = iw;
+        canvas.height = ih;
+        gl.viewport(0, 0, iw, ih);
+      }
+      camera = { ...nextCamera };
+      const { focus, viewBox, angle, view } = cameraFrame(w, h, walking, camera);
+      stage.querySelector('svg').setAttribute('viewBox', viewBox);
+      gl.uniform2f(uniforms.angle, ...angle);
+      gl.uniform4f(uniforms.view, ...view);
+      if (walking) {
+        const pins = [...stage.parentElement.querySelectorAll('[data-landmark]')];
+        const markers = pins.map((el) => ({
+          id: el.dataset.landmark,
+          selected: el.getAttribute('aria-pressed') === 'true',
+        }));
+        const layout = landmarkLayout(markers, w, h, focus, heights, camera);
+        pins.forEach((el, i) => {
+          const slot = layout[i];
+          el.hidden = !slot;
+          if (!slot) return;
+          el.style.left = slot.left + 'px';
+          el.style.top = slot.top + 'px';
+          el.style.setProperty('--pin-x', slot.offset + 'px');
+        });
+      }
+      paint(performance.now());
+    }
+    function paint(now) {
+      if (!stage || !camera || !stage.isConnected || gl.isContextLost()) return;
+      previous = now;
+      let { x, y, z } = actor,
+        yaw = Math.PI / 4 - (camera.rotation * Math.PI) / 2;
+      if (journey) {
+        const { path, start, arrive } = journey;
+        const step = Math.max(0, (now - start) / Math.min(155, 2000 / path.length));
+        if (step >= path.length - 1) {
+          Object.assign(actor, path.at(-1));
+          move(actor);
+          journey = null;
+          stage.querySelector('[data-route]')?.remove();
+          arrive();
+          return;
+        }
+        const a = path[Math.floor(step)],
+          b = path[Math.floor(step) + 1],
+          f = step % 1;
+        const dx = b.x - a.x,
+          dy = b.y - a.y;
+        x = a.x + dx * f;
+        y = a.y + dy * f;
+        z = a.z + (b.z - a.z) * f + 0.35 * Math.sin(f * Math.PI);
+        yaw = Math.atan2(dx, dy);
+        Object.assign(actor, a);
+        move(actor);
+      } else if (!reduced) z += 0.035 * (1 + Math.sin(now / 440));
+      gl.clearColor(0.32, 0.8, 0.86, 1);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      const progress = Math.min(1, (now - arrivedAt) / 1350);
+      gl.uniform2f(uniforms.arrival, progress < 1 ? firstEffect : 0, progress);
+      gl.uniform1f(uniforms.time, reduced ? 0 : now / 1000);
+      gl.uniform4f(uniforms.pose, z, Math.sin(yaw), Math.cos(yaw), 1);
+      const angle = (-camera.rotation * Math.PI) / 2,
+        c = Math.cos(angle),
+        s = Math.sin(angle);
+      gl.uniform2f(uniforms.center, x * c + y * s, y * c - x * s);
+      draw(0);
+      if (walking) {
+        // Keep the explorer visible when crossing a tall plant or walking behind a roof.
+        gl.clear(gl.DEPTH_BUFFER_BIT);
+        draw(1);
+      }
+      if (!reduced && !frame && !document.hidden) frame = requestAnimationFrame(tick);
+    }
+    function tick(now) {
+      frame = 0;
+      if (!stage || !stage.isConnected || document.hidden) return;
+      const moving = journey || (firstEffect && now - arrivedAt < 1400);
+      if (now - previous >= (moving ? 30 : 90)) paint(now);
+      else frame = requestAnimationFrame(tick);
+    }
+    function go(point, approach, arrive) {
+      if (!walking || !heights) return false;
+      const path = walkRoute(heights, actor, point, approach);
+      if (!path) return false;
+      const map = stage.querySelector('[data-camera-world]');
+      map?.querySelector('[data-route]')?.remove();
+      if (!reduced && path.length > 1) {
+        const points = path
+          .map((tile) => {
+            const p = project(tile.x, tile.y, tile.z - 1, camera.rotation);
+            return [p.x, p.y].join(',');
+          })
+          .join(' ');
+        map?.insertAdjacentHTML(
+          'beforeend',
+          `<polyline data-route="" points="${points}" fill="none" pointer-events="none" stroke="#fff9cb" stroke-width="6" stroke-linecap="round" stroke-dasharray=".1 12"/>`
+        );
+      }
+      if (journey) {
+        if (near(journey.path.at(-1), path.at(-1)) === 0) return true;
+        journey = null;
+      }
+      if (reduced || path.length < 2) {
+        Object.assign(actor, path.at(-1));
+        move(actor);
+        arrive();
+      } else {
+        journey = { path, start: performance.now(), arrive };
+        paint(performance.now());
+      }
+      return true;
+    }
+    return { attach, stop, dispose, go, refresh };
+  } catch {
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();
+    return null;
+  }
+}

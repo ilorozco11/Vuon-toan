@@ -3,7 +3,7 @@ BASE_URL=os.environ.get("BASE_URL","http://127.0.0.1:4173")
 from playwright.sync_api import sync_playwright,expect
 import json
 with sync_playwright() as p:
- browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH', '/usr/bin/chromium' if os.path.exists('/usr/bin/chromium') else None),args=['--no-sandbox'])
+ browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH', '/usr/bin/chromium' if os.path.exists('/usr/bin/chromium') else None),args=['--no-sandbox','--enable-unsafe-swiftshader'])
  try:
   page=browser.new_page(viewport={'width':834,'height':1194},has_touch=True)
   errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
@@ -119,7 +119,7 @@ with sync_playwright() as p:
   page.locator('#import-file').set_input_files({'name':'broken.json','mimeType':'application/json','buffer':b'{bad'})
   expect(page.locator('#import-status')).to_contain_text('JSON')
   page.locator('#import-file').set_input_files('/tmp/vuon-v2-backup.json');page.locator('#confirm-dialog').click()
-  assert state()['version']==15 and state()['rewards']==['test:1']
+  assert state()['version']==16 and state()['rewards']==['test:1']
   page.locator('summary').filter(has_text='Về nội dung học và quản lý dữ liệu').click();page.locator('#reset').click();page.locator('#cancel-dialog').click();assert state()['rewards']==['test:1']
   # New island: new math progress unlocks individual material types, persistent three-world builder.
   current_size={'width':1194,'height':834}
@@ -137,7 +137,7 @@ with sync_playwright() as p:
   assert state()['island']['worlds'][0]['voxels']['7,7,0']['material']=='grass'
   page.locator('[data-act="undo"]').click();assert '7,7,0' not in state()['island']['worlds'][0]['voxels']
   page.locator('[data-act="redo"]').click();page.reload();page.locator('.nav [data-nav="island"]').click()
-  assert state()['version']==15 and state()['island']['worlds'][0]['voxels']['7,7,0']['material']=='grass'
+  assert state()['version']==16 and state()['island']['worlds'][0]['voxels']['7,7,0']['material']=='grass'
   page.locator('[data-act="hud-missions"]').click()
   page.locator('.expedition [data-tab="missions"]').click()
   expect(page.locator('[data-act="mission"][data-mission="m02"]')).to_be_enabled()

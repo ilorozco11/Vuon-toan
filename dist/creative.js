@@ -42,7 +42,7 @@ export const MATERIAL_REWARDS=[
  {mission:'m11',material:'water',decor:['cloud','gift']}
 ];
 export const unlockedToys=island=>TOYS.filter(t=>missionPassed(island,t.mission)).map(t=>t.id);
-export function buildAccess(island,harbor){const rewards=MATERIAL_REWARDS.filter(r=>missionPassed(island,r.mission));return {materials:rewards.flatMap(r=>[r.material,...additions[r.material].map(m=>m[0])]),decor:rewards.flatMap(r=>r.decor).concat(explorationLights(island || {}).filter(light=>light.lit).map(light=>explorationRewardId(light.region)),earnedHarborModels(harbor)),toys:unlockedToys(island)}}
+export function buildAccess(island,harbor){const rewards=MATERIAL_REWARDS.filter(r=>missionPassed(island,r.mission));return {materials:(island?.starterUnlocked&&!missionPassed(island,'m01')?['grass']:[]).concat(rewards.flatMap(r=>[r.material,...additions[r.material].map(m=>m[0])])),decor:(island?.starterUnlocked&&!missionPassed(island,'m01')?['tree']:[]).concat(rewards.flatMap(r=>r.decor),explorationLights(island || {}).filter(light=>light.lit).map(light=>explorationRewardId(light.region)),earnedHarborModels(harbor)),toys:unlockedToys(island)}}
 export const rewardMission=id=>MATERIAL_REWARDS.find(r=>r.material===id||additions[r.material].some(m=>m[0]===id)||r.decor.includes(id))?.mission||TOYS.find(t=>t.id===id)?.mission;
 export const rewardName=id=>MATERIALS.find(m=>m[0]===id)?.[1]||DECOR.find(d=>d[0]===id)?.[1]||TOYS.find(t=>t.id===id)?.name||id;
 export function rewardsForMission(id){const r=MATERIAL_REWARDS.find(r=>r.mission===id);return r?[r.material,...r.decor,...additions[r.material].map(m=>m[0])]:TOYS.filter(t=>t.mission===id).map(t=>t.id)}
@@ -94,7 +94,14 @@ function applyEdit(w,a,allowed){
  if(!validWorld(w))throw Error('Thao tác vượt giới hạn của thế giới.');
  return [...falls,...extraFalls];
 }
-const snapshot=w=>clone({voxels:w.voxels,objects:w.objects,links:w.links,nextId:w.nextId});
+const editableFields=w=>({voxels:w.voxels,objects:w.objects,links:w.links,nextId:w.nextId});
+const snapshot=w=>clone(editableFields(w));
+// A harbor award can change a world outside the editor. Undo/redo restores
+// whole snapshots, so only reuse a stack if its cursor still matches that world.
+export function historyMatchesWorld(world,edits) {
+  const cursor=edits.past.at(-1)?.after ?? edits.future.at(-1)?.before;
+  return !cursor || JSON.stringify(cursor)===JSON.stringify(editableFields(world));
+}
 export function editWorld(world,action,allowed=noAccess()) {const next=clone(world);const falls=applyEdit(next,action,allowed);if(!worldAllowed(next,allowed))throw Error('Công trình có vật liệu chưa mở.');const before=snapshot(world),after=snapshot(next);if(JSON.stringify(before)===JSON.stringify(after))return null;Object.assign(world,after);return {before,after,falls}}
 export function history(){return {past:[],future:[]}}
 export function rememberEdit(h,edit){if(!edit)return false;h.past.push(edit);if(h.past.length>30)h.past.shift();h.future=[];return true}

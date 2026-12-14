@@ -2,27 +2,17 @@ import {semesterBank} from './semester.js';
 import {lessons} from './content.js';
 import {topicBySkill} from './curriculum.js';
 import {parseStage} from './quests.js';
-import {islandUnlocked} from './island.js';
+import {islandUnlocked,missionForLesson,SEMESTER_COUNT} from './island.js';
 import {ISLAND_RULES} from './creative.js';
-import {ACTIVITY_FAMILIES,initialInteraction} from './activities.js';
-import {explorationMission} from './island-exploration.js';
-import {explorationModel, validExplorationInteraction, EXPLORATION_VARIANTS} from './exploration-questions.js';
+import {ACTIVITY_FAMILIES,initialInteraction} from './activity-engine.js';
+import {explorationMission, showcaseMilestones} from './island-exploration.js';
+import {explorationEngine, validExplorationInteraction} from './exploration-engine.js';
 import {validSpotError} from './bunny-tutor.js';
 const object=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const integer=(x,min=0,max=10000)=>Number.isInteger(x)&&x>=min&&x<=max;
 function questionOK(q){
  if(!object(q)||typeof q.prompt!=='string'||typeof q.explanation!=='string'||typeof q.answer!=='string')return false;
- if(q.type==='activity'&&q.family==='exploration'){
-  const mission=explorationMission(q.islandMission);
-  if(!mission||q.skill!==mission.skill||!integer(q.variant,0,EXPLORATION_VARIANTS-1)||!object(q.data)||
-   !Array.isArray(q.data.labels)||!Array.isArray(q.steps)||!q.steps.every(t=>typeof t==='string')||
-   !Array.isArray(q.hints)||!q.hints.every(t=>typeof t==='string'))return false;
-  const model=explorationModel(mission.id,q.variant);
-  const labels=model.labels.map(String);
-  return q.prompt===model.prompt&&q.answer===String(model.answer)&&Object.keys(model).every(key=>
-   key==='labels'?JSON.stringify(q.data.labels.slice().sort())===JSON.stringify(labels.sort()):
-   JSON.stringify(q.data[key])===JSON.stringify(model[key]));
- }
+ if(q.type==='activity'&&q.family==='exploration')return explorationEngine(q)?.validate(q)??false;
  if(q.type==='activity'){
   if(!object(q.data)||!ACTIVITY_FAMILIES.includes(q.family)||!Array.isArray(q.steps)||!q.steps.every(x=>typeof x==='string')||!Array.isArray(q.hints)||!q.hints.every(x=>typeof x==='string')||!Array.isArray(q.choices))return false;
   // Every field needed to initialize/render an activity must retain its structural type.
@@ -57,7 +47,7 @@ export function validSession(s,state){
  if(s===null)return true;
  try{
   if(!object(s)||!integer(s.lesson,1,lessons.length)||!['review','intro','practice','test','result'].includes(s.phase)||!Array.isArray(s.questions)||!s.questions.every(questionOK)||!integer(s.index)||!integer(s.score)||!Array.isArray(s.matched))return false;
-  for(const key of ['answered','wrong','usedHint','isRepair','needsRepair','halfway'])if(s[key]!==undefined&&typeof s[key]!=='boolean')return false;
+  for(const key of ['answered','wrong','usedHint','isRepair','needsRepair','halfway','dailyJourney','fromIsland','featuredCorrect'])if(s[key]!==undefined&&typeof s[key]!=='boolean')return false;
   if(s.phase==='intro'){if(s.questions.length||s.index||s.score||s.game)return false}
   else if(s.phase==='result'){
    if(s.questions.length||s.index)return false;
@@ -68,7 +58,9 @@ export function validSession(s,state){
   }else if(s.index>=s.questions.length||s.score>s.index+Number(!!s.answered))return false;
   if(s.questId&&(!parseStage(s.questId)||s.game!==parseStage(s.questId).world||s.islandMission||s.curriculum))return false;
   if(s.islandMission&&(s.game!=='island'||s.islandRulesVersion!==ISLAND_RULES||!islandUnlocked(state.island,s.islandMission)))return false;
-  if(s.semesterLesson!==undefined&&(!integer(s.semesterLesson,1,36)||s.lesson!==s.semesterLesson||!state.island.semester||s.islandMission!=='m'+String(Math.ceil(s.lesson/3)).padStart(2,'0')||typeof s.practiceOnly!=='boolean'))return false;
+  if(s.featuredCorrect&&!explorationMission(s.islandMission))return false;
+  if(s.islandShowcase!==undefined&&(s.phase!=='result'||explorationMission(s.islandMission)?.region!==s.islandShowcase||!Object.hasOwn(showcaseMilestones,s.islandShowcase)))return false;
+  if(s.semesterLesson!==undefined&&(!integer(s.semesterLesson,1,SEMESTER_COUNT)||s.lesson!==s.semesterLesson||!state.island.semester||s.islandMission!==missionForLesson(s.lesson)?.id||typeof s.practiceOnly!=='boolean'))return false;
   if(s.semesterLesson&&s.phase!=='result'){
     if(s.phase!=='practice'||s.questions.length!==3)return false;
     const bank=semesterBank(s.lesson);
@@ -76,6 +68,8 @@ export function validSession(s,state){
   }
   if(s.questions.some(q=>q.family==='exploration'&&q.islandMission!==s.islandMission))return false;
   if(explorationMission(s.islandMission)&&s.questions.some(q=>q.family!=='exploration'))return false;
+  if(s.dailyJourney&&(!s.curriculum||s.curriculum.skill!==null))return false;
+  if(s.fromIsland&&!s.curriculum)return false;
   if(s.curriculum&&(s.game!=='curriculum'||![1,2,3].includes(s.curriculum.level)||(s.curriculum.skill!==null&&!topicBySkill.has(s.curriculum.skill))))return false;
   if(s.game&&!['curriculum','island','detective','bunny','match',...ACTIVITY_FAMILIES].includes(s.game))return false;
   const q=s.questions[s.index];

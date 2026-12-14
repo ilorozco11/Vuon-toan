@@ -695,3 +695,18 @@ dialog { max-width: 600px; max-height: 85dvh; overflow: auto; }
 @keyframes arch-hop{to{transform:translateY(-32px)}}
 @keyframes arch-sway{to{transform:rotate(-25deg)}}
 @keyframes arch-run{to{transform:translateX(115px)}}
+
+/* Compact practice on phones; keep real touch targets and the visual in view. */
+@media (max-width:600px){
+ .study .panel:not(.success){padding:clamp(13px,4vw,22px)}
+ #app .study .question-title{font-size:clamp(20px,5.8vw,26px);line-height:1.28}
+ .study .visual>svg,.study .visual .math-clock,.study .activity-clock .math-clock{min-width:0;max-width:100%;height:auto}
+ .study .visual svg[viewBox="0 0 220 160"],.study .activity-clock .math-clock{width:min(100%,230px)}
+ .study .options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,80px),1fr));gap:8px;margin-block:10px}
+ .study .options .option{width:100%;white-space:normal;overflow-wrap:anywhere;height:auto;min-height:52px}
+ .study .option:focus-visible,.study .touch-tile:focus-visible{outline-offset:2px}
+ .study .lesson-actions{gap:8px}
+}
+@media (prefers-reduced-motion:reduce){
+ .study .panel,.study .progress span,.study .option,.study .success .big{animation:none;transition:none}
+}

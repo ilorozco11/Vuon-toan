@@ -42,7 +42,7 @@ export const MATERIAL_REWARDS=[
  {mission:'m11',material:'water',decor:['cloud','gift']}
 ];
 export const unlockedToys=island=>TOYS.filter(t=>missionPassed(island,t.mission)).map(t=>t.id);
-export function buildAccess(island,harbor){const rewards=MATERIAL_REWARDS.filter(r=>missionPassed(island,r.mission));return {materials:rewards.flatMap(r=>[r.material,...additions[r.material].map(m=>m[0])]),decor:rewards.flatMap(r=>r.decor).concat(explorationLights(island || {}).filter(light=>light.lit).map(light=>explorationRewardId(light.region)),earnedHarborModels(harbor)),toys:unlockedToys(island)}}
+export function buildAccess(island,harbor){const rewards=MATERIAL_REWARDS.filter(r=>missionPassed(island,r.mission));return {materials:(island?.starterUnlocked&&!missionPassed(island,'m01')?['grass']:[]).concat(rewards.flatMap(r=>[r.material,...additions[r.material].map(m=>m[0])])),decor:(island?.starterUnlocked&&!missionPassed(island,'m01')?['tree']:[]).concat(rewards.flatMap(r=>r.decor),explorationLights(island || {}).filter(light=>light.lit).map(light=>explorationRewardId(light.region)),earnedHarborModels(harbor)),toys:unlockedToys(island)}}
 export const rewardMission=id=>MATERIAL_REWARDS.find(r=>r.material===id||additions[r.material].some(m=>m[0]===id)||r.decor.includes(id))?.mission||TOYS.find(t=>t.id===id)?.mission;
 export const rewardName=id=>MATERIALS.find(m=>m[0]===id)?.[1]||DECOR.find(d=>d[0]===id)?.[1]||TOYS.find(t=>t.id===id)?.name||id;
 export function rewardsForMission(id){const r=MATERIAL_REWARDS.find(r=>r.mission===id);return r?[r.material,...r.decor,...additions[r.material].map(m=>m[0])]:TOYS.filter(t=>t.mission===id).map(t=>t.id)}

@@ -98,6 +98,9 @@ with sync_playwright() as p:
       blocks['6,7,1']={material:'sand',color:0};localStorage.setItem('vuontoan-v1',JSON.stringify(s))
     }""")
     island(page)
+    # Keep the original precision editor covered on WebGL-capable devices too.
+    if page.locator('#creative-island[data-view="3d"]').count():
+        page.locator('[data-act=trail-view]').tap()
     page.locator('.creative-tools [data-tool="select"]').tap()
     page.locator('[data-block="7,7,0"][data-face="top"]').tap()
     page.locator('[data-act="detonate"]').tap()

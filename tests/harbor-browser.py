@@ -246,7 +246,7 @@ def import_v13(page):
     page.locator('#import-file').set_input_files(fixture)
     page.locator('#confirm-dialog').click()
     state=saved(page)
-    assert state['version']==15
+    assert state['version']==16
     assert state['harbor']['builtLayouts']=={}
     assert state['island']['worlds'][0]['voxels']['7,7,0']['material']=='grass'
 

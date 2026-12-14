@@ -1,0 +1,698 @@
+{
+  "name": "Vườn Toán • Đảo của bé",
+  "format": "glTF 2.0 binary",
+  "unit": "tile",
+  "up": "+Y",
+  "front": "+Z",
+  "pivot": "bottom-center",
+  "materials": "matte, linear COLOR_0, flat normals",
+  "aliases": {
+    "player": "bunny",
+    "village": "house",
+    "turtle-bay": "turtle",
+    "firefly-forest": "jar",
+    "floating-market": "boat",
+    "cloud-bridge": "bridge",
+    "wind-station": "train",
+    "star-observatory": "telescope",
+    "harbor-dock": "boat",
+    "harbor-garden": "patch",
+    "harbor-market": "market",
+    "harbor-rail": "train",
+    "harbor-post": "mailbox",
+    "harbor-fair": "fair",
+    "gift-turtle-bay": "turtle",
+    "gift-firefly-forest": "jar",
+    "gift-floating-market": "boat",
+    "gift-cloud-bridge": "bridge",
+    "gift-wind-station": "train",
+    "gift-star-observatory": "telescope"
+  },
+  "scene": "dao-cua-be.glb",
+  "models": [
+    {
+      "name": "bunny",
+      "file": "models/bunny.glb",
+      "id": "bunny",
+      "variant": 0,
+      "dimensions": [
+        0.738,
+        1.422,
+        0.663
+      ],
+      "faces": 143,
+      "triangles": 353
+    },
+    {
+      "name": "tree",
+      "file": "models/tree.glb",
+      "id": "tree",
+      "variant": 0,
+      "dimensions": [
+        1.2295,
+        1.737,
+        1.1226
+      ],
+      "faces": 73,
+      "triangles": 170
+    },
+    {
+      "name": "pine",
+      "file": "models/pine.glb",
+      "id": "pine",
+      "variant": 0,
+      "dimensions": [
+        1.2375,
+        1.994,
+        1.2694
+      ],
+      "faces": 35,
+      "triangles": 92
+    },
+    {
+      "name": "bush",
+      "file": "models/bush.glb",
+      "id": "bush",
+      "variant": 0,
+      "dimensions": [
+        0.9012,
+        0.542,
+        0.69
+      ],
+      "faces": 28,
+      "triangles": 64
+    },
+    {
+      "name": "flower",
+      "file": "models/flower.glb",
+      "id": "flower",
+      "variant": 0,
+      "dimensions": [
+        0.5134,
+        0.648,
+        0.4312
+      ],
+      "faces": 69,
+      "triangles": 152
+    },
+    {
+      "name": "carrot",
+      "file": "models/carrot.glb",
+      "id": "carrot",
+      "variant": 0,
+      "dimensions": [
+        0.423,
+        0.761,
+        0.368
+      ],
+      "faces": 35,
+      "triangles": 80
+    },
+    {
+      "name": "mushroom",
+      "file": "models/mushroom.glb",
+      "id": "mushroom",
+      "variant": 0,
+      "dimensions": [
+        0.6356,
+        0.651,
+        0.643
+      ],
+      "faces": 48,
+      "triangles": 116
+    },
+    {
+      "name": "rock",
+      "file": "models/rock.glb",
+      "id": "rock",
+      "variant": 0,
+      "dimensions": [
+        0.7896,
+        0.366,
+        0.6214
+      ],
+      "faces": 24,
+      "triangles": 52
+    },
+    {
+      "name": "crystal",
+      "file": "models/crystal.glb",
+      "id": "crystal",
+      "variant": 0,
+      "dimensions": [
+        0.6828,
+        0.926,
+        0.4365
+      ],
+      "faces": 36,
+      "triangles": 78
+    },
+    {
+      "name": "grass",
+      "file": "models/grass.glb",
+      "id": "grass",
+      "variant": 0,
+      "dimensions": [
+        0.457,
+        0.348,
+        0.081
+      ],
+      "faces": 18,
+      "triangles": 36
+    },
+    {
+      "name": "sand",
+      "file": "models/sand.glb",
+      "id": "sand",
+      "variant": 0,
+      "dimensions": [
+        1,
+        0.101,
+        1
+      ],
+      "faces": 27,
+      "triangles": 60
+    },
+    {
+      "name": "path",
+      "file": "models/path.glb",
+      "id": "path",
+      "variant": 0,
+      "dimensions": [
+        0.9355,
+        0.057,
+        0.904
+      ],
+      "faces": 18,
+      "triangles": 36
+    },
+    {
+      "name": "house",
+      "file": "models/house.glb",
+      "id": "house",
+      "variant": 0,
+      "dimensions": [
+        1.861,
+        1.735,
+        1.694
+      ],
+      "faces": 100,
+      "triangles": 216
+    },
+    {
+      "name": "farm",
+      "file": "models/farm.glb",
+      "id": "farm",
+      "variant": 0,
+      "dimensions": [
+        1.9891,
+        1.895,
+        1.7766
+      ],
+      "faces": 94,
+      "triangles": 200
+    },
+    {
+      "name": "workshop",
+      "file": "models/workshop.glb",
+      "id": "workshop",
+      "variant": 0,
+      "dimensions": [
+        1.861,
+        2.178,
+        1.694
+      ],
+      "faces": 120,
+      "triangles": 272
+    },
+    {
+      "name": "market",
+      "file": "models/market.glb",
+      "id": "market",
+      "variant": 0,
+      "dimensions": [
+        1.799,
+        1.458,
+        1.192
+      ],
+      "faces": 108,
+      "triangles": 228
+    },
+    {
+      "name": "bridge",
+      "file": "models/bridge.glb",
+      "id": "bridge",
+      "variant": 0,
+      "dimensions": [
+        1.95,
+        0.625,
+        0.988
+      ],
+      "faces": 90,
+      "triangles": 180
+    },
+    {
+      "name": "gate",
+      "file": "models/gate.glb",
+      "id": "gate",
+      "variant": 0,
+      "dimensions": [
+        1.92,
+        1.792,
+        0.71
+      ],
+      "faces": 46,
+      "triangles": 100
+    },
+    {
+      "name": "clock",
+      "file": "models/clock.glb",
+      "id": "clock",
+      "variant": 0,
+      "dimensions": [
+        1.352,
+        2.319,
+        1.352
+      ],
+      "faces": 42,
+      "triangles": 108
+    },
+    {
+      "name": "lighthouse",
+      "file": "models/lighthouse.glb",
+      "id": "lighthouse",
+      "variant": 0,
+      "dimensions": [
+        1.1604,
+        2.347,
+        1.1604
+      ],
+      "faces": 70,
+      "triangles": 196
+    },
+    {
+      "name": "windmill",
+      "file": "models/windmill.glb",
+      "id": "windmill",
+      "variant": 0,
+      "dimensions": [
+        1.8601,
+        2.319,
+        1.465
+      ],
+      "faces": 58,
+      "triangles": 124
+    },
+    {
+      "name": "star",
+      "file": "models/star.glb",
+      "id": "star",
+      "variant": 0,
+      "dimensions": [
+        0.8655,
+        0.8231,
+        0.3312
+      ],
+      "faces": 20,
+      "triangles": 20
+    },
+    {
+      "name": "quest",
+      "file": "models/quest.glb",
+      "id": "quest",
+      "variant": 0,
+      "dimensions": [
+        0.8655,
+        1.292,
+        0.554
+      ],
+      "faces": 36,
+      "triangles": 60
+    },
+    {
+      "name": "flag",
+      "file": "models/flag.glb",
+      "id": "flag",
+      "variant": 0,
+      "dimensions": [
+        0.7991,
+        1.211,
+        0.178
+      ],
+      "faces": 41,
+      "triangles": 68
+    },
+    {
+      "name": "lamp",
+      "file": "models/lamp.glb",
+      "id": "lamp",
+      "variant": 0,
+      "dimensions": [
+        0.4451,
+        1.265,
+        0.514
+      ],
+      "faces": 46,
+      "triangles": 112
+    },
+    {
+      "name": "fence",
+      "file": "models/fence.glb",
+      "id": "fence",
+      "variant": 0,
+      "dimensions": [
+        0.999,
+        0.732,
+        0.1785
+      ],
+      "faces": 48,
+      "triangles": 96
+    },
+    {
+      "name": "crate",
+      "file": "models/crate.glb",
+      "id": "crate",
+      "variant": 0,
+      "dimensions": [
+        0.817,
+        0.615,
+        0.657
+      ],
+      "faces": 24,
+      "triangles": 48
+    },
+    {
+      "name": "chest",
+      "file": "models/chest.glb",
+      "id": "chest",
+      "variant": 0,
+      "dimensions": [
+        0.817,
+        0.615,
+        0.7085
+      ],
+      "faces": 31,
+      "triangles": 66
+    },
+    {
+      "name": "gift",
+      "file": "models/gift.glb",
+      "id": "gift",
+      "variant": 0,
+      "dimensions": [
+        0.83,
+        0.774,
+        0.657
+      ],
+      "faces": 54,
+      "triangles": 112
+    },
+    {
+      "name": "boat",
+      "file": "models/boat.glb",
+      "id": "boat",
+      "variant": 0,
+      "dimensions": [
+        1.144,
+        0.986,
+        0.5005
+      ],
+      "faces": 42,
+      "triangles": 86
+    },
+    {
+      "name": "train",
+      "file": "models/train.glb",
+      "id": "train",
+      "variant": 0,
+      "dimensions": [
+        0.9775,
+        0.771,
+        0.565
+      ],
+      "faces": 77,
+      "triangles": 202
+    },
+    {
+      "name": "turtle",
+      "file": "models/turtle.glb",
+      "id": "turtle",
+      "variant": 0,
+      "dimensions": [
+        0.801,
+        0.588,
+        0.7528
+      ],
+      "faces": 88,
+      "triangles": 210
+    },
+    {
+      "name": "telescope",
+      "file": "models/telescope.glb",
+      "id": "telescope",
+      "variant": 0,
+      "dimensions": [
+        0.955,
+        0.978,
+        0.336
+      ],
+      "faces": 38,
+      "triangles": 80
+    },
+    {
+      "name": "cloud",
+      "file": "models/cloud.glb",
+      "id": "cloud",
+      "variant": 0,
+      "dimensions": [
+        1.0793,
+        0.529,
+        0.728
+      ],
+      "faces": 42,
+      "triangles": 96
+    },
+    {
+      "name": "sign",
+      "file": "models/sign.glb",
+      "id": "sign",
+      "variant": 0,
+      "dimensions": [
+        0.817,
+        0.886,
+        0.2561
+      ],
+      "faces": 32,
+      "triangles": 44
+    },
+    {
+      "name": "door",
+      "file": "models/door.glb",
+      "id": "door",
+      "variant": 0,
+      "dimensions": [
+        0.728,
+        1.124,
+        0.1805
+      ],
+      "faces": 31,
+      "triangles": 66
+    },
+    {
+      "name": "window",
+      "file": "models/window.glb",
+      "id": "window",
+      "variant": 0,
+      "dimensions": [
+        0.728,
+        0.748,
+        0.1805
+      ],
+      "faces": 30,
+      "triangles": 60
+    },
+    {
+      "name": "table",
+      "file": "models/table.glb",
+      "id": "table",
+      "variant": 0,
+      "dimensions": [
+        0.934,
+        0.549,
+        0.597
+      ],
+      "faces": 30,
+      "triangles": 60
+    },
+    {
+      "name": "chair",
+      "file": "models/chair.glb",
+      "id": "chair",
+      "variant": 0,
+      "dimensions": [
+        0.597,
+        0.94,
+        0.605
+      ],
+      "faces": 36,
+      "triangles": 72
+    },
+    {
+      "name": "jar",
+      "file": "models/jar.glb",
+      "id": "jar",
+      "variant": 0,
+      "dimensions": [
+        0.6245,
+        0.791,
+        0.6538
+      ],
+      "faces": 50,
+      "triangles": 124
+    },
+    {
+      "name": "patch",
+      "file": "models/patch.glb",
+      "id": "patch",
+      "variant": 0,
+      "dimensions": [
+        0.943,
+        0.442,
+        0.797
+      ],
+      "faces": 78,
+      "triangles": 180
+    },
+    {
+      "name": "mailbox",
+      "file": "models/mailbox.glb",
+      "id": "mailbox",
+      "variant": 0,
+      "dimensions": [
+        0.8415,
+        1.103,
+        0.4485
+      ],
+      "faces": 28,
+      "triangles": 59
+    },
+    {
+      "name": "fair",
+      "file": "models/fair.glb",
+      "id": "fair",
+      "variant": 0,
+      "dimensions": [
+        1.0805,
+        0.963,
+        1.0805
+      ],
+      "faces": 58,
+      "triangles": 136
+    },
+    {
+      "name": "balloon",
+      "file": "models/balloon.glb",
+      "id": "balloon",
+      "variant": 0,
+      "dimensions": [
+        0.7853,
+        1.415,
+        0.7853
+      ],
+      "faces": 54,
+      "triangles": 128
+    },
+    {
+      "name": "rainbow",
+      "file": "models/rainbow.glb",
+      "id": "rainbow",
+      "variant": 0,
+      "dimensions": [
+        1.106,
+        0.643,
+        0.344
+      ],
+      "faces": 124,
+      "triangles": 256
+    },
+    {
+      "name": "portal",
+      "file": "models/portal.glb",
+      "id": "portal",
+      "variant": 0,
+      "dimensions": [
+        0.8848,
+        1.1717,
+        0.7982
+      ],
+      "faces": 58,
+      "triangles": 136
+    },
+    {
+      "name": "spring",
+      "file": "models/spring.glb",
+      "id": "spring",
+      "variant": 0,
+      "dimensions": [
+        0.7344,
+        0.669,
+        0.848
+      ],
+      "faces": 48,
+      "triangles": 120
+    },
+    {
+      "name": "robot",
+      "file": "models/robot.glb",
+      "id": "robot",
+      "variant": 0,
+      "dimensions": [
+        0.788,
+        1.021,
+        0.5049
+      ],
+      "faces": 80,
+      "triangles": 156
+    },
+    {
+      "name": "bunny-step-left",
+      "file": "models/bunny-step-left.glb",
+      "id": "bunny",
+      "variant": 1,
+      "dimensions": [
+        0.738,
+        1.422,
+        0.664
+      ],
+      "faces": 143,
+      "triangles": 353
+    },
+    {
+      "name": "bunny-step-right",
+      "file": "models/bunny-step-right.glb",
+      "id": "bunny",
+      "variant": 2,
+      "dimensions": [
+        0.738,
+        1.422,
+        0.664
+      ],
+      "faces": 143,
+      "triangles": 353
+    },
+    {
+      "name": "bunny-blink",
+      "file": "models/bunny-blink.glb",
+      "id": "bunny",
+      "variant": 3,
+      "dimensions": [
+        0.738,
+        1.422,
+        0.65
+      ],
+      "faces": 141,
+      "triangles": 333
+    }
+  ],
+  "sceneNodes": 36
+}

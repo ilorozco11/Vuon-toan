@@ -1,3 +1,4 @@
+import {questionFingerprint} from './learning-history.js';
 import {choiceQuestion} from './question-policy.js';
 import {extraChapters,extraLessons} from './grade2-catalog.js';
 import {extendedQuestion,lineQuestion} from './grade2-questions.js';
@@ -44,11 +45,12 @@ export const lessons=specs.map((s,i)=>({id:i+1,title:s[0],chapter:s[1],skill:s[2
 export const rand=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
 export const shuffle=a=>{const b=[...a];for(let i=b.length-1;i>0;i--){const j=rand(0,i);[b[i],b[j]]=[b[j],b[i]]}return b};
 const pick=a=>a[rand(0,a.length-1)];
-const options=(answer)=>{const s=new Set([answer]);while(s.size<4)s.add(Math.max(0,answer+pick([-10,-2,-1,1,2,10])));return shuffle([...s])};
+// Bound generation even if a replay supplies a constant pseudo-random stream.
+const options=answer=>[answer,...shuffle([-10,-2,-1,1,2,10].map(delta=>answer+delta).filter(n=>n>=0&&n<=100)).slice(0,3)];
 function q(prompt,answer,explanation,visual='',choices=null){return {prompt,answer:String(answer),explanation,visual,choices:choices?shuffle(choices.map(String)):typeof answer==='number'?options(answer).map(String):[],type:'choice'}}
 const dots=n=>'🟠'.repeat(Math.min(n,10));
 export function clockSvg(h,m){let ang=(h%12+m/60)*30*Math.PI/180,ma=m*6*Math.PI/180;return `<svg class="math-clock" viewBox="0 0 220 160" role="img" aria-label="Đồng hồ để bé đọc giờ"><circle cx="110" cy="80" r="69" fill="#fff" stroke="#bacda4" stroke-width="5"/>${Array.from({length:12},(_,i)=>{const a=(i+1)*Math.PI/6;return `<text x="${110+52*Math.sin(a)}" y="${86-52*Math.cos(a)}" text-anchor="middle" font-size="18" fill="#426144">${i+1}</text>`}).join('')}<path d="M110 80L${110+34*Math.sin(ang)} ${80-34*Math.cos(ang)}" stroke="#365e44" stroke-width="6" stroke-linecap="round"/><path d="M110 80L${110+48*Math.sin(ma)} ${80-48*Math.cos(ma)}" stroke="#d49e37" stroke-width="4" stroke-linecap="round"/><circle cx="110" cy="80" r="5" fill="#365e44"/></svg>`}
-const shapeSvg=(kind)=>`<svg viewBox="0 0 320 140" role="img" aria-label="${kind==='quad'?'Hình kín có các cạnh thẳng':kind==='zig'?'Đường gồm các đoạn nối tiếp':'Các điểm và nét vẽ'}">${kind==='quad'?'<polygon points="70,110 100,25 230,40 260,110" fill="#edf0d2" stroke="#6f8e57" stroke-width="5"/>':kind==='zig'?'<polyline points="40,100 110,30 200,100 280,35" fill="none" stroke="#6f8e57" stroke-width="5"/><text x="58" y="55" font-size="22">3 cm</text><text x="143" y="52" font-size="22">4 cm</text><text x="232" y="94" font-size="22">5 cm</text>':'<path d="M40 80H280" stroke="#6f8e57" stroke-width="4"/><circle cx="60" cy="80" r="5"/><circle cx="160" cy="80" r="5"/><circle cx="260" cy="80" r="5"/><text x="53" y="60" font-size="22">A</text><text x="153" y="60" font-size="22">B</text><text x="253" y="60" font-size="22">C</text>'}</svg>`;
+const shapeSvg=(kind,lengths=[3,4,5])=>`<svg viewBox="0 0 320 140" role="img" aria-label="${kind==='quad'?'Hình kín có các cạnh thẳng':kind==='zig'?'Đường gồm các đoạn nối tiếp':'Các điểm và nét vẽ'}">${kind==='quad'?'<polygon points="70,110 100,25 230,40 260,110" fill="#edf0d2" stroke="#6f8e57" stroke-width="5"/>':kind==='zig'?'<polyline points="40,100 110,30 200,100 280,35" fill="none" stroke="#6f8e57" stroke-width="5"/><text x="58" y="55" font-size="22">' + lengths[0] + ' cm</text><text x="143" y="52" font-size="22">' + lengths[1] + ' cm</text><text x="232" y="94" font-size="22">' + lengths[2] + ' cm</text>':'<path d="M40 80H280" stroke="#6f8e57" stroke-width="4"/><circle cx="60" cy="80" r="5"/><circle cx="160" cy="80" r="5"/><circle cx="260" cy="80" r="5"/><text x="53" y="60" font-size="22">A</text><text x="153" y="60" font-size="22">B</text><text x="253" y="60" font-size="22">C</text>'}</svg>`;
 function arithmetic(skill){let a,b,sub=false;
 if(skill==='nocarry'){a=rand(2,7)*10+rand(3,8);b=rand(1,2)*10+rand(0,Math.min(a%10,9-a%10));sub=!!rand(0,1)}
 else if(skill==='add20'){a=rand(3,9);b=rand(11-a,9)}
@@ -61,28 +63,133 @@ let answer=sub?a-b:a+b, explanation;
 if(sub){const u=a%10,v=b%10;explanation=u<v?`Đổi 1 chục: ${u+10} − ${v} = ${u+10-v}. Hàng chục: ${Math.floor(a/10)-1} − ${Math.floor(b/10)} = ${Math.floor(answer/10)}. Vậy ${a} − ${b} = ${answer}.`:`Trừ đơn vị rồi trừ chục: ${a} − ${b} = ${answer}.`}
 else if(a<10){const gap=10-a;explanation=`Tách ${b} thành ${gap} và ${b-gap}. ${a} + ${gap} = 10; 10 + ${b-gap} = ${answer}.`}
 else {explanation=`Hàng đơn vị: ${a%10} + ${b%10} = ${a%10+b%10}.${a%10+b%10>=10?' Viết '+answer%10+', nhớ 1 chục.':''} Hàng chục: ${Math.floor(a/10)} + ${Math.floor(b/10)}${a%10+b%10>=10?' + 1':''} = ${Math.floor(answer/10)}. Kết quả ${answer}.`}
-return q(`${a} ${sub?'−':'+'} ${b} = ?`,answer,explanation,`${a} ${sub?'−':'+'} ${b} = 🌱`)}
+const expr=`${a} ${sub?'−':'+'} ${b}`,r=q(expr+' = ?',answer,explanation,expr+' = 🌱');
+r.model={op:sub?'sub':'add',a,b};
+const u=a%10,v=b%10;
+if(sub&&u<v)r.hints=[`Nhìn hàng đơn vị: ${u} chưa đủ trừ ${v}. Bé đổi một chục nhé.`,`Đổi 1 chục thành 10 đơn vị. Tính ${u+10} − ${v}, rồi bớt 1 ở hàng chục trước khi trừ tiếp.`];
+else if(!sub&&u+v>=10)r.hints=[`Bé cộng ${u} và ${v} trước. Có đủ để gộp thành một chục không?`,`Tách ${v} thành ${10-u} và ${v-(10-u)}. Gộp đủ 10 thì thêm 1 vào hàng chục.`];
+else r.hints=['Bắt đầu ở hàng đơn vị, rồi đến hàng chục.',`Bé tính ${u} ${sub?'−':'+'} ${v} trước. Sau đó tính riêng hàng chục nhé.`];
+return r}
+const mixtures={review1:['number','line','nocarry','terms','difference'],mix20:['add20','story20'],review20:['add20','sub20','moreless','story20'],addmix:['add1','add2'],mix100:['add1','add2','sub1','sub2'],finalcalc:['add20','sub20','add2','sub2'],geometry:['lines','shapes','draw'],time:['clock','calendar'],finalmeasure:['kg','litre','clock','calendar','clock'],final:['number','add2','sub2','shapes','kg','clock','calendar']};
+function mixedQuestion(skill,index,level){
+ const list=mixtures[skill],component=list[index%list.length];
+ // The subskill index advances at each visit instead of sharing its parent's parity.
+ // In particular, the clock is always at an even position in lessons 31 and 32.
+ let variant=Math.floor(index/list.length);
+ if(skill==='finalmeasure'&&component==='clock')variant=index%5===2?1:0;
+ if(skill==='final'&&component==='clock')variant=variant%2;
+ return makeQuestion(component,variant,level);
+}
+function clockQuestion(index){
+ const mode=index%5;
+ if(mode===4){
+  const reverse=Math.floor(index/5)%2===1;
+  return reverse?q('Kim phút quay một vòng hết 60 phút. Đó là mấy giờ?',1,'Kim phút đi trọn một vòng là 60 phút, tức 1 giờ.','⏳',[1,2,3]):q('Một giờ có bao nhiêu phút?',60,'Một vòng của kim phút dài 60 phút, tức 1 giờ.','⏳',[12,24,30,60]);
+ }
+ const h=rand(1,12),m=mode%2?30:0,next=h%12+1,prev=(h+10)%12+1;
+ const time=(hour,minute)=>`${hour} giờ${minute?' 30 phút':''}`;
+ const clock=q('Đồng hồ đang chỉ mấy giờ?',time(h,m),`Kim ngắn ${m?'nằm giữa '+h+' và '+next:'chỉ '+h}; kim dài chỉ ${m?'6 nên là 30 phút':'12 nên là giờ đúng'}.`,clockSvg(h,m),[time(h,m),time(next,m),time(h,30-m),time(prev,m)]);
+ clock.model={op:'clock',h,m};
+ clock.hints=['Nhìn kim dài trước. Nó đang chỉ 12 hay 6?', 'Kim dài chỉ 12 là giờ đúng, chỉ 6 là giờ rưỡi. Nếu kim ngắn ở giữa, lấy số giờ kim vừa đi qua.'];
+ return clock;
+}
 export function makeQuestion(skill,index=0,level=1){
 const extended=extendedQuestion(skill,index,level,clockSvg);if(extended)return extended;
 if(skill==='lines')return lineQuestion(index,level);
 let r;
-const mixtures={review1:['number','line','nocarry','terms','difference'],mix20:['add20','story20'],review20:['add20','sub20','moreless','story20'],addmix:['add1','add2'],mix100:['add1','add2','sub1','sub2'],finalcalc:['add20','sub20','add2','sub2'],geometry:['lines','shapes','draw'],time:['clock','calendar'],finalmeasure:['kg','litre','clock','calendar'],final:['number','add2','sub2','shapes','kg','clock','calendar']};
-if(mixtures[skill])return makeQuestion(mixtures[skill][index%mixtures[skill].length],index,level);
+if(mixtures[skill])return mixedQuestion(skill,index,level);
 if(['nocarry','add20','sub20','add1','add2','sub1','sub2'].includes(skill))r=arithmetic(skill);
-else if(skill==='number'){const a=rand(1,9),b=rand(0,9);if(index%4===3){const n=a*10+b,m=rand(10,99);r=q('So sánh: '+n+' … '+m,n===m?'=':n>m?'>':'<','So sánh hàng chục trước; nếu bằng nhau, so sánh hàng đơn vị. '+n+' '+(n===m?'=':n>m?'>':'<')+' '+m,'',['>','<','='])}else r=index%2?q(`Số ${a*10+b} có mấy chục?`,a,`${a*10+b} = ${a*10} + ${b}, gồm ${a} chục và ${b} đơn vị.`):q(`${a} chục và ${b} đơn vị tạo thành số nào?`,a*10+b,`${a} chục = ${a*10}. ${a*10} + ${b} = ${a*10+b}.`,`${'▰ '.repeat(a)} + ${'● '.repeat(b)}`)}
+else if(skill==='number'){
+ const a=rand(1,9),b=rand(0,9),n=a*10+b;
+ if(index%4===3){
+  const m=rand(10,99),sign=n===m?'=':n>m?'>':'<';
+  r=q('So sánh: '+n+' … '+m,sign,`So sánh hàng chục trước; nếu bằng nhau, so sánh hàng đơn vị. ${n} ${sign} ${m}.`,'',['>','<','=']);
+  r.model={op:'compare',a:n,b:m};
+  r.hints=['Nhìn chữ số hàng chục của mỗi số.', 'Nếu bằng chục, hãy so hai chữ số bên phải. Miệng dấu mở về số lớn hơn.'];
+ }else if(index%2){
+  r=q(`Số ${n} có mấy chục?`,a,`${n} = ${a*10} + ${b}, gồm ${a} chục và ${b} đơn vị.`,'',[a,b,(a+1)%10,(a+9)%10]);
+  r.model={op:'digit',n,place:10};
+  r.hints=['Đọc từ trái sang phải.', 'Trong số có hai chữ số, chữ số bên trái cho biết có mấy chục.'];
+ }else{
+  r=q(`${a} chục và ${b} đơn vị tạo thành số nào?`,n,`${a} chục = ${a*10}. ${a*10} + ${b} = ${n}.`,`${'▰ '.repeat(a)} + ${'● '.repeat(b)||'0'}`,[n,b*10+a,n-10,n+(n<90?10:-1),a*10+(b+1)%10]);
+  r.model={op:'place',h:0,t:a,u:b};
+  r.hints=['Mỗi thanh là một bó 10 que, mỗi chấm là một que lẻ.',`Đếm ${a} bó theo chục: ${Array.from({length:a},(_,i)=>(i+1)*10).join(', ')}. Sau đó thêm ${b} que lẻ.`];
+ }
+}
 else if(skill==='line'){const n=rand(2,98),next=index%2===0;r=q(`Số liền ${next?'sau':'trước'} của ${n} là số nào?`,n+(next?1:-1),`${next?'Thêm':'Bớt'} 1: ${n} ${next?'+':'−'} 1 = ${n+(next?1:-1)}.`,next?`${n-1} ⟶ ${n} ⟶ ?`:`? ⟶ ${n} ⟶ ${n+1}`)}
-else if(skill==='terms'){const a=rand(11,30),b=rand(2,9),isSub=index%2,target=isSub?pick(['số bị trừ','số trừ','hiệu']):pick(['số hạng thứ nhất','số hạng thứ hai','tổng']);const vals=isSub?[a,b,a-b]:[a,b,a+b];const names=isSub?['số bị trừ','số trừ','hiệu']:['số hạng thứ nhất','số hạng thứ hai','tổng'];r=q(`Trong ${a} ${isSub?'−':'+'} ${b} = ${vals[2]}, ${target} là số nào?`,vals[names.indexOf(target)],names.map((n,i)=>`${n}: ${vals[i]}`).join('; '),`${a} ${isSub?'−':'+'} ${b} = ${vals[2]}`)}
+else if(skill==='terms'){
+ const b=rand(2,9),isSub=index%2,position=Math.floor(index/2)%3;
+ let a=rand(11,30);if(isSub&&a===2*b)a++;
+ const vals=[a,b,isSub?a-b:a+b],names=isSub?['số bị trừ','số trừ','hiệu']:['số hạng thứ nhất','số hạng thứ hai','tổng'];
+ const equation=`${a} ${isSub?'−':'+'} ${b} = ${vals[2]}`;
+ r=q(`Trong ${equation}, ${names[position]} là số nào?`,vals[position],names.map((n,i)=>`${n}: ${vals[i]}`).join('; '),equation,vals);
+ r.model={op:'term',values:vals,position};
+ r.hints=['Đọc từ trái sang phải. Bé đang tìm số nào trong phép tính?',`Thứ tự là: ${names.join(' → ')}.`];
+}
 else if(skill==='difference'){const b=rand(2,8),a=rand(b+1,15),row=(n,label)=>`<div class="object-row"><b>${label}</b>${Array.from({length:n},()=>'<span>🥕</span>').join('')}</div>`;r=q(`Thỏ có ${a} củ cà rốt, Sóc có ${b} củ. Thỏ nhiều hơn Sóc bao nhiêu củ?`,a-b,`Lấy số lớn trừ số bé: ${a} − ${b} = ${a-b} (củ).`,row(a,'Thỏ')+row(b,'Sóc'))}
 else if(skill==='story20'||skill==='moreless'){const a=rand(6,9),b=rand(2,5),add=index%2===0;const prompt=skill==='story20'?`Có ${a} bông hoa, ${add?'trồng thêm':'hái bớt'} ${b} bông. ${add?'Có tất cả':'Còn lại'} bao nhiêu bông?`:`Lan có ${a} nhãn vở. Mai có ${add?'nhiều':'ít'} hơn Lan ${b} nhãn. Mai có bao nhiêu nhãn?`,items=(n,removed=0)=>`<div class="object-cluster">${Array.from({length:n},(_,i)=>`<span class="${i>=n-removed?'item-removed':''}">${skill==='story20'?'🌷':'📒'}</span>`).join('')}</div>`,visual=skill==='story20'?(add?items(a)+items(b):items(a,b)):items(a)+items(add?a+b:a-b);r=q(prompt,add?a+b:a-b,`${add?'Thêm/nhiều hơn nên cộng':'Bớt/ít hơn nên trừ'}: ${a} ${add?'+':'−'} ${b} = ${add?a+b:a-b}.`,visual)}
-else if(skill==='measure'){if(index%3===0)r=q('Đơn vị nào phù hợp để nói về khối lượng túi gạo?','kg','Khối lượng được đo bằng ki-lô-gam (kg). Lít dùng cho lượng chất lỏng.','⚖️ 🍚',['kg','l','giờ','phút']);else return makeQuestion(index%2?'kg':'litre',index,level)}
+else if(skill==='measure'){
+ if(index%3!==0)return makeQuestion(index%3===1?'kg':'litre',Math.floor(index/3),level);
+ const liquid=Math.floor(index/3)%2;
+ const item=liquid?pick(['nước trong bình','sữa trong chai','dầu trong can']):pick(['túi gạo','rổ cam','bao bột']);
+ r=q(`Để ${liquid?'đong lượng':'cân khối lượng'} ${item}, em dùng đơn vị nào?`,liquid?'l':'kg','Dùng cân để đo khối lượng theo kg. Dùng ca đong để đo dung tích theo lít.',liquid?'🫗 💧':'⚖️',['kg','l','giờ']);
+}
 else if(skill==='kg'||skill==='litre'){const a=rand(4,9),b=rand(1,4),add=index%2===0,unit=skill==='kg'?'kg':'l';r=q(skill==='kg'?`Túi gạo có ${a} kg, ${add?'thêm':'lấy ra'} ${b} kg. Bây giờ có bao nhiêu kg gạo?`:`Bình có ${a} l nước, ${add?'thêm':'rót ra'} ${b} l. Bây giờ có bao nhiêu l nước?`,add?a+b:a-b,`${a} ${unit} ${add?'+':'−'} ${b} ${unit} = ${add?a+b:a-b} ${unit}.`,skill==='kg'?'⚖️ 🍚':'🫗 💧')}
-else if(skill==='lines'){const variants=[q('A, B, C trong hình có thẳng hàng không?','Có','Ba điểm A, B, C cùng nằm trên một đường thẳng.',shapeSvg('line'),['Có','Không']),q('Đoạn thẳng có mấy đầu mút?',2,'Đoạn thẳng có hai đầu mút. Đường thẳng kéo dài về hai phía.'),q('Nét uốn lượn của một con sóng là đường gì?','Đường cong','Đường cong uốn lượn, không thẳng.','〰️',['Đường cong','Đường thẳng','Một điểm','Đoạn thẳng'])];r=variants[index%3];if(index%3===0){const labels=shuffle(['A','B','C','D','E','M','N','P']).slice(0,3);r.prompt=labels.join(', ')+' trong hình có thẳng hàng không?';r.explanation='Ba điểm '+labels.join(', ')+' cùng nằm trên một đường thẳng.';r.visual=r.visual.replace('>A<','>'+labels[0]+'<').replace('>B<','>'+labels[1]+'<').replace('>C<','>'+labels[2]+'<')}}
-else if(skill==='shapes'){const a=rand(2,6),b=rand(2,6);const variants=[q('Hình trong tranh có bao nhiêu cạnh?',4,'Đi một vòng quanh hình, em đếm được 4 cạnh. Đây là hình tứ giác.',shapeSvg('quad')),q('Đường gấp khúc trong tranh dài bao nhiêu cm?',12,'Cộng độ dài 3 đoạn: 3 + 4 + 5 = 12 cm.',shapeSvg('zig')),q(`Đường gấp khúc gồm hai đoạn dài ${a} cm và ${b} cm. Tổng độ dài là bao nhiêu cm?`,a+b,`${a} + ${b} = ${a+b} cm.`),q('Hình tứ giác có mấy đỉnh?',4,'Hình tứ giác có 4 cạnh và 4 đỉnh.',shapeSvg('quad'))];r=variants[(index%4===1)?2:index%4]}
-else if(skill==='draw'){const n=rand(2,9);const variants=[q(`Vẽ đoạn thẳng dài ${n} cm, đầu tiên đặt tại vạch 0. Đầu còn lại ở vạch mấy cm?`,n,`Khoảng cách từ 0 đến ${n} là ${n} cm.`,'📏'),q('Hai hình tam giác giống nhau có thể ghép thành hình vuông không?','Có','Ghép hai tam giác vuông cân giống nhau theo cạnh dài sẽ được hình vuông.','◩',['Có','Không']),q('Để vẽ đoạn thẳng, em dùng dụng cụ nào?','Thước thẳng','Dùng cạnh thước thẳng để nối hai điểm.','✏️ 📏',['Thước thẳng','Ca đong','Đồng hồ','Cân'])];r=variants[index%3]}
-else if(skill==='clock'){if(index%4===3)r=q('Một giờ có bao nhiêu phút?',60,'1 giờ = 60 phút. Một ngày có 24 giờ.','⏳');else {const h=rand(1,12),m=index%2?30:0;const ans=`${h} giờ${m?' 30 phút':''}`;r=q('Đồng hồ đang chỉ mấy giờ?',ans,`Kim ngắn ${m?'nằm giữa '+h+' và '+(h===12?1:h+1):'chỉ '+h}; kim dài chỉ ${m?'6 nên là 30 phút':'12 nên là giờ đúng'}.`,clockSvg(h,m),[ans,`${h===12?1:h+1} giờ${m?' 30 phút':''}`,`${h} giờ${m?'':' 30 phút'}`,`${h<=2?h+5:h-2} giờ`])}}
+else if(skill==='shapes'){
+ const a=rand(2,6),b=rand(2,6),c=rand(2,6);
+ if(index%4===0)r=q('Hình trong tranh có bao nhiêu cạnh?',4,'Đi một vòng quanh hình, em đếm được 4 cạnh. Đây là hình tứ giác.',shapeSvg('quad'),[3,4,5]);
+ if(index%4===1)r=q('Đường gấp khúc trong tranh dài bao nhiêu cm?',a+b+c,`Cộng độ dài 3 đoạn: ${a} + ${b} + ${c} = ${a+b+c} cm.`,shapeSvg('zig',[a,b,c]),[a+b+c,a+b,b+c,a+c,a+b+c+1]);
+ if(index%4===2)r=q(`Đường gấp khúc gồm hai đoạn dài ${a} cm và ${b} cm. Tổng độ dài là bao nhiêu cm?`,a+b,`${a} + ${b} = ${a+b} cm.`);
+ if(index%4===3)r=q('Hình tứ giác có mấy đỉnh?',4,'Hình tứ giác có 4 cạnh và 4 đỉnh.',shapeSvg('quad'),[3,4,5]);
+ if(index%4===1)r.model={op:'sum',values:[a,b,c]};
+}
+else if(skill==='draw'){
+ const n=rand(2,9),start=rand(1,4);
+ if(index%4===0)r=q(`Vẽ đoạn thẳng dài ${n} cm, đầu tiên đặt tại vạch 0. Đầu còn lại ở vạch mấy cm?`,n,`Khoảng cách từ 0 đến ${n} là ${n} cm.`,'📏');
+ if(index%4===1)r=q(`Cắt ${n} hình vuông, mỗi hình theo một đường chéo. Bé được mấy hình tam giác?`,2*n,`Mỗi hình vuông cho hai tam giác: ${n} + ${n} = ${2*n}.`,'◩ '.repeat(n));
+ if(index%4===2)r=q('Để vẽ đoạn thẳng, em dùng dụng cụ nào?','Thước thẳng','Dùng cạnh thước thẳng để nối hai điểm.','✏️',['Thước thẳng','Ca đong','Đồng hồ','Cân']);
+ if(index%4===3)r=q(`Một đoạn thẳng bắt đầu ở vạch ${start} cm và kết thúc ở vạch ${start+n} cm. Đoạn thẳng dài mấy cm?`,n,`Tính khoảng cách giữa hai vạch: ${start+n} − ${start} = ${n} cm.`,'📏',[n,start+n,n+1,n-1]);
+}
+else if(skill==='clock')r=clockQuestion(index);
 else if(skill==='calendar'){const days=['thứ Hai','thứ Ba','thứ Tư','thứ Năm','thứ Sáu','thứ Bảy','Chủ nhật'];const d=rand(0,6),n=rand(2,26);if(index%3===0)r=q(`Hôm nay là ${days[d]}. Ngày mai là thứ mấy?`,days[(d+1)%7],`Sau ${days[d]} là ${days[(d+1)%7]}.`,'📅',shuffle(days.filter(x=>x!==days[(d+1)%7])).slice(0,3).concat(days[(d+1)%7]));else if(index%3===1)r=q(`Hôm nay là ngày ${n} tháng 10. Ngày mai là ngày mấy tháng 10?`,n+1,`Ngày tiếp theo: ${n} + 1 = ${n+1}.`,'🗓️');else {const target=rand(1,31),day=(target+2)%7;const cal='<div class="calendar-heading">Tháng 10 năm 2026</div><div class="math-scroll" tabindex="0" role="region" aria-label="Lịch tháng, vuốt ngang để xem đủ"><div class="mini-calendar">'+['T2','T3','T4','T5','T6','T7','CN'].map(x=>'<b>'+x+'</b>').join('')+'<span></span>'.repeat(3)+Array.from({length:31},(_,i)=>'<span class="'+(i+1===target?'marked':'')+'">'+(i+1)+'</span>').join('')+'</div></div>';r=q('Nhìn tờ lịch: ngày '+target+' tháng 10 là thứ mấy?',days[day],'Tìm ô ngày '+target+', rồi nhìn lên tên thứ ở đầu cột.',cal,shuffle(days.filter(x=>x!==days[day])).slice(0,3).concat(days[day]))}}
 if(!r)throw new Error('Unknown skill '+skill);
-r.skill=skill;r.minLevel=1;return choiceQuestion(r,level);
+r.skill=skill;r.minLevel=1;r.variant=index;
+if(!r.hints)r.hints=skillHints(skill,r);
+return choiceQuestion(r,level);
 }
-export function makeMatch(skill){const qs=[];for(let tries=0;qs.length<3&&tries<100;tries++){const x=makeQuestion(skill,tries*4);if(!isNaN(Number(x.answer))&&!qs.some(y=>y.answer===x.answer)&&x.prompt.length<80)qs.push(x)}if(qs.length<3)return makeQuestion(skill,0);return {type:'match',skill,prompt:'Chạm một thẻ bên trái, rồi chạm đáp án đúng bên phải.',pairs:qs.map((x,i)=>({id:i,label:x.prompt,answer:x.answer})),right:shuffle(qs.map(x=>x.answer)),answer:'matched',explanation:'Mỗi thẻ đã tìm được người bạn đúng của mình!'}}
-export function questionSet(lesson,count,practice=false){return Array.from({length:count},(_,i)=>practice&&i===5&&lesson.id<=36?makeMatch(lesson.skill):makeQuestion(lesson.skill,i,lesson.minLevel||1));}
+function skillHints(skill,r){
+ const prompts={
+  calendar:r.visual.includes('mini-calendar')?'Tìm ngày có màu, rồi dò thẳng lên đầu cột. T2 là thứ Hai, CN là Chủ nhật.':r.prompt.includes('ngày mấy')?'Sang ngày mai, số ghi ngày tăng thêm 1.':'Đọc theo vòng: Hai, Ba, Tư, Năm, Sáu, Bảy, Chủ nhật rồi lại đến thứ Hai.',
+  clock:'Kim phút quay một vòng đi qua 12 khoảng. Mỗi khoảng là 5 phút.',
+  difference:'Ghép mỗi củ của Sóc với một củ của Thỏ. Đếm phần còn dư.',
+  story20:'Trồng thêm thì gộp lại; hái bớt thì bỏ phần đã gạch đi.',
+  moreless:'Mai có nhiều hơn hay ít hơn Lan? Nhiều hơn thì thêm, ít hơn thì bớt.',
+  line:r.prompt.includes('trước')?'Lùi đúng một ô trên tia số.':'Tiến đúng một ô trên tia số.',
+  kg:'Túi gạo nặng thêm hay nhẹ đi? Thêm thì cộng, lấy ra thì trừ.',
+  litre:'Nước trong bình tăng hay giảm? Thêm thì cộng, rót ra thì trừ.',
+  measure:'Khối lượng thì dùng cân, dung tích thì dùng ca đong. Bé cần dụng cụ nào?',
+  shapes:r.prompt.includes('cm')?'Lần theo đường gấp khúc, cộng mỗi đoạn đúng một lần.':'Đếm từ một góc, đi quanh hình đến khi quay về góc đó.',
+  draw:r.prompt.includes('chéo')?'Mỗi đường chéo chia hình vuông thành hai tam giác.':'Đếm số khoảng giữa hai vạch, không đếm số vạch. Dùng dụng cụ có cạnh thẳng.'
+ };
+ return [lessons.find(l=>l.skill===skill)?.tip||'Bé thử vẽ ra giấy nhé.',prompts[skill]||'Thử kiểm tra bằng phép tính ngược nhé.'];
+}
+export function makeMatch(skill){const qs=[];for(let tries=0;qs.length<3&&tries<100;tries++){const x=makeQuestion(skill,tries*4);if(!isNaN(Number(x.answer))&&!qs.some(y=>y.answer===x.answer||y.label===x.prompt)&&x.prompt.length<80&&!/trong tranh|Nét vẽ|Có mấy điểm|Nhìn tờ lịch/.test(x.prompt))qs.push(x)}if(qs.length<3)return makeQuestion(skill,0);return {type:'match',skill,prompt:'Chạm một thẻ bên trái, rồi chạm đáp án đúng bên phải.',pairs:qs.map((x,i)=>({id:i,label:x.prompt,answer:x.answer})),right:shuffle(qs.map(x=>x.answer)),answer:'matched',explanation:'Mỗi thẻ đã tìm được người bạn đúng của mình!'}}
+// A five-question form must never repeat a scored item (even if answer buttons move).
+// Preserve each planned template before falling back to another one for small banks.
+export function questionSet(lesson,count,practice=false,round=0){
+ const out=[],seen=new Set(),level=lesson.minLevel||1;
+ const start=lesson.skill==='final'?round*5:lesson.skill==='terms'?round%6:0;
+ for(let i=0;i<count;i++){
+  const slot=start+i;
+  let item;
+  for(let attempt=0;attempt<128;attempt++){
+   const variant=slot+(attempt<8?0:attempt-7);
+   const candidate=practice&&i===5&&attempt===0&&lesson.id<=36?makeMatch(lesson.skill):makeQuestion(lesson.skill,variant,level);
+   const key=questionFingerprint(candidate);
+   if(!seen.has(key)){seen.add(key);item=candidate;break}
+  }
+  if(!item)throw Error('Not enough distinct questions: '+lesson.skill);
+  out.push(item);
+ }
+ return out;
+}

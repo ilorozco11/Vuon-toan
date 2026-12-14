@@ -1,0 +1,115 @@
+/* The canvas supplies colour and depth; the SVG above it remains the exact
+   interactive surface used by the original builder, tools and accessibility. */
+.island-game .island-mesh, .island-game .island-mesh+svg {
+  position:absolute; inset:0; width:100%; height:100%;
+}
+.island-game .island-mesh { pointer-events:none }
+#creative-island[data-view="3d"] {
+  --creative-ink:#223e43; --creative-line:#23454a; --creative-paper:#fffdf4;
+}
+#creative-island .trail-controls {
+  position:absolute;z-index:5;left:max(10px,env(safe-area-inset-left));
+  top:calc(max(8px,env(safe-area-inset-top)) + 60px);padding:4px;gap:3px;
+  display:flex;border-radius:17px;background:#194649d9;box-shadow:0 4px 0 #13495230;
+}
+#creative-island .trail-controls button {
+  font-weight:800;line-height:1.1;font-size:14px; border:0; min-width:44px;
+  min-height:44px;padding:6px 12px;color:#fbfff8;background:none;
+}
+#creative-island .trail-controls button[aria-pressed=true] {
+  background:#ffe080;color:#2d4040;box-shadow:inset 0 -3px #f4bc55;
+}
+#creative-island .trail-controls button:hover { background:#d2f9e2; color:#1b584a }
+#creative-island .trail-controls [data-act=trail-home] {font-size:24px}
+.island-game .trail-pins {position:absolute;inset:0;z-index:3;pointer-events:none}
+#creative-island .trail-pins [data-landmark] {
+  position:absolute;pointer-events:auto;background:none;border:none;
+  padding:0 2px 7px;transform:translate(-50%,-100%);min-height:44px;
+  white-space:nowrap;color:#244349;box-shadow:none;
+}
+#creative-island .trail-pins [data-landmark] span {
+  display:block;position:relative;
+  border:2px solid #2a5052;border-radius:14px;
+  background:#fffef1;padding:6px 11px;font-size:14px;line-height:1.15;
+  box-shadow:0 3px #25494838;
+}
+#creative-island .trail-pins [data-landmark] span::after {
+  content:"";position:absolute;bottom:-6px;left:calc(50% - 4px);
+  width:8px;height:8px;border:solid #2a5052;border-width:0 2px 2px 0;
+  background:inherit;transform:rotate(45deg);
+}
+#creative-island .trail-pins [data-landmark=house] span {background:#ffe075}
+#creative-island .trail-pins [data-landmark]:hover span,
+#creative-island .trail-pins [data-landmark]:focus-visible span {background:#ffd96b}
+#creative-island .trail-prompt {
+  position:absolute;z-index:4;bottom:calc(88px + env(safe-area-inset-bottom));
+  left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;
+  max-width:calc(100vw - 24px);width:max-content;min-height:36px;
+  padding:6px 12px;background:#153d43e8;color:white;font-size:13px;
+  border-radius:15px;font-weight:750;pointer-events:none;
+}
+#creative-island button.trail-action {
+  background:#ffe079;color:#16353b;font-size:14px;min-height:44px;
+  padding:8px;pointer-events:auto;white-space:nowrap;
+}
+#creative-island .trail-action[hidden],#creative-island .trail-pins button[hidden]{display:none}
+#creative-island[data-walk=true] .creative-status,
+#creative-island[data-walk=true] .creative-stage-hint,
+#creative-island[data-walk=true] .creative-action-row,
+#creative-island[data-walk=true] .creative-tools {display:none!important}
+#creative-island[data-view="3d"] .creative-stage-hint:not(.important){display:none}
+#creative-island[data-view="3d"] .island-first-mission{
+  position:absolute;left:max(10px,env(safe-area-inset-left));top:calc(max(8px,env(safe-area-inset-top)) + 124px);
+  width:auto;padding:6px;max-width:190px;background:#fffbe8;border:2px solid #255354;
+  border-radius:14px;box-shadow:0 4px #285c6530;margin:0;
+}
+#creative-island[data-view="3d"] .island-first-mission h2 {
+  font-size:13px;margin:0 4px 4px;
+}
+#creative-island[data-view="3d"] .island-first-mission p {display:none}
+#creative-island[data-view="3d"] .island-first-mission button {
+  width:100%;font-size:14px;min-height:44px;letter-spacing:0;padding:5px;
+}
+#creative-island[data-view="3d"] .island-hotbar{background:#183e45e8;padding:6px;gap:6px;border-radius:17px}
+#creative-island[data-view="3d"] .island-hotbar button{border:0;color:#23454a;min-height:54px;gap:4px}
+#creative-island[data-view="3d"] .island-hotbar button[data-act=preview]{background:#f3f4e6}
+#creative-island[data-view="3d"] .island-hotbar button.active{background:#ffe89b;outline:2px solid #ffd550}
+#creative-island[data-view="3d"] .island-hotbar button[data-act=hud-inventory]{font-size:12px}
+#creative-island[data-view="3d"] .island-hud-top button,
+#creative-island[data-view="3d"] .creative-tools button,
+#creative-island[data-view="3d"] .creative-action-row button,
+#creative-island[data-view="3d"] .creative-camera button{
+  color:#224949;box-shadow:0 3px #1b475b45;min-height:46px;
+}
+#creative-island[data-view="3d"] .creative-tools button.active{color:white;background:#285857}
+#creative-island[data-view="3d"] .creative-camera{top:calc(max(8px,env(safe-area-inset-top)) + 60px);margin:0}
+#creative-island[data-view="3d"] .creative-status {pointer-events:none}
+#creative-island[data-view="3d"] .island-guide{left:50%;top:130px;transform:translateX(-50%);max-width:calc(100vw - 22px);width:max-content}
+@media(max-width:600px){
+  #creative-island .trail-controls button {padding:5px 8px;font-size:13px}
+  #creative-island .trail-pins [data-landmark] span {padding:5px 7px;font-size:12px}
+  #creative-island[data-view="3d"] .creative-tools{left:auto;right:8px;transform:none}
+  #creative-island[data-view="3d"] .creative-camera{right:max(8px,env(safe-area-inset-right))}
+  #creative-island[data-view="3d"] .island-guide{font-size:12px}
+  #creative-island[data-view="3d"] .island-hotbar:has(.held-item) button:nth-child(4){display:none}
+}
+@media(max-height:500px){
+ #creative-island .trail-controls {top:63px}
+ #creative-island .trail-prompt{bottom:77px;padding:4px 8px}
+ #creative-island[data-view="3d"] .island-first-mission{top:128px;max-width:145px}
+ #creative-island[data-view="3d"] .island-guide{left:8px;top:117px;max-width:200px;transform:none;flex-wrap:wrap}
+}
+@media(prefers-reduced-motion:reduce){
+ #creative-island[data-view] *,#creative-island[data-view] *::after{animation:none!important;transition:none!important}
+}
+
+#creative-island[data-view="3d"] .creative-status {
+  font-size:13px!important;line-height:1.35;max-width:min(72%,420px);
+  color:#143c3f;bottom:calc(145px + env(safe-area-inset-bottom));
+}
+#creative-island[data-view="3d"] .creative-status span{font-size:12px}
+@media(max-width:600px){
+  #creative-island[data-view="3d"] .island-hud-top [data-act=hud-missions]::after{content:'🧭'}
+  #creative-island[data-view="3d"] [data-act=hud-camera]{font-size:0}
+  #creative-island[data-view="3d"] [data-act=hud-camera]::after{content:'◉';font-size:22px}
+}

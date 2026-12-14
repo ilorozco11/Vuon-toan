@@ -19,7 +19,7 @@ function variantForRepair(old,index){
 }
 function drawRepair(old,index,attempt){
  if(old.quest)return questQuestion(old.quest.world,old.quest.level,old.quest.variant+index,old.quest.interactive);
- if(old.islandMission)return missionQuestion(old.islandMission,old.family==='exploration'?old.variant+index:index);
+ if(old.islandMission)return missionQuestion(old.islandMission,old.family==='exploration'?old.variant+index:index,old.policyVersion||1);
  if(old.type==='activity'){
   const preserve=['time','clock15','regroup1000','groups'].includes(old.family);
   return basicActivity(old.family,preserve?variantForRepair(old,index):index,old.skill,old.minLevel||1);
@@ -47,6 +47,8 @@ export function upgradeSession(s){
  let changed=false;
  const level=s.questId?parseStage(s.questId).level:s.islandMission?(MISSIONS.find(m=>m.id===s.islandMission)?.region??1)+1:s.curriculum?.level||lessons[s.lesson-1]?.minLevel||1;
  s.questions=s.questions.map((old,i)=>{
+  // Canonical exploration versions have their own save contract; never restamp as general choices.
+  if(old.family==='exploration')return old;
   if(old.type==='spot-error'&&old.contentVersion!==BUNNY_CONTENT_VERSION&&i>=s.index&&!(i===s.index&&s.answered)&&s.phase!=='result'){
    changed=true;
    if(i===s.index)Object.assign(s,{interaction:null,matched:[],attempts:0,hintLevel:0,usedHint:false,wrong:false,needsRepair:false,retryMessage:'',demoStep:0,spotPhase:'find-bug',spotFoundStep:null,learningRecorded:false});

@@ -17,7 +17,9 @@ function questionOK(q){
   if(!mission||q.skill!==mission.skill||!integer(q.variant,0,EXPLORATION_VARIANTS-1)||!object(q.data)||
    !Array.isArray(q.data.labels)||!Array.isArray(q.steps)||!q.steps.every(t=>typeof t==='string')||
    !Array.isArray(q.hints)||!q.hints.every(t=>typeof t==='string'))return false;
-  const model=explorationModel(mission.id,q.variant);
+  if(q.policyVersion!==undefined&&![1,2].includes(q.policyVersion))return false;
+  const model=explorationModel(mission.id,q.variant,q.policyVersion||1);
+  if(q.policyVersion===2&&model.mode!=='journey')return false;
   const labels=model.labels.map(String);
   return q.prompt===model.prompt&&q.answer===String(model.answer)&&Object.keys(model).every(key=>
    key==='labels'?JSON.stringify(q.data.labels.slice().sort())===JSON.stringify(labels.sort()):
@@ -57,7 +59,7 @@ export function validSession(s,state){
  if(s===null)return true;
  try{
   if(!object(s)||!integer(s.lesson,1,lessons.length)||!['review','intro','practice','test','result'].includes(s.phase)||!Array.isArray(s.questions)||!s.questions.every(questionOK)||!integer(s.index)||!integer(s.score)||!Array.isArray(s.matched))return false;
-  for(const key of ['answered','wrong','usedHint','isRepair','needsRepair','halfway','dailyJourney','fromIsland'])if(s[key]!==undefined&&typeof s[key]!=='boolean')return false;
+  for(const key of ['answered','wrong','usedHint','isRepair','needsRepair','halfway','dailyJourney','fromIsland','featuredCorrect'])if(s[key]!==undefined&&typeof s[key]!=='boolean')return false;
   if(s.phase==='intro'){if(s.questions.length||s.index||s.score||s.game)return false}
   else if(s.phase==='result'){
    if(s.questions.length||s.index)return false;
@@ -68,6 +70,8 @@ export function validSession(s,state){
   }else if(s.index>=s.questions.length||s.score>s.index+Number(!!s.answered))return false;
   if(s.questId&&(!parseStage(s.questId)||s.game!==parseStage(s.questId).world||s.islandMission||s.curriculum))return false;
   if(s.islandMission&&(s.game!=='island'||s.islandRulesVersion!==ISLAND_RULES||!islandUnlocked(state.island,s.islandMission)))return false;
+  if(s.featuredCorrect&&!explorationMission(s.islandMission))return false;
+  if(s.islandShowcase!==undefined&&(s.phase!=='result'||explorationMission(s.islandMission)?.region!==s.islandShowcase||!['cloud-bridge','wind-station','floating-market'].includes(s.islandShowcase)))return false;
   if(s.semesterLesson!==undefined&&(!integer(s.semesterLesson,1,36)||s.lesson!==s.semesterLesson||!state.island.semester||s.islandMission!=='m'+String(Math.ceil(s.lesson/3)).padStart(2,'0')||typeof s.practiceOnly!=='boolean'))return false;
   if(s.semesterLesson&&s.phase!=='result'){
     if(s.phase!=='practice'||s.questions.length!==3)return false;

@@ -6,6 +6,13 @@ import {project} from './island-scene.js';
 import {islandAsset} from './island-assets.js';
 
 export const home = {x:8,y:8};
+// These are visual rewards, derived from completed quests. No extra inventory
+// or persistent state; the build grid and the walkable height map never change.
+export const regionalRewards = new Map([
+  ['cloud-bridge', {effect:5,title:'Cầu Mây',message:'Mây đã nâng nhịp cầu!'}],
+  ['wind-station', {effect:6,title:'Ga Tàu Gió',message:'Tàu vừa vào ga!'}],
+  ['floating-market', {effect:7,title:'Chợ Nổi',message:'Thuyền đã cập bến!'}],
+]);
 export const landmarks = [
   {id:'house', label:'Nhà Thỏ', x:4,y:4, size:1.5, roof:1.75, task:'Ôn 3 câu'},
   {id:'farm', label:'Vườn rau', x:6,y:11, size:1.2, roof:1.9, task:'Nhân 2', skill:'mult2'},
@@ -73,12 +80,21 @@ uniform vec4 pose;
 uniform vec2 angle;
 uniform vec2 center;
 uniform float time;
+uniform vec2 arrival;
 varying lowp vec3 color;
 void main(){
   vec3 p=point;
   float offset=0.;
   if(effect==1.) offset=.06*sin(time*1.8+p.x*.68+p.z*.63);
   if(effect==2.) offset=.08*sin(time*2.3+p.y);
+
+  // Only one newly finished scene moves, and only for its first 1.35 s.
+  if(effect>=5. && effect==arrival.x) {
+    float left=1.-smoothstep(.0,1.,arrival.y);
+    if(effect==5.) p.y-=.58*left;
+    if(effect==6.) p.x-=1.55*left;
+    if(effect==7.) { p.x+=1.23*left; p.y+=.17*sin(arrival.y*6.283185); }
+  }
 
   vec2 d = p.xz - vec2(11.5);
   vec2 q = vec2(dot(angle,d),dot(vec2(-angle.y,angle.x),d))+vec2(11.5);
@@ -143,7 +159,30 @@ function geometry(){
   return {top,cube,shadow,model,array:()=>new Float32Array(out)};
 }
 
-function buildMesh(world,heights,walk,earned) {
+// The little scenes share one vertex buffer with the terrain. Keep their
+// animation IDs separate from water, the house star and the walking rabbit.
+function completedScene(mesh,region,x,y,z,size) {
+  const {model,top}=mesh, {effect}=regionalRewards.get(region);
+  if(region==='cloud-bridge'){
+    model('bridge',x,z+.62,y,size,0,3,effect);
+    for(const end of [-1,1])model('cloud',x+end*1.22,z+.04,y,1.45,0,0,effect);
+  }else if(region==='wind-station'){
+    // Station clock and a narrow-gauge platform.
+    model('clock',x-.89,z+.02,y-.66,.87);
+    for(let i=-4;i<=4;i++)top(x+.55+i*.4,z+.04,y-.2,.1,.5,'#a2794d');
+    for(const side of [-1,1])top(x+.55,z+.06,y-.2+side*.29,1.85,.05,'#575568');
+    model('train',x+.9,z+.07,y-.2,1.61,0,0,effect);
+  }else{
+    // The stall becomes a floating market on a small pool.
+    top(x-.1,z+.03,y-.13,1.43,.8,'#60cfd5');
+    top(x-.1,z+.04,y-.13,1.26,.65,'#2aafc4');
+    for(let i=0;i<3;i++)top(x-1.05+i*.84,z+.06,y+.28,.2,.028,'#b2fff2');
+    model('crate',x-1.23,z+.07,y-.3,.7);
+    model('boat',x+.13,z+.07,y-.05,1.76,0,2,effect);
+  }
+}
+
+function buildMesh(world,heights,walk,earned,completed) {
   const mesh=geometry(), {cube,top,model}=mesh;
   const isCloud=world.id==='world-2', isAutumn=world.id==='world-3';
   const grass=isCloud?['#a3dbb6','#a6dfba','#97d7ad']:isAutumn?['#edc473','#e9bc6d','#f3c87a']:['#9fdb6a','#a9df70','#98d568'];
@@ -188,6 +227,7 @@ function buildMesh(world,heights,walk,earned) {
       top(x+.12,z+.016,y-.08,.06,.055,color,1.06);
     }
     if(!free(x,y)||trail||shore||landmarks.some(k=>near(k,{x,y})<3))continue;
+    if(walk&&completed.has('floating-market')&&x>=13&&x<=16&&y>=15&&y<=17)continue;
     if(!walk){
       if(border===2&&n>.75)model('grass',x,z+.04,y,.52,n);
       continue;
@@ -223,7 +263,9 @@ function buildMesh(world,heights,walk,earned) {
       const footprint=['house','farm','workshop'].includes(id)?.94:.48;
       mesh.shadow(x+.15,floor+.02,y+.08,size*footprint,size*footprint*.86,
         id==='star-observatory'?'#c2dacc':id==='house'||id==='lighthouse'?'#d7b666':'#82b657');
-      model(id,x,floor+.035,y,size,0,0);
+      const complete=point.region&&completed.has(point.region);
+      if(!complete)model(id,x,floor+.035,y,size,0,0);
+      if(complete)completedScene(mesh,point.region,x,y,floor,size);
       if(id==='farm'){
         for(let i=0;i<3;i++)model('carrot',x+i-1,floor+.03,y+1.35,.73,.66,i);
         model('fence',x-1.5,floor+.03,y,.95,Math.PI/2);
@@ -259,7 +301,7 @@ export function createIslandView(onLoss){
     if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
     gl.useProgram(program);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
     const loc=name=>gl.getUniformLocation(program,name);
-    const uniforms=Object.fromEntries(['view','pose','angle','time','center'].map(k=>[k,loc(k)]));
+    const uniforms=Object.fromEntries(['view','pose','angle','time','center','arrival'].map(k=>[k,loc(k)]));
     const attributes=['point','tint','effect'].map(name=>gl.getAttribLocation(program,name));
     const buffers=[gl.createBuffer(),gl.createBuffer()],counts=[0,0];
     const upload=(i,data)=>{
@@ -280,6 +322,7 @@ export function createIslandView(onLoss){
     upload(1,hero.array());
     let stage=null,world,walking,heights,reduced=false,focus,camera,actor;
     let frame=0,previous=0,journey=null,sceneKey,version,earnings,lastWorld;
+    let firstEffect=0,arrivedAt=0;
     function stop(){cancelAnimationFrame(frame);frame=0;journey=null;stage=null;}
     function lost(){stop();onLoss()}
     canvas.addEventListener('webglcontextlost',lost);
@@ -294,9 +337,11 @@ export function createIslandView(onLoss){
       stage=node;world=data;actor=position;reduced=options.reduced;
       if(lastWorld!==world||sceneKey!==walk||version!==revision||earnings!==done){
         heights=terrain(world);
-        upload(0,buildMesh(world,heights,walk,done));
+        upload(0,buildMesh(world,heights,walk,done,options.completed));
         lastWorld=world;sceneKey=walk;version=revision;earnings=done;
       }
+      firstEffect=!reduced&&walk?regionalRewards.get(options.reward)?.effect||0:0;
+      arrivedAt=performance.now();
       walking=walk;actor.z=heights[actor.x][actor.y];
       stage.prepend(canvas);
       refresh();
@@ -368,6 +413,8 @@ export function createIslandView(onLoss){
         Object.assign(actor,a);
       } else if(!reduced)z+=.035*(1+Math.sin(now/440));
       gl.clearColor(.32,.8,.86,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+      const progress=Math.min(1,(now-arrivedAt)/1350);
+      gl.uniform2f(uniforms.arrival,progress<1?firstEffect:0,progress);
       gl.uniform1f(uniforms.time,reduced?0:now/1000);
       gl.uniform4f(uniforms.pose,z,Math.sin(yaw),Math.cos(yaw),1);
       const angle=-camera.rotation*Math.PI/2,c=Math.cos(angle),s=Math.sin(angle);
@@ -382,7 +429,8 @@ export function createIslandView(onLoss){
     function tick(now){
       frame=0;
       if(!stage||!stage.isConnected||document.hidden)return;
-      if(now-previous>=(journey?30:90))paint(now);
+      const moving=journey||(firstEffect&&now-arrivedAt<1400);
+      if(now-previous>=(moving?30:90))paint(now);
       else frame=requestAnimationFrame(tick);
     }
     function go(point,approach,arrive){

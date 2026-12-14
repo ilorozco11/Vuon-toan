@@ -1,4 +1,4 @@
-import {home,landmarks,createIslandView} from './island-world.js';
+import {home,landmarks,createIslandView,regionalRewards} from './island-world.js';
 import {project} from './island-scene.js';
 import {nextExplorationMission} from './island-exploration.js';
 
@@ -14,7 +14,9 @@ const icons={
   book:'M12 6Q7 2 2 5v14q5-3 10 1 5-4 10-1V5q-5-3-10 1Zm0 0v14'
 };
 export const trailIcon=id=>`<svg class="trail-icon" width="22" height="22" aria-hidden="true" viewBox="0 0 24 24"><path d="${icons[id]}" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-export function createTrail(onLoss,island) {
+export function createTrail(onLoss,island,specialCompleted=[]) {
+  const completed=new Set(specialCompleted.filter(id=>regionalRewards.has(id)));
+  const badge=point=>completed.has(point.region)?'<small data-special-badge="'+point.region+'" aria-label="Đã hoàn thành"> ✓</small>':'';
   function unavailable(){view=null;onLoss()}
   let view=createIslandView(unavailable);
   let revision=0,walking=!!view,place=null,stage=null,actor=null;
@@ -34,8 +36,8 @@ export function createTrail(onLoss,island) {
     actor=ui.rabbit??={...home};
     stage=node;
     stage.dataset.rabbit=[actor.x,actor.y].join(',');
-    view.attach(stage,{data:world,position:actor,walk:walking,revision,done,reduced});
-    if(reward){
+    view.attach(stage,{data:world,position:actor,walk:walking,revision,done,reduced,completed,reward});
+    if(reward&&!regionalRewards.has(reward)){
       const p=project(actor.x,actor.y,actor.z-1,world.camera.rotation);
       const stars=Array.from({length:8},(_,i)=>`<path transform="rotate(${i*45}) translate(0 -43)" d="M0-7 2-2 6 0 2 2 0 7 -2 2 -6 0 -2-2Z"/>`).join('');
       const group=stage.querySelector('[data-camera-world]');
@@ -100,10 +102,11 @@ export function createTrail(onLoss,island) {
   }
   function controls(primary,done,reward){
     if(!roam())return '';
-    const heading=place?place.label:reward?'Thỏ đã về đảo!':done?'Chuyến đi tiếp theo':'Cùng Thỏ khám phá';
-    const tip=place?action(place):reward?'Hoàn thành thử thách!':'Chạm tên một nơi để ghé thăm.';
+    const prize=regionalRewards.get(reward);
+    const heading=place?place.label:prize?prize.title:reward?'Thỏ đã về đảo!':done?'Chuyến đi tiếp theo':'Cùng Thỏ khám phá';
+    const tip=place?action(place):prize?prize.message:reward?'Hoàn thành thử thách!':'Chạm tên một nơi để ghé thăm.';
     return `<div class="trail-pins" aria-label="Địa điểm trên đảo">${landmarks.map(m=>
-      `<button type="button" data-act="trail-mark" data-landmark="${m.id}" aria-label="Đi tới ${m.label}" aria-pressed="${place?.id===m.id}"><span>${m.label}</span></button>`
+      `<button type="button" data-act="trail-mark" data-landmark="${m.id}" aria-label="Đi tới ${m.label}${completed.has(m.region)?', đã hoàn thành':''}" aria-pressed="${place?.id===m.id}"><span>${m.label}${badge(m)}</span></button>`
     ).join('')}</div>
     <div class="trail-prompt ${!done?'island-first-mission':''}">
       <div class="trail-progress" aria-label="${done} trên 12 nhiệm vụ">${trailIcon('book')}<small>${done}/12</small></div>
@@ -115,7 +118,7 @@ export function createTrail(onLoss,island) {
   function destinations(){
     return `<div class="creative-modal-backdrop"><section class="creative-modal trail-stops" role="dialog" aria-modal="true" aria-label="Điểm đến">
       <div><h2>Thỏ đi đâu nhỉ?</h2><button data-act="trail-close" aria-label="Đóng danh sách">×</button></div>
-      <div class="trail-list">${landmarks.map((site,i)=>`<button data-act="trail-stop" data-stop="${site.id}"><i>${i+1}</i><span><b>${site.label}</b><small>${action(site)}</small></span></button>`).join('')}</div>
+      <div class="trail-list">${landmarks.map((site,i)=>`<button data-act="trail-stop" data-stop="${site.id}"><i>${i+1}</i><span><b>${site.label}${badge(site)}</b><small>${action(site)}</small></span></button>`).join('')}</div>
       </section></div>`;
   }
   return {mesh,roam,mode,retry,stop,walk,reset,step,controls,mount,destinations,refresh:()=>view?.refresh(),

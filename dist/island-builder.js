@@ -6,6 +6,7 @@ import {explorationRegion, allLights} from './island-exploration.js';
 import {mountWorkshop} from './workshop-ui.js';
 import {SIZE,HEIGHT,groundLevel,MATERIALS,COLORS,COLOR_NAMES,TOYS,DECOR,IDEAS,isToy,unlockedToys,buildAccess,missionPassed,rewardMission,rewardName,rewardsForMission,emptyWorld,objectAt,cellKey,editWorld,history,rememberEdit,undoEdit,redoEdit,traceRun,dailyIdeas} from './creative.js';
 import {MISSIONS,REGIONS,islandUnlocked} from './island.js';
+import {regionalRewards} from './island-world.js';
 import {createTrail,trailIcon} from './island-trail.js';
 import {sceneSVG,ghostSVG,objectArt,escapeXML as esc} from './island-scene.js';
 const sessions=new WeakMap();
@@ -25,8 +26,11 @@ export function mountIsland(root,island,api){
  let regionId=api.explorationRegion||null,voyage=false;
  let hudPanel=null,confirmPlacement=false,cameraOpen=false;let ui=session.worldUI[world.id]||(session.worldUI[world.id]=defaults()),run=null,preview=null,notice='Chọn vật liệu, rồi chạm để xây. Kéo để nhìn quanh.',saved=session.saved??true;
  let celebration=api.questReward;
- const trail=api.creativeDirect?createTrail(()=>{if(!disposed){stop();onPointerCancel();render()}},island):null;
- if(api.openBuild||api.focusReward||api.focusToy)trail?.mode(false);
+ const returning=regionalRewards.has(celebration);
+ const completed=new Set(api.specialCompleted||[]);
+ if(returning)completed.add(celebration);
+ const trail=api.creativeDirect?createTrail(()=>{if(!disposed){stop();onPointerCancel();render()}},island,[...completed]):null;
+ if(!returning&&(api.openBuild||api.focusReward||api.focusToy))trail?.mode(false);
  const mesh=()=>!!trail?.mesh();
  const roaming=()=>mesh()&&trail.roam();
  const slots=()=>{const items=MATERIALS.slice(0,6);if(!ui.kind&&!items.some(([id])=>id===ui.material))items[5]=MATERIALS.find(([id])=>id===ui.material);return items};
@@ -42,6 +46,7 @@ export function mountIsland(root,island,api){
   }
  }
  if(api.openWorkshop)ui.tab='workshop';if(api.focusReward&&buildAccess(island).materials.includes(api.focusReward)){Object.assign(ui,{kind:null,material:api.focusReward,painted:false,palette:'blocks',mode:'place',point:null});notice='Khối mới đã mở. Chọn ô trống để bắt đầu xây nhé!';if(api.creativeDirect&&!session.helpDone){hudPanel='help';session.guideStep='choose'}}if(api.focusToy&&unlockedToys(island).includes(api.focusToy)){Object.assign(ui,{kind:api.focusToy,palette:'toys',mode:'place',setting:0,rotation:0,portalFirst:null,point:null});notice='Đồ chơi mới đã sẵn sàng. Chọn một ô trống để đặt nhé!'}
+ if(returning)ui.tab='build';
  const reduced=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
  const h=()=>session.histories[world.id]||(session.histories[world.id]=history());
  const currentObject=()=>world.objects.find(o=>o.id===ui.selectedId);

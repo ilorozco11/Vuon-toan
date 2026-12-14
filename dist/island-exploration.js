@@ -49,6 +49,7 @@ export function validExploration(island) {
     explorationUnlocked(island, id) && record && typeof record === 'object' &&
     Number.isInteger(record.best) && record.best >= 0 && record.best <= 3 &&
     record.completed === (record.best >= 2) &&
+    (record.showcase===undefined||(record.showcase===true&&record.completed&&Object.values(showcaseMilestones).includes(id))) &&
     Number.isSafeInteger(record.attempts) && record.attempts > 0
   );
 }
@@ -61,7 +62,7 @@ export function recordExploration(island, id, score) {
   const old = island.exploration?.[id];
   const best = Math.max(old?.best ?? 0, score);
   const records = island.exploration || (island.exploration = {});
-  records[id] = {best, completed:best >= 2, attempts:(old?.attempts || 0) + 1};
+  records[id] = {best, completed:best >= 2, attempts:(old?.attempts || 0) + 1,...(old?.showcase?{showcase:true}:{})};
   const lit = region.missions.every(mission => records[mission.id]?.completed);
   return {passed:score >= 2, newlyCompleted:!old?.completed && score >= 2,
     newRewards:lit && !wasLit ? [explorationRewardId(region.id)] : []};
@@ -84,6 +85,15 @@ export function explorationLights(island) {
   }));
 }
 
+const showcaseMilestones=Object.freeze({'cloud-bridge':'cloud-bridge-3','wind-station':'wind-station-1','floating-market':'floating-market-4'});
+export const completedShowcases=island=>Object.keys(showcaseMilestones).filter(region=>island.exploration?.[showcaseMilestones[region]]?.showcase===true);
+export function recordShowcase(island,id,featuredCorrect){
+ const region=Object.keys(showcaseMilestones).find(key=>showcaseMilestones[key]===id);
+ const record=island.exploration?.[id];
+ if(featuredCorrect!==true||!region||!record?.completed||record.showcase)return null;
+ record.showcase=true;
+ return region;
+}
 export const EXPLORATION_COLORS = ['#6cbb99','#e8be62','#ee947c','#7dc7db','#ad9ad8','#e3a2bc'];
 export const explorationMission = id => EXPLORATION_MISSIONS.find(mission => mission.id === id);
 export const explorationRegion = id => EXPLORATION_REGIONS.find(region => region.id === id);

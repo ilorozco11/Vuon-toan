@@ -1,5 +1,6 @@
 import {choiceQuestion} from './question-policy.js';
 import {escapeXML as esc} from './island-scene.js';
+import {featuredJourneyModel,initialJourney,journeyCorrect,updateJourney,renderJourney,validJourney,demonstrateJourney} from './journey-challenges.js';
 
 export const EXPLORATION_VARIANTS = 48;
 
@@ -15,7 +16,8 @@ const sum = (prompt, target, values, unit, token, explanation, size = null) =>
   ({mode:'sum', prompt, answer:target, values, unit, token, size,
     labels:values.map(n => `${n.toLocaleString('vi-VN')} ${unit}`), explanation, scene:[]});
 
-export function explorationModel(id, variant) {
+export function explorationModel(id, variant, policyVersion=1) {
+  if(policyVersion===2){const model=featuredJourneyModel(id,variant);if(model)return model}
   const n = variant % 8 + 2;
   const k = Math.floor(variant / 8) % 6 + 1;
   const start = n + k;
@@ -124,18 +126,18 @@ export function explorationModel(id, variant) {
   }
 }
 
-export function explorationQuestion(mission, variant) {
-  const data = explorationModel(mission.id, variant);
+export function explorationQuestion(mission, variant, policyVersion=1) {
+  const data = explorationModel(mission.id, variant, policyVersion);
   const labels = ['pick','order','sum'].includes(data.mode) ? data.labels.map(String) : data.labels;
   data.labels = labels;
   if (data.mode === 'pick' && mission.id !== 'turtle-bay-3') {
     data.labels = choiceQuestion({answer:data.answer, choices:labels}, labels.length > 3 ? 2 : 1).choices;
   }
   return {type:'activity', family:'exploration', islandMission:mission.id, variant,
-    level:2, policyVersion:1, skill:mission.skill, data, prompt:data.prompt,
+    level:2, policyVersion:data.mode==='journey'?2:1, skill:mission.skill, data, prompt:data.prompt,
     answer:String(data.answer), choices:[], praise:'Bé vừa tiến thêm một bước!',
-    explanation:data.explanation, hints:[explorationHelp(data.mode), data.explanation],
-    steps:[explorationHelp(data.mode), data.explanation]};
+    explanation:data.explanation, hints:data.hints||[explorationHelp(data.mode),data.explanation],
+    steps:data.hints?[...data.hints,data.explanation]:[explorationHelp(data.mode), data.explanation]};
 }
 
 export function explorationHelp(mode) {
@@ -145,15 +147,17 @@ export function explorationHelp(mode) {
     order:'So số ở hàng trăm trước. Chạm các toa theo thứ tự, dùng Làm lại nếu cần.',
     load:'Chọn bến hoặc nhóm, rồi chạm mỗi món một lần để đưa vào.',
     clock:'Chọn giờ và phút rồi nhìn hai kim đồng hồ.',
-    calendar:'Đếm tới trên lịch rồi chạm ngày khởi hành.'
+    calendar:'Đếm tới trên lịch rồi chạm ngày khởi hành.',
+    journey:'Làm từng bước rồi chạm Tiếp bước. Bé có thể quay lại sửa trước khi Kiểm tra.'
   })[mode];
 }
 
-export const initialExploration = () => ({selected:[], counts:[], bin:0, hour:1, minute:0});
+export const initialExploration = q => q?.data?.mode==='journey'?initialJourney():({selected:[], counts:[], bin:0, hour:1, minute:0});
 const total = (data, state) => state.selected.reduce((value, index) => value + data.values[index], 0);
 
 export function explorationCorrect(q, state) {
   const d = q.data;
+  if(d.mode==='journey')return journeyCorrect(d,state);
   if (d.mode === 'load') return d.labels.every((_, i) => (state.counts[i] || 0) === Number(q.answer));
   if (d.mode === 'sum') return (!d.size || state.selected.length === d.size) && total(d,state) === Number(q.answer);
   if (d.mode === 'order') return state.selected.map(index => d.labels[index]).join(' → ') === q.answer;
@@ -163,6 +167,7 @@ export function explorationCorrect(q, state) {
 
 export function updateExploration(q, state, action, value) {
   const d = q.data, index = Number(value);
+  if(d.mode==='journey')return updateJourney(d,state,action,value);
   const bounded = (n, limit) => Number.isInteger(n) && n >= 0 && n < limit;
   if (action === 'reset') Object.assign(state, initialExploration());
   if (action === 'hour' && d.mode === 'clock' && bounded(index - 1, 12)) state.hour = index;
@@ -206,6 +211,7 @@ export function explorationChoiceOrder(q) {
 
 export function renderExplorationActivity(q, state, disabled, button, clock) {
   const d = q.data;
+  if(d.mode==='journey')return renderJourney(q,state,disabled,button);
   const title = (text, action, index, active = false, locked = false) =>
     button(text, action, index, active, disabled || locked);
   const glyphs = {'hình vuông':'■', 'hình chữ nhật':'▰', 'hình tam giác':'▲', 'hình tròn':'●',
@@ -245,6 +251,7 @@ export function renderExplorationActivity(q, state, disabled, button, clock) {
 }
 
 export function validExplorationInteraction(q, x) {
+  if(q.data.mode==='journey')return validJourney(q.data,x);
   const modes = ['pick','calendar','sum','order','clock','load'];
   if (!modes.includes(q.data.mode)) return false;
   const d = q.data, limit = d.mode === 'load' ? d.count : d.labels.length;
@@ -257,6 +264,7 @@ export function validExplorationInteraction(q, x) {
 
 export function demonstrateExploration(q, step) {
   const x = initialExploration(q), d = q.data;
+  if(d.mode==='journey')return demonstrateJourney(d,step);
   if (!step) return x;
   if (d.mode === 'load') {
     x.counts = d.labels.map(() => Number(q.answer));

@@ -8,13 +8,18 @@ Phản hồi khi bé tự làm đúng: thêm ván vào cầu, thắp ô đèn, t
 
 Một số bẫy cũ đã sửa: thứ tự hiển thị ổn định nhưng khác nhau theo câu ở bài chọn nhóm/tổng hoặc xếp thứ tự; giữ ID thật để reload không mất lựa chọn. Bài treo đèn cho treo theo bó 1/2/5 ở cành đang chọn, ngoài thao tác từng đèn. Nút Làm lại vẫn được giữ; không tự chọn bó đáp án.
 
-## Tiếp theo, theo thứ tự
+## Ba nơi vừa có thử thách mới
 
-1. **Cầu Mây có hai lời giải:** Cho tìm hai cách ghép cùng độ dài; ở lượt sau cho biết độ dài cả cầu và tìm phần thiếu. Ván khớp tại chỗ thay cho mưa confetti.
-2. **Ga Gió có toa bị xếp nhầm:** Bé chỉ toa sai và nói tại sao trước khi xếp lại. Bánh xe lăn khi xong; giảm chuyển động dùng trạng thái “Tàu đã sẵn sàng”.
-3. **Chợ Nổi đổi vai:** Lượt cơ bản chọn đúng tiền, lượt khác nhận lại tiền thừa hoặc tìm hai cách trả cùng giá. Không chỉ đổi con số.
-4. **Vịnh Rùa đổi chiều suy luận:** Cùng trục số, từ tìm điểm đến chuyển sang tìm điểm xuất phát. **Đom Đóm** cho xem hai cách chia thành các nhóm bằng nhau, không tăng số chạm theo độ khó.
-5. **Hải đăng và sáu vùng:** Sáu ô đèn phản ánh tiến độ đã lưu ở sáu vùng; chỉ bật hiệu ứng phần vừa hoàn thành. Khi reload vẽ trạng thái tĩnh, không phát thưởng lại. Đây là mục đề xuất mở rộng, không phải cam kết mọi cảnh đã được dựng.
+1. **Cầu Mây:** ghép hai cặp ván khác nhau cùng độ dài; sau đó dùng độ dài cả cầu và hai nhịp đã biết để tìm phần thiếu. Chỉ đảo trật tự hai tấm không tính là cách thứ hai.
+2. **Ga Gió:** chỉ đúng cặp toa bị đảo, giải thích hàng nào phải so, rồi xếp lại ba toa từ bé đến lớn.
+3. **Chợ Nổi:** thử hai cách phối mệnh giá khi mua, rồi đổi vai người bán để tính và chọn đúng các tờ tiền thối. Đổi sang tờ khác cùng mệnh giá không tính là cách mới.
+
+Mỗi lượt có một câu nổi bật nhiều bước và hai câu chuyển giao từ tuyến cũ. Qua màn vẫn theo luật 2/3 câu tự làm. Cảnh cầu, tàu hoặc thuyền chỉ đổi khi bé đã tự giải đúng câu nổi bật ở mốc tương ứng và qua lượt. Hiệu ứng chạy một lần; sau khi tải lại cảnh mới và huy hiệu còn, chuyển động không tua lại. Lưu giữ câu V1 đang dở, câu V2 mới và vị trí giữa bước.
+
+## Ý tưởng thử tiếp
+
+- **Vịnh Rùa:** từ tìm điểm đến chuyển sang tìm điểm xuất phát trên cùng tia số. **Đom Đóm:** so sánh hai cách chia nhóm, không tăng số chạm theo độ khó.
+- **Hải đăng:** sáu ô đèn hiện tiến độ sáu vùng; nút nhận nhiệm vụ quay lại đúng nơi còn dở. Chỉ đo học bằng câu mới làm không gợi ý, không dùng đèn sáng hay badge thay bằng chứng.
 
 ## Kiểm chứng
 

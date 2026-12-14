@@ -59,7 +59,7 @@ export function missionQuestions(id,recent={}){const destination=explorationMiss
  return [0,1,2].map(n=>{
   let question;
   for(let offset=0;offset<EXPLORATION_VARIANTS;offset++){
-   const candidate=missionQuestion(id,(start+n+offset)%EXPLORATION_VARIANTS);
+   const candidate=missionQuestion(id,(start+n+offset)%EXPLORATION_VARIANTS,n===0?2:1);
    const key=fingerprint(candidate);
    if(used.has(key))continue;
    question??=candidate;
@@ -70,9 +70,9 @@ export function missionQuestions(id,recent={}){const destination=explorationMiss
  });
  }const m=MISSIONS.find(x=>x.id===id);if(!m)throw Error('Không tìm thấy nhiệm vụ.');const used=new Set();return [0,1,2].map((n)=>{let q,tries=0;do{q=missionQuestion(id,Math.floor(Math.random()*36)+n*3);q={...q,prompt:`${m.story} ${q.prompt}`};tries++}while((used.has(q.prompt)||(recent[q.skill]||[]).includes(fingerprint(q)))&&tries<60);used.add(q.prompt);return {...q,islandMission:id}})}
 
-export function missionQuestion(id,variant=0){
+export function missionQuestion(id,variant=0,policyVersion=1){
  const destination=explorationMission(id);
- if(destination)return explorationQuestion(destination,variant%EXPLORATION_VARIANTS);
+ if(destination)return explorationQuestion(destination,variant%EXPLORATION_VARIANTS,policyVersion);
  const m=MISSIONS.find(m=>m.id===id);if(!m)throw Error('Unknown mission');
  const world={geometry:'shape',clock:'time',finalcalc:'detective'}[m.skill];
  const q=m.region===2&&world?wordQuest(world,3,variant):makeQuestion(m.skill,variant,m.region+1);

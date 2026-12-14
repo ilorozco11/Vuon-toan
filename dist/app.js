@@ -2,7 +2,7 @@ import {mountArchipelago} from './archipelago-ui.js';
 import {validArchipelago} from './archipelago-state.js';
 import {choiceQuestion} from './question-policy.js';
 import {semesterQuestions,nextSemesterLesson,ensureSemester,markDisplayed,semesterBank,semesterDiagram,usableSemesterItem} from './semester.js';
-import {EXPLORATION_MISSIONS, explorationMission, explorationRegion} from './island-exploration.js';
+import {EXPLORATION_MISSIONS, explorationMission, explorationRegion, completedShowcases, recordShowcase} from './island-exploration.js';
 import {explorationResultMarkup} from './exploration-ui.js';
 import {prepareStorageCommit} from './storage-state.js';
 import {submitQuestion} from './question-state.js';
@@ -44,7 +44,7 @@ function exportProgress(){const blob=new Blob([JSON.stringify(state,null,2)],{ty
 function island(){shell(islandMarkup());const returnInfo=islandReturn;islandReturn=null;if(returnInfo?.worldId&&returnInfo.worldId!==state.island.activeWorldId){
  const result=writeStorage({...state,island:{...state.island,activeWorldId:returnInfo.worldId}});
  if(result.ok)state=result.state;
- }islandDispose=mountIsland(document.querySelector('#creative-island'),state.island,{creativeDirect:true,toggleSound:()=>{state.sound=!state.sound;if(!save())state.sound=!state.sound;return state.sound},exit:()=>{page='home';render()},openBuild:!!returnInfo&&!returnInfo.workshop&&!returnInfo.explore&&!returnInfo.keepExploring,questReward:returnInfo?.questReward,openExploration:!!returnInfo?.explore,explorationRegion:returnInfo?.region,pendingMission:()=>state.session?.phase!=='result'?state.session?.islandMission:null,openWorkshop:!!returnInfo?.workshop,getWorkshop:()=>state.workshop,commitWorkshop,getArchipelago:()=>state.archipelago,openArchipelago,getHarbor:()=>state.harbor,openHarbor,commitHarborReward,startLearning:()=>daily(true),canResumeLearning:()=>!!state.session&&state.session.phase!=='result'&&!state.session.islandMission,startPractice:(skill,level)=>startTrailPractice(skill,level),startTrailSkill:startTrailPractice,openParent:()=>openParentGate(()=>{page='parent';render();window.scrollTo(0,0)}),focusToy:returnInfo?.kind,focusReward:returnInfo?.reward,focusPlaced:!!returnInfo?.worldId,save,toast,confirm:confirmAction,startMission:startIslandMission,exportBackup:exportProgress,day:localDate,isSoundEnabled:()=>state.sound})}
+ }islandDispose=mountIsland(document.querySelector('#creative-island'),state.island,{creativeDirect:true,toggleSound:()=>{state.sound=!state.sound;if(!save())state.sound=!state.sound;return state.sound},exit:()=>{page='home';render()},openBuild:!!returnInfo&&!returnInfo.workshop&&!returnInfo.explore&&!returnInfo.keepExploring,questReward:returnInfo?.questReward,specialCompleted:completedShowcases(state.island),openExploration:!!returnInfo?.explore,explorationRegion:returnInfo?.region,pendingMission:()=>state.session?.phase!=='result'?state.session?.islandMission:null,openWorkshop:!!returnInfo?.workshop,getWorkshop:()=>state.workshop,commitWorkshop,getArchipelago:()=>state.archipelago,openArchipelago,getHarbor:()=>state.harbor,openHarbor,commitHarborReward,startLearning:()=>daily(true),canResumeLearning:()=>!!state.session&&state.session.phase!=='result'&&!state.session.islandMission,startPractice:(skill,level)=>startTrailPractice(skill,level),startTrailSkill:startTrailPractice,openParent:()=>openParentGate(()=>{page='parent';render();window.scrollTo(0,0)}),focusToy:returnInfo?.kind,focusReward:returnInfo?.reward,focusPlaced:!!returnInfo?.worldId,save,toast,confirm:confirmAction,startMission:startIslandMission,exportBackup:exportProgress,day:localDate,isSoundEnabled:()=>state.sound})}
 
 function openArchipelago(){
  if(!missionPassed(state.island,'m01'))return;
@@ -169,7 +169,7 @@ function islandResult(s,heading){
   const back=(reward=null)=>{
    state.session=null;
    if(!save()){state.session=s;render();return}
-   islandReturn=reward?{reward}:{explore:true,region:mission.region};
+   islandReturn=reward?{reward}:s.islandShowcase?{keepExploring:true,questReward:s.islandShowcase}:{explore:true,region:mission.region};
    page='island';render();
   };
   document.querySelector('#exp-return').onclick=()=>back();
@@ -233,6 +233,7 @@ function answer(a){
  const s=state.session;if(s.answered)return;const before=structuredClone(state),q=s.questions[s.index];selected=a;const correct=a===q.answer;
  recordLearning(state.learning,s,q,correct,localDate(),state.learningHistory);recordCorrection(state.learningHistory,s,q,correct);
  const outcome=submitQuestion(s,correct);Object.assign(s,outcome.session);let earnedPin=false;
+ if(q.family==='exploration'&&q.policyVersion===2&&s.score>before.session.score)s.featuredCorrect=true;
  if(!correct)state.mistakes[q.skill]=(state.mistakes[q.skill]||0)+1;
  if(outcome.retry){s.retryMessage='🌱 Mình thử lại nhé. '+(regroupHintFor(q,q.type==='activity'?s.interaction?.value:a)||hintFor(q));if(!save())state=before;render();return}
  if(correct){
@@ -270,7 +271,11 @@ if(s.semesterLesson){
   const first=Math.floor((id-1)/3)*3+1;
   if([first,first+1,first+2].every(n=>progress.best[n]>=2))result=recordMission(state.island,s.islandMission,Math.min(...[first,first+1,first+2].map(n=>progress.best[n])),s.islandRulesVersion);
  }
-}else result=recordMission(state.island,s.islandMission,s.score,s.islandRulesVersion);s.islandPassed=result.passed;s.islandRewards=result.newRewards;s.islandDayMarked=markIslandDay(state.island,localDate());const day=localDate();if(!state.days.includes(day))state.days.push(day)}s.total=s.questions.length;s.phase='result';s.questions=[];s.index=0;if(!save()){state=before;render();return}render();return}if(s.phase==='review'){transition('intro',before);return}if(s.phase==='practice'){const got=award(state,'practice:'+s.lesson);if(!transition('test',before))return;if(got)toast('⭐ Bé nhận 3 ngôi sao luyện tập! Giờ cùng thử tài nhé.');return}if(s.phase==='test'){s.newReward=finishTest(state,s.lesson,s.score);s.islandDayMarked=markIslandDay(state.island,localDate());s.phase='result';s.questions=[];s.index=0;if(!save()){state=before;render();return}render();sound()}}
+}else {
+ result=recordMission(state.island,s.islandMission,s.score,s.islandRulesVersion);
+ const showcase=recordShowcase(state.island,s.islandMission,s.featuredCorrect);
+ if(showcase)s.islandShowcase=showcase;
+}s.islandPassed=result.passed;s.islandRewards=result.newRewards;s.islandDayMarked=markIslandDay(state.island,localDate());const day=localDate();if(!state.days.includes(day))state.days.push(day)}s.total=s.questions.length;s.phase='result';s.questions=[];s.index=0;if(!save()){state=before;render();return}render();return}if(s.phase==='review'){transition('intro',before);return}if(s.phase==='practice'){const got=award(state,'practice:'+s.lesson);if(!transition('test',before))return;if(got)toast('⭐ Bé nhận 3 ngôi sao luyện tập! Giờ cùng thử tài nhé.');return}if(s.phase==='test'){s.newReward=finishTest(state,s.lesson,s.score);s.islandDayMarked=markIslandDay(state.island,localDate());s.phase='result';s.questions=[];s.index=0;if(!save()){state=before;render();return}render();sound()}}
 function renderBreak(s,heading){
  if(s.fromIsland){
   const canBuild=!!(s.dailyJourney&&state.island.starterUnlocked);
@@ -287,8 +292,9 @@ const understood=document.querySelector('#activity-understood');if(understood)un
 const track=document.querySelector('.number-track'),here=track?.querySelector('.here');if(track&&here)track.scrollLeft=here.offsetLeft-track.offsetLeft-track.clientWidth/2+here.clientWidth/2;const demo=document.querySelector('#demo-step');if(demo)demo.onclick=()=>{s.demoStep=(s.demoStep||0)%3+1;s.interaction=demonstrate(q,s.demoStep);save();render()};document.querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>{if(s.answered)return;const before=q.family==='exploration'?structuredClone(state):null;const oldPlaced=x.placed?.length;updateInteraction(q,x,b.dataset.action,b.dataset.value);if(b.dataset.action==='place'&&oldPlaced===x.placed.length)toast('Chọn đúng mảnh và xoay cho khớp nét mẫu nhé.');if(!save()&&before)state=before;
  render();
  if(q.family==='exploration'){
-  const target=document.querySelector(`[data-action="${b.dataset.action}"][data-value="${b.dataset.value}"]:not(:disabled)`);
-  (target||document.querySelector('[data-action="choose"]:not(:disabled)')||document.querySelector('#activity-check'))?.focus();
+  const moved=/^journey-(next|back)$/.test(b.dataset.action);
+  const target=moved?null:document.querySelector(`[data-action="${b.dataset.action}"][data-value="${b.dataset.value}"]:not(:disabled)`);
+  (target||document.querySelector('[data-action="choose"]:not(:disabled),[data-action="journey-choose"]:not(:disabled)')||document.querySelector('#activity-check:not(:disabled)'))?.focus();
  }
  });function submit(){if(['ten','place1000','regroup1000','groups'].includes(q.family)&&!x.value||q.family==='shape'&&q.data.mode<3&&!x.value){toast('Bé chạm chọn một đáp án nhé.');return}answer(isActivityCorrect(q,x)?q.answer:'__wrong__');
  if(q.family==='exploration'){

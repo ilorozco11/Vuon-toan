@@ -170,7 +170,9 @@
   font-size:clamp(14px,calc(.6 * var(--field-unit)),23px);
 }
 
-#creative-island .voyage-dock button[data-voyage=check] {flex-grow:1.25}
+/* Reserve space for the longest action (e.g. "Kéo chuông"). On systems
+   with wide fallback fonts an extra line here squeezes the clock face. */
+#creative-island [data-field] .voyage-dock button[data-voyage=check] {flex-grow:1.7}
 .voyage-em {position:absolute;width:1em;height:0;visibility:hidden;pointer-events:none}
 #creative-island [data-field] .voyage-board span {
   transform:translate(-50%,-50%) scale(var(--diagram-scale,1));

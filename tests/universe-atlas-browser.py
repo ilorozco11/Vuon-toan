@@ -18,7 +18,9 @@ def exercise(page):
     def key(name, value):
         item = button(name, value)
         expect(item).to_be_enabled()
-        item.press('Enter')
+        item.focus()
+        expect(item).to_be_focused()
+        page.keyboard.press('Enter')
 
     def tap(name, value):
         button(name, value).tap()
@@ -80,6 +82,9 @@ def exercise(page):
     page.context.set_offline(False)
     key('extra','places')
     key('atlas','tide-isle')
+    # The previous harbour has an enabled Begin inside the inert dock
+    # until the asynchronous trip finishes. Wait for the new controls.
+    same('atlas:tide-isle')
     key('extra','begin')
     expect(button('field','B29')).to_be_visible()
     tap('voyage','hint')

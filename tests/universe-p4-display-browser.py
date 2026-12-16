@@ -295,6 +295,11 @@ def instruments(page):
     # Three draft slots, one fresh profile. Exercise both semesters with
     # contrasting geometry: round dial, full calendar and grouped objects.
     page.goto(URL)
+    # A wide offline fallback makes the clock check reproducible even on a
+    # workstation with narrower web fonts installed. No font is downloaded.
+    page.add_style_tag(content='#creative-island [data-voyage-place], '
+                       '#creative-island [data-voyage-place] * '
+                       '{font-family:"DejaVu Sans",sans-serif!important}')
     page.locator('[data-act=trail-map]').tap()
     for i, (term, board, lesson, kind) in enumerate([
             ('term1', '06', 'B29', 'clock'),

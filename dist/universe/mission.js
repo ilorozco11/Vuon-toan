@@ -1,10 +1,11 @@
+import { bayRules, bridgeRules } from './shore-rules.js';
 import { cargoRules } from './cargo.js';
 import { bounded, fields, freeze, token, uint } from './contracts.js';
 import { registry } from './registry.js';
 
 // Pin by mission, content AND rule version. Never fall back to the latest
 // rules for a paused run. New families register their own pure operations.
-const families = new Map([['cargo:1', cargoRules]]);
+const families = new Map([['cargo:1', cargoRules], ['ray:1', bayRules], ['span:1', bridgeRules]]);
 export const maxRunEvents = 256;
 const runFields = ['runId','missionId','ruleVersion','contentVersion','variantId','seed',
   'seq','steps','maxHint','firstCheck','status','returnAnchor'];
@@ -47,10 +48,11 @@ function apply(session, event) {
   return true;
 }
 // Never leave a full journal with no way to finish. Near the cap, retain
-// enough room to load every remaining crate, regroup and confirm.
+// enough room for a legal finish (including required undos).
 function canFinish(session, seq) {
   if (session.status === 'complete') return true;
-  const remaining = session.problem.incoming + 2 - session.physical.length;
+  const remaining = session.rules.reserve?.(session.problem, session.physical)
+    ?? session.problem.incoming + 2 - session.physical.length;
   return seq + remaining <= maxRunEvents;
 }
 function restore(run) {
@@ -84,7 +86,7 @@ export function describeRun(run) {
     const draft = { ...session };
     return apply(draft, action) && canFinish(draft, run.seq + 1);
   });
-  const nearLimit = run.seq + problem.incoming + 2 >= maxRunEvents;
+  const nearLimit = run.seq + (problem.incoming ?? 3) + 2 >= maxRunEvents;
   view.actions = available;
   view.hitAreas = available.filter(a => a.targetId).map(a => a.targetId);
   if (!available.some(a => a.type === view.primary)) view.primary = available[0]?.type ?? null;

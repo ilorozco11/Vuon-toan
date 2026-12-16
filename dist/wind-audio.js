@@ -158,7 +158,7 @@ export function createTrainAudio() {
   const page = globalThis.document;
   const cache = new Map();
   const effects = new Set();
-  let context = null, loop = null, enabled = false, disposed = false;
+  let context = null, loop = null, enabled = false, disposed = false, paused = false;
   let pending = null;
   function cancelRender() {
     if (pending !== null) globalThis.cancelAnimationFrame(pending);
@@ -191,6 +191,10 @@ export function createTrainAudio() {
   }
   function release() {
     cancelRender();
+    // Closing the graph does not guarantee an ended event on every engine.
+    // Stop the long-running loop and any pending cues explicitly.
+    try { loop?.source.stop(); } catch {}
+    for (const source of effects) try { source.stop(); } catch {}
     const old = context;
     context = null;
     enabled = false;
@@ -202,8 +206,8 @@ export function createTrainAudio() {
   function updateOutput() {
     if (!context) return;
     const current = context;
-    if (page?.hidden) stopEffects();
-    const audible = !page?.hidden && (enabled || wantsMusic());
+    if (page?.hidden || paused) stopEffects();
+    const audible = !page?.hidden && !paused && (enabled || wantsMusic());
     const operation = audible ? current.resume() : current.suspend();
     operation.catch(() => { if (context === current) release(); });
   }
@@ -275,7 +279,7 @@ export function createTrainAudio() {
     }
   }
   function play(name) {
-    if (!enabled || page?.hidden || !seconds.has(name) || name === 'music') return false;
+    if (!enabled || paused || page?.hidden || !seconds.has(name) || name === 'music') return false;
     try {
       // Limit rapid tap overlap. The two loudest cues plus music stay below 0 dB.
       if (effects.size >= 2) {
@@ -298,6 +302,7 @@ export function createTrainAudio() {
   return {
     get enabled() { return enabled; },
     get musicEnabled() { return wantsMusic(); },
+    pause(value) { paused = !!value; visibility(); },
     toggle: () => toggle(false),
     toggleMusic: () => toggle(true),
     play,

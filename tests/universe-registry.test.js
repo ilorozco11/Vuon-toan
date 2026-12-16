@@ -25,7 +25,9 @@ test('P0: 14 boards, 75 distinct quests, boundaries and 11 reachable places, not
   assert.ok(objectives('B21').includes(objectives('B19')[0]));
   assert.deepEqual(objectives('B41'), ['g2.objective.share','g2.objective.pack']);
   assert.ok(['kg','litre','clock','calendar'].every(key => objectives('B36').includes('g2.objective.' + key)));
-  assert.equal(registry.definitions.length, 1);
+  assert.deepEqual(registry.definitions.map(d => d.family), ['cargo','ray','span']);
+  assert.equal(catalogIdentity({...registry, definitions:[registry.definitions[0]]}),
+    'ea6f9651b7db68aaae78f2bfc02c3f95e5d776e3eaf0a22e811fcd988799c33c');
   assert.equal(registry.places.length, 11);
   assert.deepEqual(Object.values(archipelagoPlaces), ['tide-isle','light-song-cave','curious-grove','wind-kingdom']);
   assert.throws(() => registry.lessons[0].objectiveIds.push('oops'), TypeError);

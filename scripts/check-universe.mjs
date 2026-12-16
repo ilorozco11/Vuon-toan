@@ -22,6 +22,6 @@ export function catalogIdentity(data = registry, legacy = legacyCrosswalk) {
 export function checkUniverse() {
   validateRegistry();
   validateCrosswalk();
-  if (catalogIdentity() !== 'ea6f9651b7db68aaae78f2bfc02c3f95e5d776e3eaf0a22e811fcd988799c33c')
+  if (catalogIdentity() !== '317e82386cc35d5c2edfc0715f6d6a2382d5f75af57263bf5fdab61a84d66b2d')
     throw Error('Universe v1 identity drift: review the save contract before changing the lock.');
 }

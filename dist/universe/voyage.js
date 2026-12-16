@@ -1,0 +1,393 @@
+import { journeys, openVoyage, runAt } from './voyage-store.js';
+import { describeRun } from './mission.js';
+import { createTrainAudio } from '../wind-audio.js';
+import { cleanMathSpeech, stopSpeech } from '../speech.js';
+
+// Explicit local voice or visible text only. Never fall back to a remote voice.
+function readLocally(text) {
+  try {
+    stopSpeech();
+    const synth = globalThis.speechSynthesis;
+    const voice = synth?.getVoices().find(v => v.localService === true && /^vi(-|$)/i.test(v.lang));
+    if (!voice) return false;
+    const line = new SpeechSynthesisUtterance(cleanMathSpeech(text));
+    line.voice = voice;
+    line.lang = voice.lang;
+    synth.speak(line);
+    return true;
+  } catch { return false; }
+}
+
+const views = {
+  'wind-station':'station-view', 'turtle-bay':'bay-view', 'cloud-bridge':'bridge-view',
+};
+const names = id => journeys.find(p => p.placeId === id)?.name ?? 'Đảo Hạt Mầm';
+const tasks = { 'turtle-bay':'Đưa Rùa qua vịnh', 'wind-station':'Chuyển hàng', 'cloud-bridge':'Ghép ván' };
+const retries = new Map();
+async function load(place) {
+  const name = views[place];
+  if (!name) throw Error('Unknown landing');
+  const n = retries.get(place) ?? 0;
+  try {
+    // Browsers cache a failed module job. Bound fresh retries per place.
+    const url = './'+name+'.js'+(n ? '?retry='+n : '');
+    return (await import(url)).adapter;
+  } catch (err) {
+    retries.set(place, Math.min(3,n+1));
+    throw err;
+  }
+}
+const make = (tag, attrs, label='') => {
+  const el = document.createElement(tag);
+  for (const [k,v] of Object.entries(attrs)) el.setAttribute(k,v);
+  el.textContent = label;
+  return el;
+};
+const control = (name, label, aria=label) => make('button', {
+  'type':'button','data-voyage':name,'aria-label':aria,
+},label);
+
+// Own the foreground and input only. The renderer, stage, camera and original
+// island DOM stay alive across all journeys, including the compass and back.
+export function mountVoyage(root, slot, draw, canWrite, enter, updateTrail) {
+  const journal = openVoyage(slot,canWrite);
+  const surface = make('section',{'data-voyage-place':'home', role:'dialog','aria-modal':'true'});
+  surface.hidden = true;
+  surface.innerHTML = `
+    <div class="voyage-head">
+      <div class="voyage-tools">
+        <button data-voyage="home" aria-label="Rời việc, về đảo nhà">← Rời việc</button>
+        <strong></strong>
+        <button data-voyage="map" aria-label="La bàn">La bàn</button>
+        <button data-voyage="read" aria-label="Nghe lại">Nghe</button>
+      </div>
+      <div class="voyage-status" role="status" aria-atomic="true"><b></b> <span></span></div>
+    </div>
+    <div class="voyage-board"></div>
+    <div class="voyage-dock"></div>
+    <div class="voyage-shade" hidden>
+      <div class="voyage-compass" role="group" aria-label="La bàn">
+        <header><b>La bàn</b><button data-voyage="close">Đóng</button></header>
+        <div class="voyage-routes"></div>
+        <div class="voyage-music">
+          <button data-voyage="sound" aria-pressed="false">Âm thanh</button>
+          <button data-voyage="music" aria-pressed="false">Nhạc</button>
+        </div>
+        <span role="status"></span>
+        <button data-voyage="retry" hidden>Thử lại</button>
+        <button data-voyage="keep" hidden>Về đảo, giữ mốc cũ</button>
+      </div>
+    </div>`;
+  root.append(surface);
+  const find = s => surface.querySelector(s);
+  const action = name => find('[data-voyage="'+name+'"]');
+  const head = find('.voyage-head'), dock = find('.voyage-dock'), board = find('.voyage-board');
+  const shade = find('.voyage-shade'), status = find('.voyage-status span');
+  const message = find('.voyage-compass span'), routes = find('.voyage-routes');
+  const bounds = () => ({
+    width:surface.clientWidth, height:surface.clientHeight,
+    top:head.offsetHeight, bottom:dock.offsetHeight,
+  });
+  let audio = createTrainAudio(), lastCheck;
+  const hub = () => updateTrail(id => runAt(journal.state,id)?.status);
+  hub();
+  let disposed = false, hidden = [], sender, revision = 0, pending = null, failed = null;
+  let adapter, view, frame, cursor, beforeMap, place = 'home';
+  const active = () => !surface.hidden && !disposed;
+  const home = () => place === 'home';
+  const fail = text => { status.textContent = text; status.classList.add('voyage-error'); };
+  function take() {
+    if (active()) return;
+    sender = document.activeElement;
+    enter();
+    hidden = [...root.children].filter(el => el !== surface && !el.inert);
+    for (const el of hidden) el.inert = true;
+    surface.hidden = false;
+    root.setAttribute('data-voyage-active','');
+  }
+  function cancel() {
+    revision++;
+    pending?.abort();
+    pending = null;
+    failed = null;
+    action('keep').hidden = true;
+  }
+  function release() {
+    cancel();
+    if (!active()) return;
+    stopSpeech();
+    audio.dispose();
+    if (surface.isConnected) audio = createTrainAudio();
+    draw(null);
+    place = surface.dataset.voyagePlace = 'home';
+    surface.hidden = true;
+    shade.hidden = true;
+    root.removeAttribute('data-voyage-active');
+    for (const el of hidden) el.inert = false;
+    hidden = [];
+    board.replaceChildren();
+    dock.replaceChildren();
+    view = frame = adapter = lastCheck = null;
+    hub();
+    const target = sender?.isConnected && sender.offsetWidth && sender !== document.body ?
+      sender : root.querySelector('[data-act=trail-map]');
+    target?.focus({preventScroll:true});
+  }
+  function setCompass(open) {
+    shade.hidden = !open;
+    for (const el of [head,board,dock]) el.inert = open;
+  }
+  function closeMap() {
+    cancel();
+    if (home()) return release();
+    setCompass(false);
+    (beforeMap?.isConnected ? beforeMap : action('map')).focus();
+  }
+  function compass() {
+    if (disposed) return;
+    cancel();
+    take();
+    stopSpeech();
+    if (shade.hidden) beforeMap = document.activeElement;
+    setCompass(true);
+    message.textContent = journal.error || 'Chọn một điểm đến. Việc đang làm sẽ được giữ lại.';
+    action('retry').hidden = true;
+    action('sound').setAttribute('aria-pressed',String(audio.enabled));
+    action('music').setAttribute('aria-pressed',String(audio.musicEnabled));
+    routes.replaceChildren();
+    for (const {placeId:id,name} of journeys) {
+      const run = runAt(journal.state,id);
+      const note = id === place ? 'Đang ở đây' : run?.status === 'complete' ?
+        'Đã xong' : run?.seq ? 'Làm tiếp' : tasks[id];
+      const button = make('button',{'data-route-to':id}, name);
+      button.append(make('small',{},note));
+      button.disabled = !!journal.error;
+      routes.append(button);
+    }
+    routes.append(make('button',{'data-route-to':'home'},'Về đảo nhà'));
+    (routes.querySelector('button:not(:disabled)') || action('close')).focus();
+  }
+
+  function position(node, part) {
+    Object.assign(node.style, {left:part.x+'px',top:part.y+'px'});
+  }
+  function paint(shot = frame?.draw(bounds())) {
+    if (!active() || home() || !shot) return;
+    draw(shot);
+    const current = document.activeElement?.dataset.objectId;
+    board.replaceChildren();
+    for (const part of shot.labels) {
+      const label = make('span',{'class':part.kind, 'aria-hidden':'true'},part.text);
+      position(label,part);
+      board.append(label);
+    }
+    for (const part of shot.buttons) {
+      const id = frame.at === undefined ? part.id : part.id+':'+frame.at;
+      const el = make('button',{'data-object-id':part.id,'aria-label':part.title},part.label);
+      el.disabled = !view.actions.some(a => a.targetId === id);
+      position(el,part);
+      Object.assign(el.style,{width:part.w+'px',height:part.h+'px'});
+      board.append(el);
+      if (current === part.id && shade.hidden && !el.disabled) el.focus({preventScroll:true});
+    }
+  }
+  function render(event, previous) {
+    const run = runAt(journal.state, place);
+    const done = run.status === 'complete';
+    view = describeRun(run);
+    const restored = !event && !done && run.steps.findLast(s => s.type !== 'hint')?.type === 'check';
+    frame = adapter(view,done,restored ? {type:'check'} : event,cursor);
+    const note = event?.type === 'hint' ? view.hint : frame.note;
+    Object.assign(surface.dataset,{voyagePlace:place, phase:run.status, seq:run.seq, hint:run.maxHint});
+    surface.setAttribute('aria-label',names(place)+' · '+tasks[place]);
+    find('.voyage-tools strong').textContent = names(place);
+    find('.voyage-status b').textContent = frame.count;
+    status.classList.remove('voyage-error');
+    status.textContent = note;
+    status.parentElement.scrollTop = 0;
+    board.setAttribute('aria-label',view.text);
+    board.setAttribute('role','group');
+    dock.replaceChildren();
+    if (done) {
+      const next = journeys.find(j => runAt(journal.state,j.placeId)?.status !== 'complete');
+      const button = next ? make('button',{'data-route-to':next.placeId},'Đến '+next.name+' →')
+        : make('button',{'data-route-to':'home'},'Về đảo nhà');
+      button.className = 'voyage-primary';
+      dock.append(button);
+    } else {
+      const controls = [['undo','↶ Lùi','Lùi một bước'],...frame.controls,['hint','Gợi ý']];
+      for (const [id,text,aria] of controls) {
+        const el = control(id, text, aria);
+        if (id === 'left' || id === 'right') {
+          el.disabled = !view.actions.some(a => a.type === 'move') ||
+            (id === 'left' ? frame.at === 0 : frame.at >= view.span-1);
+        } else el.disabled = !view.actions.some(a => a.type === id);
+        if (id === view.primary) el.className = 'voyage-primary';
+        dock.append(el);
+      }
+    }
+    paint();
+    const focus = previous && action(previous);
+    const first = find('.voyage-primary:not(:disabled)') ?? board.querySelector('button:not(:disabled)');
+    if (!surface.contains(document.activeElement) || !previous || document.activeElement.disabled)
+      (focus && !focus.disabled ? focus : first ?? action('home')).focus({preventScroll:true});
+  }
+  const observer = new ResizeObserver(() => {
+    const panel = status.parentElement;
+    panel.tabIndex = panel.scrollHeight > panel.clientHeight ? 0 : -1;
+    paint();
+  });
+  for (const node of [surface,head,dock]) observer.observe(node);
+
+  function warn(id,text) {
+    failed = id;
+    action('keep').hidden = id !== 'home';
+    message.textContent = text;
+    action('retry').hidden = false;
+    action('retry').focus();
+  }
+  async function go(id) {
+    if (disposed || !surface.isConnected) return;
+    if (id === place) return closeMap();
+    if (shade.hidden || !active()) compass();
+    cancel();
+    action('retry').hidden = true;
+    if (id === 'home') {
+      const error = journal.save(journal.prepare(id));
+      if (error) return warn(id,error);
+      return release();
+    }
+    const request = pending = new AbortController(), generation = revision;
+    const stale = () => request.signal.aborted || generation !== revision || disposed || !surface.isConnected;
+    message.textContent = 'Đang đến '+names(id)+'…';
+    let next, candidate;
+    try {
+      next = await load(id);
+      if (stale()) return;
+      candidate = journal.prepare(id);
+      if (!candidate) return warn(id,journal.error);
+      const run = runAt(candidate.next);
+      const model = next(describeRun(run),run.status === 'complete');
+      // Check the real view, not just the module download, before committing.
+      const shot = model.draw({width:surface.clientWidth,height:surface.clientHeight,top:0,bottom:0});
+      if (!shot.vertices?.length || !shot.vertices.every(Number.isFinite) || !model.note) throw Error();
+    } catch {
+      if (!stale()) warn(id,'Chưa mở được '+names(id)+'. Thử lại hoặc về đảo nhà nhé.');
+      return;
+    }
+    if (stale()) return;
+    const error = journal.save(candidate);
+    if (error) return warn(id,error);
+    pending = null;
+    place = id;
+    cursor = undefined;
+    adapter = next;
+    setCompass(false);
+    render();
+  }
+  function execute(type, targetId) {
+    const run = runAt(journal.state,place);
+    const event = type === 'move' ? {type,targetId} : {type};
+    const error = journal.act({runId:run.runId,expectedSeq:run.seq,...event});
+    if (error) return fail(error);
+    stopSpeech();
+    cursor = undefined;
+    audio.play(type === 'move' ? 'load' : type === 'check' ? (runAt(journal.state).status === 'complete' ? 'depart' : 'wait') : type);
+    render(event,type);
+  }
+  function click(e) {
+    const el = e.target.closest('button');
+    if (!active() || !el || !surface.contains(el) || el.disabled || el.hidden) return;
+    e.stopPropagation();
+    if (el.dataset.routeTo) {
+      // The next destination replaces the whistle/check at the same coordinates.
+      // A child's second tap belongs to the check, not to the next trip.
+      if (lastCheck && dock.contains(el) && e.detail && e.timeStamp-lastCheck.timeStamp < 400 &&
+          Math.hypot(e.clientX-lastCheck.clientX,e.clientY-lastCheck.clientY) < 24) return;
+      return go(el.dataset.routeTo);
+    }
+    const id = el.dataset.voyage;
+    if (id === 'keep' && failed === 'home') return release();
+    if (id === 'retry' && failed) return go(failed);
+    if (id === 'close') return closeMap();
+    if (id === 'sound' || id === 'music') {
+      const enabled = id === 'sound' ? audio.toggle() : audio.toggleMusic();
+      el.setAttribute('aria-pressed',String(enabled));
+      return;
+    }
+    if (!shade.hidden || home()) return;
+    if (id === 'home') return go('home');
+    if (id === 'map') return compass();
+    if (id === 'read') {
+      const text = find('.voyage-status').textContent;
+      const note = ' (Máy chưa có giọng Việt ngoại tuyến.)';
+      if (!readLocally(text) && !text.endsWith(note)) fail(status.textContent+note);
+      return;
+    }
+    if (id === 'left' || id === 'right') {
+      cursor = frame.at + (id === 'left' ? -1 : 1);
+      return render(null,id);
+    }
+    const obj = el.dataset.objectId;
+    if (obj) return execute('move',frame.at === undefined ? obj : obj+':'+frame.at);
+    if (id === 'check') lastCheck = {timeStamp:e.timeStamp,clientX:e.clientX,clientY:e.clientY};
+    const first = view.actions.find(a => a.type === id);
+    if (first) execute(first.type,first.targetId);
+  }
+  surface.addEventListener('click',click);
+  function key(e) {
+    if (e.repeat && ['Enter',' '].includes(e.key)) e.preventDefault();
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      if (!shade.hidden) closeMap();
+      else go('home');
+    }
+    if (e.key !== 'Tab' || e.ctrlKey || e.altKey || e.metaKey) return;
+    const panel = shade.hidden ? surface : shade;
+    const buttons = [...panel.querySelectorAll('button:not(:disabled),[tabindex="0"]')].filter(el => el.offsetWidth);
+    const at = buttons.indexOf(document.activeElement);
+    e.preventDefault();
+    buttons[(at+(e.shiftKey ? -1 : 1)+buttons.length)%buttons.length]?.focus();
+  }
+  // The legacy banner is behind the full-screen island. Use a native modal
+  // here so the same 15-minute reminder works with touch, keyboard and voice.
+  const reminder = document.getElementById('rest-reminder');
+  function rest(event) {
+    if (disposed || !root.isConnected || !reminder || !globalThis.HTMLDialogElement) return;
+    event.preventDefault();
+    if (reminder.querySelector('dialog[open]')) return;
+    const dialog = make('dialog',{'class':'voyage-rest','aria-labelledby':'rest-title'});
+    const later = make('button',{id:'rest-later','type':'button'},'Để lát nữa');
+    const leave = make('button',{id:'rest-save','type':'button'},'Lưu và nghỉ một chút');
+    const note = make('p',{id:'rest-title'},'Mình đã đi chơi một lúc rồi. Duỗi tay và cho mắt nghỉ nhé!');
+    dialog.append(note,leave,later);
+    reminder.replaceChildren(dialog);
+    reminder.hidden = false;
+    stopSpeech();
+    audio.pause(true);
+    later.onclick = () => dialog.close();
+    leave.onclick = () => {
+      if (!event.detail.leave()) note.textContent = 'Chưa lưu được công trình. Con thử lại nhé.';
+    };
+    dialog.onclose = () => {
+      reminder.hidden = true;
+      dialog.remove();
+      if (!disposed) audio.pause(false);
+    };
+    dialog.showModal();
+  }
+  reminder?.addEventListener('voyage-rest',rest);
+  function dispose() {
+    reminder?.removeEventListener('voyage-rest',rest);
+    reminder?.querySelector('.voyage-rest[open]')?.close();
+    cancel();
+    observer.disconnect();
+    surface.removeEventListener('click',click);
+    release();
+    disposed = true;
+    audio.dispose();
+    surface.remove();
+  }
+  if (!journal.error && journal.state.location.placeId !== 'home') go(journal.state.location.placeId);
+  return {active, compass, go, key, dispose};
+}

@@ -75,7 +75,28 @@ export const cargoDefinition = freeze({
     'Thử gom mười thùng lẻ thành một bó rồi xếp tiếp nhé.'],
   worldEffect: 'raise-flag', grants: [], independent: false,
 });
-export const registry = freeze({ catalogVersion: 1, places, boards, objectives, lessons, definitions: [cargoDefinition] });
+export const bayDefinition = freeze({
+  missionId:'g2.kntt.b02.practice', questId:'g2.kntt.b02', boardId:board('01'),
+  objectiveId:objective('line'), skillId:'line', phase:'practice', family:'ray',
+  placeId:'turtle-bay', anchorId:'u2:turtle-bay:raft',
+  returnAnchor:landing('turtle-bay'), ruleVersion:1, contentVersion:1,
+  variants:[{variantId:'raft-1-plus-3', origin:0, step:1, count:6, start:1, jumps:3}],
+  hints:['Mỗi khoảng giữa hai vạch là một bước.', 'Đừng tính chỗ bè đang đứng.',
+    'Từ vạch 1, đếm ba khoảng về bên phải nhé.'],
+  worldEffect:'reach-shore', grants:[], independent:false,
+});
+export const bridgeDefinition = freeze({
+  missionId:'g2.kntt.b57.practice', questId:'g2.kntt.b57', boardId:board('11'),
+  objectiveId:objective('lengthcalc'), skillId:'lengthcalc', phase:'practice', family:'span',
+  placeId:'cloud-bridge', anchorId:'u2:cloud-bridge:planks',
+  returnAnchor:landing('cloud-bridge'), ruleVersion:1, contentVersion:1,
+  variants:[{variantId:'span-8', span:8, lengths:[3,5,4,4]}],
+  hints:['Đo từ vạch 0 tới vạch 8.', 'Hai mép ván phải chạm nhau.',
+    'Ván đầu dài 3 cm thì ván sau bắt đầu từ vạch 3.'],
+  worldEffect:'cross-bridge', grants:[], independent:false,
+});
+const definitions = [cargoDefinition, bayDefinition, bridgeDefinition];
+export const registry = freeze({ catalogVersion: 1, places, boards, objectives, lessons, definitions });
 
 const text = s => typeof s === 'string' && s.trim().length > 0;
 const sameKeys = (a, b) => bounded(a, b.length) && a.length === b.length &&
@@ -92,7 +113,7 @@ export function validateRegistry(data = registry) {
   assert(data.catalogVersion === 1, 'version');
   for (const [key, id, count] of [['places','placeId',11], ['boards','boardId',14],
     ['lessons','questId',75], ['objectives','objectiveId',Object.keys(skills).length],
-    ['definitions','missionId',1]]) {
+    ['definitions','missionId',definitions.length]]) {
     const rows = data[key];
     assert(bounded(rows, count) && rows.length === count && rows.every(row => token(row[id])) &&
       index(rows, id).size === count, key + ' count/duplicates');
@@ -154,12 +175,17 @@ export function validateRegistry(data = registry) {
       goals.get(def.objectiveId).skillId === def.skillId &&
       groups.get(q.boardId).places.includes(def.placeId) &&
       locations.get(def.placeId).anchorId === def.returnAnchor, 'definition links');
-    assert(fields(def, Object.keys(cargoDefinition)) &&
-      Object.keys(cargoDefinition).every(k => ['hints','variants','grants'].includes(k) ||
-        def[k] === cargoDefinition[k]), 'unknown definition');
+    const ref = definitions.find(d => d.missionId === def.missionId);
+    assert(ref && fields(def, Object.keys(ref)) &&
+      Object.keys(ref).every(k => ['hints','variants','grants'].includes(k) ||
+        def[k] === ref[k]), 'unknown definition');
     assert(bounded(def.hints, 3) && def.hints.length === 3 && def.hints.every(text) &&
       bounded(def.grants, 0) && sameKeys(def.variants.map(v => v.variantId),
-        cargoDefinition.variants.map(v => v.variantId)), 'definition data');
+        ref.variants.map(v => v.variantId)), 'definition data');
+    if (def.family !== 'cargo') {
+      assert(JSON.stringify(def.variants) === JSON.stringify(ref.variants), 'unsupported prototype variant');
+      continue;
+    }
     for (const v of def.variants) {
       assert(fields(v, ['variantId','initial','incoming']) && Number.isInteger(v.initial) &&
         v.initial >= 10 && Number.isInteger(v.incoming) && v.incoming >= 1 && v.incoming <= 9 &&

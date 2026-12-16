@@ -1,4 +1,4 @@
-import { journeys, openVoyage, runAt } from './voyage-store.js';
+import { journeys, openVoyage, runAt, currentKey } from './voyage-store.js';
 import { describeRun } from './mission.js';
 import { createTrainAudio } from '../wind-audio.js';
 import { cleanMathSpeech, stopSpeech } from '../speech.js';
@@ -21,11 +21,12 @@ function readLocally(text) {
 const views = {
   'wind-station':'station-view', 'turtle-bay':'bay-view', 'cloud-bridge':'bridge-view',
 };
-const names = id => journeys.find(p => p.placeId === id)?.name ?? 'Đảo Hạt Mầm';
+import { fieldMenu, nameOf as names } from './term1/menu.js';
+import { routeInfo, missions, routeKey } from './term1/catalog.js';
 const tasks = { 'turtle-bay':'Đưa Rùa qua vịnh', 'wind-station':'Chuyển hàng', 'cloud-bridge':'Ghép ván' };
 const retries = new Map();
 async function load(place) {
-  const name = views[place];
+  const name = routeInfo(place)?'term1/view':views[place];
   if (!name) throw Error('Unknown landing');
   const n = retries.get(place) ?? 0;
   try {
@@ -84,6 +85,7 @@ export function mountVoyage(root, slot, draw, canWrite, enter, updateTrail) {
   const head = find('.voyage-head'), dock = find('.voyage-dock'), board = find('.voyage-board');
   const shade = find('.voyage-shade'), status = find('.voyage-status span');
   const message = find('.voyage-compass span'), routes = find('.voyage-routes');
+  const menu=fieldMenu(routes,message,journal,make,go,compass);
   const bounds = () => ({
     width:surface.clientWidth, height:surface.clientHeight,
     top:head.offsetHeight, bottom:dock.offsetHeight,
@@ -164,6 +166,7 @@ export function mountVoyage(root, slot, draw, canWrite, enter, updateTrail) {
       button.disabled = !!journal.error;
       routes.append(button);
     }
+    menu.home();
     routes.append(make('button',{'data-route-to':'home'},'Về đảo nhà'));
     (routes.querySelector('button:not(:disabled)') || action('close')).focus();
   }
@@ -174,6 +177,7 @@ export function mountVoyage(root, slot, draw, canWrite, enter, updateTrail) {
   function paint(shot = frame?.draw(bounds())) {
     if (!active() || home() || !shot) return;
     draw(shot);
+    board.style.setProperty('--field-unit',shot.unit+'px');
     const current = document.activeElement?.dataset.objectId;
     board.replaceChildren();
     for (const part of shot.labels) {
@@ -185,6 +189,7 @@ export function mountVoyage(root, slot, draw, canWrite, enter, updateTrail) {
       const id = frame.at === undefined ? part.id : part.id+':'+frame.at;
       const el = make('button',{'data-object-id':part.id,'aria-label':part.title},part.label);
       el.disabled = !view.actions.some(a => a.targetId === id);
+      if(view.d) el.setAttribute('aria-pressed',String(!!view.scene.moves.find(m=>m.id===id)?.selected));
       position(el,part);
       Object.assign(el.style,{width:part.w+'px',height:part.h+'px'});
       board.append(el);
@@ -199,8 +204,10 @@ export function mountVoyage(root, slot, draw, canWrite, enter, updateTrail) {
     frame = adapter(view,done,restored ? {type:'check'} : event,cursor);
     const note = event?.type === 'hint' ? view.hint : frame.note;
     Object.assign(surface.dataset,{voyagePlace:place, phase:run.status, seq:run.seq, hint:run.maxHint});
-    surface.setAttribute('aria-label',names(place)+' · '+tasks[place]);
-    find('.voyage-tools strong').textContent = names(place);
+    if(view.d) surface.dataset.field=view.d.lessonRef;
+    else delete surface.dataset.field;
+    surface.setAttribute('aria-label',names(place)+' · '+(view.mode?.name??tasks[place]));
+    find('.voyage-tools strong').textContent = view.d ? view.d.lessonRef+' · '+view.mode.name : names(place);
     find('.voyage-status b').textContent = frame.count;
     status.classList.remove('voyage-error');
     status.textContent = note;
@@ -208,13 +215,23 @@ export function mountVoyage(root, slot, draw, canWrite, enter, updateTrail) {
     board.setAttribute('aria-label',view.text);
     board.setAttribute('role','group');
     dock.replaceChildren();
-    if (done) {
+    if (done && view.d) {
+      const next=missions.find(d=>d.questId===view.d.questId &&
+        (d.lesson!==36 || d.section===view.d.section) &&
+        runAt(journal.state,routeKey(d,view.mode))?.status!=='complete');
+      const button=next ? make('button',{'data-route-to':routeKey(next,view.mode)},'Tiếp: '+next.label) :
+        control('field-menu','Chọn việc');
+      button.className='voyage-primary';
+      dock.append(button);
+      if(next) dock.append(control('field-menu','Chọn việc'));
+    } else if (done) {
       const next = journeys.find(j => runAt(journal.state,j.placeId)?.status !== 'complete');
       const button = next ? make('button',{'data-route-to':next.placeId},'Đến '+next.name+' →')
         : make('button',{'data-route-to':'home'},'Về đảo nhà');
       button.className = 'voyage-primary';
       dock.append(button);
     } else {
+      if(view.d && run.seq>=190) dock.append(control('restart','Đổi đề'));
       const controls = [['undo','↶ Lùi','Lùi một bước'],...frame.controls,['hint','Gợi ý']];
       for (const [id,text,aria] of controls) {
         const el = control(id, text, aria);
@@ -228,7 +245,7 @@ export function mountVoyage(root, slot, draw, canWrite, enter, updateTrail) {
     }
     paint();
     const focus = previous && action(previous);
-    const first = find('.voyage-primary:not(:disabled)') ?? board.querySelector('button:not(:disabled)');
+    const first = dock.querySelector('.voyage-primary:not(:disabled)') ?? board.querySelector('button:not(:disabled)');
     if (!surface.contains(document.activeElement) || !previous || document.activeElement.disabled)
       (focus && !focus.disabled ? focus : first ?? action('home')).focus({preventScroll:true});
   }
@@ -246,9 +263,9 @@ export function mountVoyage(root, slot, draw, canWrite, enter, updateTrail) {
     action('retry').hidden = false;
     action('retry').focus();
   }
-  async function go(id) {
+  async function go(id,replace) {
     if (disposed || !surface.isConnected) return;
-    if (id === place) return closeMap();
+    if (id === place && !replace) return closeMap();
     if (shade.hidden || !active()) compass();
     cancel();
     action('retry').hidden = true;
@@ -257,6 +274,8 @@ export function mountVoyage(root, slot, draw, canWrite, enter, updateTrail) {
       if (error) return warn(id,error);
       return release();
     }
+    if(!replace && !runAt(journal.state,id) &&
+        journal.state.runs.filter(r=>r.status==='active').length>=3) return menu.replace(id);
     const request = pending = new AbortController(), generation = revision;
     const stale = () => request.signal.aborted || generation !== revision || disposed || !surface.isConnected;
     message.textContent = 'Đang đến '+names(id)+'…';
@@ -264,7 +283,7 @@ export function mountVoyage(root, slot, draw, canWrite, enter, updateTrail) {
     try {
       next = await load(id);
       if (stale()) return;
-      candidate = journal.prepare(id);
+      candidate = journal.prepare(id,replace);
       if (!candidate) return warn(id,journal.error);
       const run = runAt(candidate.next);
       const model = next(describeRun(run),run.status === 'complete');
@@ -299,12 +318,12 @@ export function mountVoyage(root, slot, draw, canWrite, enter, updateTrail) {
     const el = e.target.closest('button');
     if (!active() || !el || !surface.contains(el) || el.disabled || el.hidden) return;
     e.stopPropagation();
-    if (el.dataset.routeTo) {
+    if (el.dataset.routeTo || el.dataset.voyage==='field-menu') {
       // The next destination replaces the whistle/check at the same coordinates.
       // A child's second tap belongs to the check, not to the next trip.
       if (lastCheck && dock.contains(el) && e.detail && e.timeStamp-lastCheck.timeStamp < 400 &&
           Math.hypot(e.clientX-lastCheck.clientX,e.clientY-lastCheck.clientY) < 24) return;
-      return go(el.dataset.routeTo);
+      if(el.dataset.routeTo) return go(el.dataset.routeTo);
     }
     const id = el.dataset.voyage;
     if (id === 'keep' && failed === 'home') return release();
@@ -317,6 +336,8 @@ export function mountVoyage(root, slot, draw, canWrite, enter, updateTrail) {
     }
     if (!shade.hidden || home()) return;
     if (id === 'home') return go('home');
+    if(id==='field-menu') { compass();return menu.returnTo(place); }
+    if(id==='restart') { compass();return menu.replace(place,true); }
     if (id === 'map') return compass();
     if (id === 'read') {
       const text = find('.voyage-status').textContent;
@@ -388,6 +409,6 @@ export function mountVoyage(root, slot, draw, canWrite, enter, updateTrail) {
     audio.dispose();
     surface.remove();
   }
-  if (!journal.error && journal.state.location.placeId !== 'home') go(journal.state.location.placeId);
+  if (!journal.error && currentKey(journal.state) !== 'home') go(currentKey(journal.state));
   return {active, compass, go, key, dispose};
 }

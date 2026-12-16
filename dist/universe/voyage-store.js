@@ -1,81 +1,202 @@
-import { fields, bounded, freeze } from './contracts.js';
+import { fields, bounded, freeze, uint } from './contracts.js';
 import { registry } from './registry.js';
 import { createRun, validRun, transition } from './mission.js';
+import { fieldDefinition, missions, levels, routeInfo, routeKey } from './term1/catalog.js';
+import { fieldProblem } from './term1/rules.js';
 
-// Isolated P1 rehearsal. A completed run is the world change, not a v16
-// award, a second transaction, a grade, or a reason to upload a history.
+// P1 journeys and P2 fieldwork share the opt-in slot, never the profile.
 export const journeys = freeze(['turtle-bay','wind-station','cloud-bridge'].map(placeId => ({
   ...registry.places.find(p => p.placeId === placeId),
   missionId:registry.definitions.find(d => d.placeId === placeId).missionId,
   variants:registry.definitions.find(d => d.placeId === placeId).variants,
 })));
 const place = id => registry.places.find(p => p.placeId === id);
-const mission = id => registry.definitions.find(d => d.placeId === id);
-const landing = id => ({ placeId:id, anchorId:place(id).anchorId });
-export const runAt = (state,id = state.location.placeId) =>
-  state.runs.find(r => r.missionId === mission(id)?.missionId);
+const pilot = id => journeys.find(p=>p.placeId===id);
+const routeCount = missions.length*levels.length+journeys.length;
+const validKey = key => typeof key==='string' && (pilot(key) || routeInfo(key));
+export const runKey = r => fieldDefinition(r.missionId) ? routeKey(r,r) :
+  journeys.find(j=>j.missionId===r.missionId)?.placeId;
+const landing = key => {
+  const field=routeInfo(key);
+  const placeId=field?.d.placeId??key;
+  return {placeId,anchorId:place(placeId).anchorId,...(field?{route:key}:{})};
+};
+export const currentKey = data => data.location.route ?? data.location.placeId;
+export const runAt = (state,id=currentKey(state)) => state.runs.find(r => runKey(r)===id);
 const initial = slot => freeze({format:1, slot, location:landing('home'), runs:[]});
+const allowedSize = format => format===2?1500000:64000;
 
-export function validVoyage(data, slot) {
-  if (!fields(data,['format','slot','location','runs']) || data.format !== 1 ||
-      data.slot !== slot || !/^world-[123]$/.test(slot) ||
-      !fields(data.location,['placeId','anchorId']) || !bounded(data.runs,3)) return false;
-  const { placeId, anchorId } = data.location;
-  if (!place(placeId) || anchorId !== place(placeId).anchorId ||
-      !data.runs.every(r => validRun(r) && journeys.some(d => d.missionId === r.missionId &&
-        d.variants[0].variantId === r.variantId && r.seed === 0)) ||
-      new Set(data.runs.map(r => r.runId)).size !== data.runs.length ||
-      new Set(data.runs.map(r => r.missionId)).size !== data.runs.length) return false;
-  return placeId === 'home' || !!runAt(data);
+function validDate(stamp) {
+  if (!uint(stamp.checkedAtMs,253402300799999) || !Number.isInteger(stamp.offsetMinutes) ||
+    stamp.offsetMinutes < -720 || stamp.offsetMinutes > 840) return false;
+  const t=stamp.checkedAtMs+stamp.offsetMinutes*60000;
+  return uint(t,253402300799999) && new Date(t).toISOString().slice(0,10)===stamp.localDay;
+}
+const stampKeys=['checkedAtMs','localDay','offsetMinutes'];
+// A later abandoned practice must not erase an earlier independent result.
+// Only immutable completions for the same objective can precede a retirement.
+function validPredecessors(entry,runs) {
+  const f=routeInfo(entry.key), ids=entry.preceding;
+  if(!bounded(ids,routeCount) || ids.length!==new Set(ids).size) return false;
+  return ids.every(id=>f && runs.some(run=>run.runId===id && run.status==='complete' &&
+    fieldDefinition(run.missionId)?.objectiveId===f.d.objectiveId));
+}
+function validRecords(data) {
+  if (!bounded(data.stamps,routeCount) || !bounded(data.replaced,routeCount) ||
+      new Set(data.replaced.map(r=>r?.key)).size!==data.replaced.length) return false;
+  const checked=data.runs.filter(r=>fieldDefinition(r.missionId) && r.firstCheck!==null);
+  return data.stamps.length===checked.length &&
+    new Set(data.stamps.map(s=>s?.id)).size===checked.length &&
+    data.stamps.every(s=>fields(s,['id',...stampKeys]) && checked.some(r=>r.runId===s.id) && validDate(s)) &&
+    data.replaced.every(r=>fields(r,['key','maxHint','firstCheck','stamp','seed','preceding']) && validKey(r.key) &&
+      validPredecessors(r,data.runs) &&
+      uint(r.seed) && uint(r.maxHint,3) && [null,'incorrect'].includes(r.firstCheck) &&
+      (r.firstCheck && routeInfo(r.key) ? fields(r.stamp,stampKeys) && validDate(r.stamp) : r.stamp===null));
+}
+function validate(data,slot,known=new Set()) {
+  const v2=data?.format===2;
+  if (!fields(data,['format','slot','location','runs',...(v2?['stamps','replaced']:[])]) ||
+      !v2 && data.format!==1 || data.slot !== slot || !/^world-[123]$/.test(slot) ||
+      !fields(data.location,['placeId','anchorId',...(v2 && data.location?.route?['route']:[])]) ||
+      !bounded(data.runs,v2?routeCount:3)) return false;
+  const {placeId,anchorId,route}=data.location;
+  if (!place(placeId) || anchorId!==place(placeId).anchorId || route && routeInfo(route)?.d.placeId!==placeId) return false;
+  for(const r of data.runs) {
+    if (!known.has(r) && !validRun(r)) return false;
+    if (v2 && fieldDefinition(r.missionId)) continue;
+    if (!journeys.some(j=>j.missionId===r.missionId && j.variants[0].variantId===r.variantId && r.seed===0)) return false;
+  }
+  if (new Set(data.runs.map(r=>r.runId)).size!==data.runs.length ||
+      new Set(data.runs.map(runKey)).size!==data.runs.length ||
+      data.runs.filter(r=>r.status==='active').length>3 || v2 && !validRecords(data)) return false;
+  return currentKey(data)==='home' || !!runAt(data);
+}
+export const validVoyage=(data,slot)=>validate(data,slot);
+
+const problemOf=r=>fieldProblem(fieldDefinition(r.missionId),r.variantId,r.seed);
+function newSeed(state,key) {
+  const f=routeInfo(key);
+  if (!f) return 0;
+  const past=state.replaced?.find(item=>item.key===key);
+  const seen=new Set(state.runs.filter(r=>fieldDefinition(r.missionId)?.objectiveId===f.d.objectiveId)
+    .map(r=>problemOf(r).fingerprint));
+  for(const entry of state.replaced??[]) {
+    const other=routeInfo(entry.key);
+    if(other?.d.objectiveId===f.d.objectiveId)
+      seen.add(fieldProblem(other.d,other.v.variantId,entry.seed).fingerprint);
+  }
+  const first=past?(past.seed+1)>>>0:0;
+  for(let i=0;i<72;i++) {
+    const seed=(first+i)>>>0;
+    if (!seen.has(fieldProblem(f.d,f.v.variantId,seed).fingerprint)) return seed;
+  }
+  return first; // finite family exhausted: practice, not fresh evidence
 }
 
+// Never trust a stored independent boolean. Earlier encounters, including
+// abandoned and guided attempts, rule out fresh evidence on the same problem.
+export function observations(state) {
+  const seen=new Set(), out=[];
+  for (const run of state.runs) {
+    const key=runKey(run), f=routeInfo(key);
+    if (!f) continue;
+    const {fingerprint}=problemOf(run);
+    // The bounded retirement record retains only the latest seed. After
+    // any retirement, freshness on this objective cannot be established
+    // for newer work, but the already completed attempts are immutable.
+    const fresh=!seen.has(fingerprint) && !state.replaced.some(r=>
+      routeInfo(r.key)?.d.objectiveId===f.d.objectiveId && !r.preceding.includes(run.runId));
+    seen.add(fingerprint);
+    if (!run.firstCheck) continue;
+    const {id,...stamp}=state.stamps.find(s=>s.id===run.runId);
+    out.push({...stamp,runId:id,key,objectiveId:f.d.objectiveId,family:f.d.family,fingerprint,
+      context:f.v.level===2?'transfer':'practice',firstOutcome:run.firstCheck,maxHint:run.maxHint,
+      corrected:run.firstCheck==='incorrect' && run.status==='complete',
+      independent:fresh && f.v.level>0 && !run.maxHint && run.firstCheck==='correct'});
+  }
+  return out;
+}
+function now(id) {
+  const date=new Date(), checkedAtMs=date.getTime(), offsetMinutes=-date.getTimezoneOffset();
+  return {id,checkedAtMs,offsetMinutes,localDay:new Date(checkedAtMs+offsetMinutes*60000).toISOString().slice(0,10)};
+}
 const failed = 'Chưa lưu được. Mốc cũ vẫn nguyên. Con thử lại nhé.';
 const conflict = 'Chuyến đi đã đổi. Tải lại trang để tiếp tục nhé.';
 const invalid = 'Chưa đọc được chuyến đi. Dữ liệu cũ vẫn nguyên.';
-export function openVoyage(slot, canWrite, getStore = () => globalThis.localStorage) {
-  const key = 'vuontoan-pilot:vu-tru:' + slot;
-  let raw, state = initial(slot), error = '';
+export function openVoyage(slot,canWrite,getStore=()=>globalThis.localStorage) {
+  const key='vuontoan-pilot:vu-tru:'+slot;
+  let raw,state=initial(slot),error='';
   try {
-    raw = getStore().getItem(key);
-    if (raw !== null) {
-      if (raw.length > 64000) throw Error();
-      const data = JSON.parse(raw);
-      if (!validVoyage(data,slot)) throw Error();
-      state = freeze(data);
+    raw=getStore().getItem(key);
+    if(raw!==null) {
+      if(raw.length>allowedSize(2)) throw Error();
+      const data=JSON.parse(raw);
+      if(raw.length>allowedSize(data?.format) || !validVoyage(data,slot)) throw Error();
+      state=freeze(data);
     }
-  } catch { error = invalid; }
+  } catch { error=invalid; }
 
-  // Prepare first; no mutation while a destination's adapter is loading.
-  function prepare(id) {
-    if (error || id !== 'home' && !journeys.some(d => d.placeId === id)) return null;
-    const d = mission(id);
-    const runs = [...state.runs];
-    if (d && !runAt(state,id)) runs.push(createRun(d, {
-      runId:globalThis.crypto.randomUUID(), variantId:d.variants[0].variantId, seed:0,
-    }));
-    return freeze({source:state, next:{...state, location:landing(id), runs}});
+  // An explicit confirmation is required to retire a pending attempt. The
+  // first error and highest hint survive replacement, but not the old objects.
+  function prepare(id,replace) {
+    if(error || id!=='home' && !validKey(id)) return null;
+    const f=routeInfo(id);
+    let runs=[...state.runs], stamps=[...(state.stamps??[])], replaced=[...(state.replaced??[])];
+    const draft=()=>runs.filter(r=>r.status==='active');
+    const exists=runAt(state,id);
+    if(replace) {
+      const old=draft().find(r=>r.runId===replace);
+      if(!old || id==='home' || exists && old!==exists ||
+         (old===exists ? old.seq<190 || !f : draft().length<3)) return null;
+      const retired=runKey(old);
+      const prev=replaced.find(r=>r.key===retired);
+      const stamp=stamps.find(s=>s.id===old.runId);
+      const objective=routeInfo(retired)?.d.objectiveId;
+      const preceding=prev?.preceding??runs.filter(r=>objective && r.status==='complete' &&
+        fieldDefinition(r.missionId)?.objectiveId===objective).map(r=>r.runId);
+      const history={key:retired,preceding,maxHint:Math.max(prev?.maxHint??0,old.maxHint),
+        seed:old.seed,firstCheck:prev?.firstCheck??old.firstCheck,
+        stamp:prev?.stamp??(stamp?Object.fromEntries(stampKeys.map(k=>[k,stamp[k]])):null)};
+      replaced=[...replaced.filter(r=>r.key!==retired),history];
+      stamps=stamps.filter(s=>s.id!==old.runId);
+      runs=runs.filter(r=>r!==old);
+    }
+    if(id!=='home' && (!exists || replace)) {
+      if(draft().length>=3) return null;
+      const d=f?.d??registry.definitions.find(d=>d.placeId===id);
+      const r=createRun(d,{runId:globalThis.crypto.randomUUID(),variantId:f?.v.variantId??d.variants[0].variantId,
+        seed:newSeed({...state,replaced},id)});
+      if(!r) return null;
+      runs.push(r);
+    }
+    const next={...state,location:landing(id),runs};
+    if(f || replace || state.format===2) Object.assign(next,{format:2,stamps,replaced});
+    return freeze({source:state,next});
   }
   function save(candidate) {
-    if (error) return error;
-    if (candidate?.source !== state || !validVoyage(candidate.next,slot)) return conflict;
+    if(error) return error;
+    if(candidate?.source!==state || !validate(candidate.next,slot,new Set(state.runs))) return conflict;
     try {
-      const store = getStore();
-      if (!canWrite() || store.getItem(key) !== raw) return conflict;
-      const serialized = JSON.stringify(candidate.next);
-      if (serialized.length > 64000) return failed;
-      if (serialized !== raw) store.setItem(key, serialized);
-      raw = serialized;
-      state = freeze(candidate.next);
+      const store=getStore();
+      if(!canWrite() || store.getItem(key)!==raw) return conflict;
+      const serialized=JSON.stringify(candidate.next);
+      if(serialized.length>allowedSize(candidate.next.format)) return failed;
+      if(serialized!==raw) store.setItem(key,serialized);
+      raw=serialized;
+      state=freeze(candidate.next);
       return '';
-    } catch { return failed; }
+    } catch {return failed;}
   }
   function act(action) {
-    const run = runAt(state);
-    if (!run) return conflict;
-    const result = transition(run,action);
-    if (!result.ok) return result.reason === 'event-limit' ?
-      'Còn ít bước. Mình hoàn tất chuyến này nhé.' : 'Chọn lại vật đang có nhé.';
-    return save({source:state, next:{...state, runs:state.runs.map(r => r === run ? result.run : r)}});
+    const run=runAt(state);
+    if(!run) return conflict;
+    const result=transition(run,action);
+    if(!result.ok) return result.reason==='event-limit'?
+      'Còn ít bước. Mình hoàn tất chuyến này nhé.':'Chọn lại vật đang có nhé.';
+    const next={...state,runs:state.runs.map(r=>r===run?result.run:r)};
+    if(fieldDefinition(run.missionId) && run.firstCheck===null && result.run.firstCheck!==null)
+      next.stamps=[...state.stamps,now(run.runId)];
+    return save({source:state,next});
   }
-  return { get state() { return state; }, error, prepare, save, act };
+  return {get state(){return state;},error,prepare,save,act};
 }

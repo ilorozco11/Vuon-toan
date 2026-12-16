@@ -1,5 +1,9 @@
 const { diorama } = await import('../diorama.js'+new URL(import.meta.url).search);
 const tones = {
+  'Vườn hạt':['#196d62','#e3f5c2','flower'],
+  'Đài Sao':['#3b487b','#e8e5ff','flower'],
+  'Xưởng gió':['#17668b','#d9f0ff','flag'],
+  'Hang nhạc':['#334b79','#dcf4ff','tree'],
   'Bến tàu':['#177488','#b3ebea','turtle'],
   'Cổng sao':['#375488','#d9e8fb','flower'],
   'Chợ đêm':['#b76439','#fff0bb','tree'],

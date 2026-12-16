@@ -1,5 +1,6 @@
 import { freeze, uint } from '../contracts.js';
-import { fieldDefinition } from './catalog.js';
+import { fieldDefinition } from '../fields.js';
+import { generate } from '../term2/generate.js';
 import { train } from './train.js';
 import { harvest } from './harvest.js';
 import { geometry } from './geometry.js';
@@ -12,12 +13,15 @@ const families = new Map([
 ]);
 
 export function fieldProblem(d,variantId,seed) {
-  if (!d || fieldDefinition(d.missionId) !== d || !uint(seed)) return null;
+  if (!d || fieldDefinition(d.missionId) !== d || !uint(seed) || (d.table && d.fixedSeed!==seed)) return null;
   const mode = d.variants.find(v => v.variantId === variantId);
   if (!mode) return null;
-  const family = families.get(d.kind) ?? train;
+  const family = d.lesson>36 ? generate : families.get(d.kind) ?? train;
   const problem = family(d.kind,mode.level,seed,d.lesson);
-  return freeze({...problem, mode, d, fingerprint:d.objectiveId+':'+problem.fingerprint});
+  // Same multiplication with rearranged operands is not fresh evidence.
+  const facts = d.lesson===75 && d.kind==='multmeaning'
+    ? 'multiply:'+ [problem.params.each,problem.params.groups].sort((a,b)=>a-b).join(':') : problem.fingerprint;
+  return freeze({...problem, mode, d, fingerprint:d.objectiveId+':'+facts});
 }
 
 // Only IDs cross the UI boundary. The transient stack contains snapshots built

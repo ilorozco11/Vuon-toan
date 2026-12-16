@@ -1,4 +1,7 @@
-import { boards, levels, missions, routeInfo, routeKey } from './catalog.js';
+import { boards as first } from './catalog.js';
+import { familyPages } from '../term2/family.js';
+import { boards as second, tables } from '../term2/catalog.js';
+import { levels, missions, routeInfo, routeKey } from '../fields.js';
 import { journeys, runAt, runKey, observations } from '../voyage-store.js';
 
 export const nameOf = id => {
@@ -7,8 +10,8 @@ export const nameOf = id => {
     journeys.find(p => p.placeId === id)?.name ?? 'Đảo Hạt Mầm';
 };
 
-export function fieldMenu(routes,message,journal,make,go,compass) {
-  let level=levels[0];
+export function fieldMenu(routes,message,journal,make,go,compass,services) {
+  let level=levels[0], boards=first;
   const clear = text => {routes.replaceChildren();message.textContent=text;};
   function add(text,subtitle,attrs,run) {
     const el=make('button',{'type':'button',...attrs},text);
@@ -23,6 +26,8 @@ export function fieldMenu(routes,message,journal,make,go,compass) {
     target?.focus({preventScroll:true});
     target?.scrollIntoView({block:'nearest'});
   };
+  const more=familyPages({add,focus,clear,routes,message,make},journal,go,compass,services);
+  const school=missions.filter(d=>!d.trip && !d.table);
   const status = d => runAt(journal.state,routeKey(d,level))?.status;
   const finished = rows => rows.every(d=>status(d)==='complete');
   const count = rows => rows.filter(d=>status(d)==='complete').length+'/'+rows.length+' việc';
@@ -39,7 +44,7 @@ export function fieldMenu(routes,message,journal,make,go,compass) {
     clear('Chọn bến rồi chọn việc. Không cần làm theo thứ tự.');
     add('← La bàn','',{},compass);
     for(const board of boards) {
-      const list=missions.filter(d=>d.boardId===board.boardId);
+      const list=school.filter(d=>d.boardId===board.boardId);
       const id=board.boardId.slice(-2);
       add(id+' · '+board.name,count(list),{'data-board':id},()=>lessons(board));
     }
@@ -49,20 +54,22 @@ export function fieldMenu(routes,message,journal,make,go,compass) {
   function lessons(board) {
     clear(board.name+' · Đổi cách chơi bằng ba nút phía dưới.');
     add('← Bảy bến','',{},catalogue);
-    const refs=new Set(missions.filter(d=>d.boardId===board.boardId).map(d=>d.lessonRef));
+    const refs=new Set(school.filter(d=>d.boardId===board.boardId).map(d=>d.lessonRef));
     for(const ref of refs) {
-      const list=missions.filter(d=>d.lessonRef===ref);
+      const list=school.filter(d=>d.lessonRef===ref);
       add(ref+' · '+list[0].title,finished(list)?'Đã xong':count(list),{'data-lesson':ref},()=>tasks(ref));
     }
     choices(()=>lessons(board));
     focus();
   }
   function tasks(ref,section) {
-    const list=missions.filter(d=>d.lessonRef===ref);
+    const list=school.filter(d=>d.lessonRef===ref);
     const board=boards.find(b=>b.boardId===list[0].boardId);
     clear(ref+' · '+list[0].title+'. '+(level.level?'Chưa rõ? Con có thể dùng gợi ý.':'Lượt thử, không tính tự làm. Chạm Gợi ý hai lần để xem mẫu.'));
     add(section?'← Bốn trạm':'← '+board.name,'',{},()=>section?tasks(ref):lessons(board));
     choices(()=>tasks(ref,section));
+    if(ref==='B75') add('Ngày mở vườn','Ba chặng',{'data-trip':'B75'},()=>more.trip('B75'));
+    if(tables.some(d=>d.lessonRef===ref)) add('Tập cả bảng','Từ 1 đến 10',{'data-table':ref},()=>table(ref));
     if (ref==='B36' && !section) {
       for(const name of new Set(list.map(d=>d.section))) {
         const members=list.filter(d=>d.section===name);
@@ -79,6 +86,15 @@ export function fieldMenu(routes,message,journal,make,go,compass) {
         const b=add(d.label,note,{'data-mission':d.missionId},()=>go(id));
         if(!primary && !finished([d])) {b.className='voyage-primary';primary=true;}
       }
+    }
+    focus();
+  }
+  function table(ref) {
+    clear('Chọn từng lượt. Tự làm với dữ kiện đã gặp là ôn lại đề cũ.');
+    add('← '+ref,'',{},()=>tasks(ref));
+    for(const d of tables.filter(d=>d.lessonRef===ref)) {
+      const key=routeKey(d,d.variants[0]),r=runAt(journal.state,key);
+      add(d.label,r?.status==='complete'?'Đã xong':r?'Làm tiếp':'Tự làm',{'data-fact':d.table},()=>go(key));
     }
     focus();
   }
@@ -102,7 +118,12 @@ export function fieldMenu(routes,message,journal,make,go,compass) {
   }
   function home() {
     if(journal.error) return;
-    add('Khám phá học kỳ I','7 bến · 36 bài',{'data-voyage':'term1'},catalogue);
+    add('Khám phá học kỳ I','7 bến · 36 bài',{'data-voyage':'term1'},()=>{boards=first;catalogue();});
+    add('Khám phá học kỳ II','7 bến · 39 bài',{'data-voyage':'term2'},()=>{boards=second;catalogue();});
+    add('Chuyến lớn','Tàu, đèn và mở vườn',{'data-voyage':'trips'},more.chooseTrip);
+    add('Xưởng sáng tạo','Bày vườn và chạy thử',{'data-voyage':'studio'},()=>go('studio'));
+    add('Việc để nhớ lâu','Ôn theo dấu chân',{'data-voyage':'review'},more.review);
+    add('Góc phụ huynh','Sổ quan sát',{'data-voyage':'family'},more.family);
     for(const r of journal.state.runs.filter(r=>r.status==='active')) {
       const id=runKey(r),f=routeInfo(id);
       if(f) add('Tiếp '+nameOf(id),f.v.name,{'data-resume':id},()=>go(id));
@@ -111,7 +132,10 @@ export function fieldMenu(routes,message,journal,make,go,compass) {
   function returnTo(id) {
     const f=routeInfo(id);
     level=f.v;
+    boards=f.d.lesson<=36?first:second;
+    if(f.d.trip) return more.trip(f.d.trip);
+    if(f.d.table) return table(f.d.lessonRef);
     tasks(f.d.lessonRef,f.d.lesson===36?f.d.section:undefined);
   }
-  return {home,replace,returnTo};
+  return {home,replace,returnTo,trip:more.trip,review:more.review};
 }

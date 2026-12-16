@@ -1,5 +1,6 @@
 import { journeys, openVoyage, runAt, currentKey } from './voyage-store.js';
-import { describeRun } from './mission.js';
+import { rehearsal } from './term2/recall.js';
+import { describeRun, transition } from './mission.js';
 import { createTrainAudio } from '../wind-audio.js';
 import { cleanMathSpeech, stopSpeech } from '../speech.js';
 
@@ -21,12 +22,15 @@ function readLocally(text) {
 const views = {
   'wind-station':'station-view', 'turtle-bay':'bay-view', 'cloud-bridge':'bridge-view',
 };
+import { openStudio, validStudio } from './term2/studio.js';
+import { familyOptions } from './term2/family-options.js';
+import { journey, parade } from './term2/trips.js';
 import { fieldMenu, nameOf as names } from './term1/menu.js';
-import { routeInfo, missions, routeKey } from './term1/catalog.js';
+import { routeInfo, missions, routeKey } from './fields.js';
 const tasks = { 'turtle-bay':'Đưa Rùa qua vịnh', 'wind-station':'Chuyển hàng', 'cloud-bridge':'Ghép ván' };
 const retries = new Map();
 async function load(place) {
-  const name = routeInfo(place)?'term1/view':views[place];
+  const name = place==='studio' || routeInfo(place)?'term1/view':views[place];
   if (!name) throw Error('Unknown landing');
   const n = retries.get(place) ?? 0;
   try {
@@ -85,7 +89,16 @@ export function mountVoyage(root, slot, draw, canWrite, enter, updateTrail) {
   const head = find('.voyage-head'), dock = find('.voyage-dock'), board = find('.voyage-board');
   const shade = find('.voyage-shade'), status = find('.voyage-status span');
   const message = find('.voyage-compass span'), routes = find('.voyage-routes');
-  const menu=fieldMenu(routes,message,journal,make,go,compass);
+  const studio=openStudio(slot,canWrite);
+  const options=familyOptions(slot,surface,canWrite);
+  let tripId,slide=0,practice=null;
+  const menu=fieldMenu(routes,message,journal,make,go,compass,{
+    options:()=>options,workshop:()=>({studio,valid:validStudio}),
+    ride:(trip,key)=>{tripId=trip;return go(key);},
+  });
+  function tripFor(key) {
+    return journey(journal.state,tripId)?.stops.some(s=>s.key===key)?tripId:routeInfo(key)?.d.trip;
+  }
   const bounds = () => ({
     width:surface.clientWidth, height:surface.clientHeight,
     top:head.offsetHeight, bottom:dock.offsetHeight,
@@ -129,7 +142,7 @@ export function mountVoyage(root, slot, draw, canWrite, enter, updateTrail) {
     hidden = [];
     board.replaceChildren();
     dock.replaceChildren();
-    view = frame = adapter = lastCheck = null;
+    view = frame = adapter = lastCheck = practice = null;
     hub();
     const target = sender?.isConnected && sender.offsetWidth && sender !== document.body ?
       sender : root.querySelector('[data-act=trail-map]');
@@ -176,7 +189,7 @@ export function mountVoyage(root, slot, draw, canWrite, enter, updateTrail) {
   }
   function paint(shot = frame?.draw(bounds())) {
     if (!active() || home() || !shot) return;
-    draw(shot);
+    draw(options.reduced ? {...shot,motion:null}:shot);
     board.style.setProperty('--field-unit',shot.unit+'px');
     const current = document.activeElement?.dataset.objectId;
     board.replaceChildren();
@@ -196,8 +209,56 @@ export function mountVoyage(root, slot, draw, canWrite, enter, updateTrail) {
       if (current === part.id && shade.hidden && !el.disabled) el.focus({preventScroll:true});
     }
   }
+  // Free work and celebration replays share the existing WebGL renderer
+  // and controls. Neither of them calls the learning journal's act().
+  function renderExtra(previous) {
+    const show=place.startsWith('show:');
+    view=show?parade(journey(journal.state,place.slice(5)),slide):studio.view();
+    frame=adapter(view,false);
+    Object.assign(surface.dataset,{voyagePlace:place,phase:'playing',field:show?'Chuyến lớn':'Xưởng'});
+    delete surface.dataset.seq;
+    delete surface.dataset.hint;
+    surface.setAttribute('aria-label',view.prompt);
+    find('.voyage-tools strong').textContent=show?'Chuyến lớn':'Xưởng';
+    find('.voyage-status b').textContent=frame.count;
+    status.classList.remove('voyage-error');
+    status.textContent=frame.note;
+    status.parentElement.scrollTop=0;
+    board.setAttribute('aria-label',view.text);
+    board.setAttribute('role','group');
+    dock.replaceChildren();
+    for(const entry of view.dock) {
+      const el=control('extra-'+entry.id,entry.label,entry.title||entry.label);
+      el.dataset.extra=entry.id;
+      el.disabled=!!entry.disabled;
+      if(entry.primary) el.className='voyage-primary';
+      dock.append(el);
+    }
+    paint();
+    const old=previous && action('extra-'+previous);
+    const first=dock.querySelector('.voyage-primary:not(:disabled)') ?? board.querySelector('button:not(:disabled)') ??
+      dock.querySelector('button:not(:disabled)') ?? action('map');
+    if(!previous || !surface.contains(document.activeElement) || document.activeElement.disabled)
+      (old && !old.disabled?old:first).focus({preventScroll:true});
+  }
+  function extra(id) {
+    if(place.startsWith('show:')) {
+      if(id==='return-trip') {
+        compass();
+        return menu.trip(place.slice(5));
+      }
+      if(id!=='advance') return;
+      slide=(slide+1)%3;
+    } else {
+      const err=studio.act(id);
+      if(err) return fail(err);
+    }
+    stopSpeech();
+    audio.play('load');
+    renderExtra(id);
+  }
   function render(event, previous) {
-    const run = runAt(journal.state, place);
+    const run = practice?.run ?? runAt(journal.state, place);
     const done = run.status === 'complete';
     view = describeRun(run);
     const restored = !event && !done && run.steps.findLast(s => s.type !== 'hint')?.type === 'check';
@@ -208,14 +269,23 @@ export function mountVoyage(root, slot, draw, canWrite, enter, updateTrail) {
     else delete surface.dataset.field;
     surface.setAttribute('aria-label',names(place)+' · '+(view.mode?.name??tasks[place]));
     find('.voyage-tools strong').textContent = view.d ? view.d.lessonRef+' · '+view.mode.name : names(place);
-    find('.voyage-status b').textContent = frame.count;
+    find('.voyage-status b').textContent = (practice?
+      (practice.old?'Ôn đề cũ':'Ôn thêm')+' · Không lưu. ':'')+frame.count;
     status.classList.remove('voyage-error');
     status.textContent = note;
     status.parentElement.scrollTop = 0;
     board.setAttribute('aria-label',view.text);
     board.setAttribute('role','group');
     dock.replaceChildren();
-    if (done && view.d) {
+    if (done && practice) {
+      const again=control('again','Ôn tiếp');
+      again.className='voyage-primary';
+      dock.append(again,control('map-review','Chọn việc'));
+    } else if (done && tripFor(place)) {
+      const back=control('field-menu','Chặng tiếp theo');
+      back.className='voyage-primary';
+      dock.append(back);
+    } else if (done && view.d) {
       const next=missions.find(d=>d.questId===view.d.questId &&
         (d.lesson!==36 || d.section===view.d.section) &&
         runAt(journal.state,routeKey(d,view.mode))?.status!=='complete');
@@ -231,7 +301,7 @@ export function mountVoyage(root, slot, draw, canWrite, enter, updateTrail) {
       button.className = 'voyage-primary';
       dock.append(button);
     } else {
-      if(view.d && run.seq>=190) dock.append(control('restart','Đổi đề'));
+      if(view.d && run.seq>=190) dock.append(control(practice?'again':'restart','Đổi đề'));
       const controls = [['undo','↶ Lùi','Lùi một bước'],...frame.controls,['hint','Gợi ý']];
       for (const [id,text,aria] of controls) {
         const el = control(id, text, aria);
@@ -270,22 +340,39 @@ export function mountVoyage(root, slot, draw, canWrite, enter, updateTrail) {
     cancel();
     action('retry').hidden = true;
     if (id === 'home') {
+      if(place==='studio' && currentKey(journal.state)==='home') return release();
       const error = journal.save(journal.prepare(id));
       if (error) return warn(id,error);
       return release();
     }
-    if(!replace && !runAt(journal.state,id) &&
+    const workshop=id==='studio',show=id.startsWith('show:') && journey(journal.state,id.slice(5));
+    if(show && !show.ready) return menu.trip(show.id);
+    if(workshop && studio.error) return warn(id,studio.error);
+    const replay=id.startsWith('practice:');
+    if(!workshop && !show && !replay && !replace && !runAt(journal.state,id) &&
         journal.state.runs.filter(r=>r.status==='active').length>=3) return menu.replace(id);
     const request = pending = new AbortController(), generation = revision;
     const stale = () => request.signal.aborted || generation !== revision || disposed || !surface.isConnected;
     message.textContent = 'Đang đến '+names(id)+'…';
     let next, candidate;
     try {
-      next = await load(id);
+      next = await load(workshop || show || replay ? 'studio' : id);
       if (stale()) return;
-      candidate = journal.prepare(id,replace);
+      if(workshop || show) {
+        const v=show?parade(show,0):studio.view();
+        const shot=next(v,false).draw({width:surface.clientWidth,height:surface.clientHeight,top:0,bottom:0});
+        if (!shot.vertices?.length || !shot.vertices.every(Number.isFinite)) throw Error();
+        pending=null;
+        practice=null;
+        slide=0;
+        place=id;
+        adapter=next;
+        setCompass(false);
+        return renderExtra();
+      }
+      candidate = replay?rehearsal(journal.state,id,place===id && practice?practice.run.seed+1:0):journal.prepare(id,replace);
       if (!candidate) return warn(id,journal.error);
-      const run = runAt(candidate.next);
+      const run = replay?candidate.run:runAt(candidate.next);
       const model = next(describeRun(run),run.status === 'complete');
       // Check the real view, not just the module download, before committing.
       const shot = model.draw({width:surface.clientWidth,height:surface.clientHeight,top:0,bottom:0});
@@ -295,9 +382,10 @@ export function mountVoyage(root, slot, draw, canWrite, enter, updateTrail) {
       return;
     }
     if (stale()) return;
-    const error = journal.save(candidate);
+    const error = replay?null:journal.save(candidate);
     if (error) return warn(id,error);
     pending = null;
+    practice=replay?candidate:null;
     place = id;
     cursor = undefined;
     adapter = next;
@@ -305,20 +393,27 @@ export function mountVoyage(root, slot, draw, canWrite, enter, updateTrail) {
     render();
   }
   function execute(type, targetId) {
-    const run = runAt(journal.state,place);
+    const run = practice?.run ?? runAt(journal.state,place);
     const event = type === 'move' ? {type,targetId} : {type};
-    const error = journal.act({runId:run.runId,expectedSeq:run.seq,...event});
-    if (error) return fail(error);
+    const op={runId:run.runId,expectedSeq:run.seq,...event};
+    if(practice) {
+      const result=transition(run,op);
+      if(!result.ok) return fail('Chọn lại vật đang có nhé.');
+      practice.run=result.run;
+    } else {
+      const error=journal.act(op);
+      if(error) return fail(error);
+    }
     stopSpeech();
     cursor = undefined;
-    audio.play(type === 'move' ? 'load' : type === 'check' ? (runAt(journal.state).status === 'complete' ? 'depart' : 'wait') : type);
+    audio.play(type === 'move' ? 'load' : type === 'check' ? ((practice?.run??runAt(journal.state)).status === 'complete' ? 'depart' : 'wait') : type);
     render(event,type);
   }
   function click(e) {
     const el = e.target.closest('button');
     if (!active() || !el || !surface.contains(el) || el.disabled || el.hidden) return;
     e.stopPropagation();
-    if (el.dataset.routeTo || el.dataset.voyage==='field-menu') {
+    if (el.dataset.routeTo || ['field-menu','again','map-review'].includes(el.dataset.voyage)) {
       // The next destination replaces the whistle/check at the same coordinates.
       // A child's second tap belongs to the check, not to the next trip.
       if (lastCheck && dock.contains(el) && e.detail && e.timeStamp-lastCheck.timeStamp < 400 &&
@@ -336,7 +431,13 @@ export function mountVoyage(root, slot, draw, canWrite, enter, updateTrail) {
     }
     if (!shade.hidden || home()) return;
     if (id === 'home') return go('home');
-    if(id==='field-menu') { compass();return menu.returnTo(place); }
+    if(id==='again' && practice) return go(place,true);
+    if(id==='map-review') {compass();return menu.review();}
+    if(id==='field-menu') {
+      compass();
+      const target=tripFor(place);
+      return target?menu.trip(target):menu.returnTo(place);
+    }
     if(id==='restart') { compass();return menu.replace(place,true); }
     if (id === 'map') return compass();
     if (id === 'read') {
@@ -345,6 +446,7 @@ export function mountVoyage(root, slot, draw, canWrite, enter, updateTrail) {
       if (!readLocally(text) && !text.endsWith(note)) fail(status.textContent+note);
       return;
     }
+    if(place==='studio' || place.startsWith('show:')) return extra(el.dataset.objectId??el.dataset.extra);
     if (id === 'left' || id === 'right') {
       cursor = frame.at + (id === 'left' ? -1 : 1);
       return render(null,id);
@@ -405,6 +507,8 @@ export function mountVoyage(root, slot, draw, canWrite, enter, updateTrail) {
     observer.disconnect();
     surface.removeEventListener('click',click);
     release();
+    studio.dispose();
+    options.dispose();
     disposed = true;
     audio.dispose();
     surface.remove();

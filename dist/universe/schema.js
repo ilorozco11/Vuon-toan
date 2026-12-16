@@ -1,4 +1,4 @@
-import { fieldDefinition } from './term1/catalog.js';
+import { fieldDefinition } from './fields.js';
 import { registry } from './registry.js';
 import { bounded, fields, record, uint } from './contracts.js';
 import { validRun, describeRun } from './mission.js';

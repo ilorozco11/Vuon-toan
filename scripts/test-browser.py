@@ -20,7 +20,7 @@ try:
  else:raise RuntimeError('Browser server did not become ready')
  env={**os.environ,'BASE_URL':url}
  island_suites=[
-  'universe-browser.py','universe-term1-browser.py','island-hud-browser.py','exploration-browser.py','harbor-browser.py',
+  'universe-browser.py','universe-term1-browser.py','universe-hkii-browser.py','universe-atelier-browser.py','island-hud-browser.py','exploration-browser.py','harbor-browser.py',
   'archipelago-browser.py','mobile-study-ux-browser.py','place-value-hints-browser.py',
  ]
  suites=island_suites if os.environ.get('ISLAND_BROWSER_ONLY')=='1' else [
@@ -48,7 +48,7 @@ try:
     suites=[]
    browser.close()
  for suite in suites:
-  env['BASE_URL']=url if suite in ('universe-browser.py','universe-term1-browser.py','island-3d-browser.py','wind-train-browser.py','featured-journey-browser.py','island-draft-browser.py','mobile-study-ux-browser.py','place-value-hints-browser.py') else url+'/?view=camp'
+  env['BASE_URL']=url if suite in ('universe-browser.py','universe-term1-browser.py','universe-hkii-browser.py','universe-atelier-browser.py','island-3d-browser.py','wind-train-browser.py','featured-journey-browser.py','island-draft-browser.py','mobile-study-ux-browser.py','place-value-hints-browser.py') else url+'/?view=camp'
   print('Running '+suite,flush=True)
   result=subprocess.run([sys.executable,'-u',str(root/'tests'/suite)],env=env,cwd=root,timeout=600,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
   print(result.stdout,flush=True);(artifacts/(suite+'.log')).write_text(result.stdout)

@@ -2,7 +2,7 @@ import { bayRules, bridgeRules } from './shore-rules.js';
 import { cargoRules } from './cargo.js';
 import { bounded, fields, freeze, token, uint } from './contracts.js';
 import { fieldRules } from './term1/rules.js';
-import { fieldDefinition } from './term1/catalog.js';
+import { fieldDefinition } from './fields.js';
 import { registry } from './registry.js';
 
 // Pin by mission, content AND rule version. Never fall back to the latest
@@ -19,7 +19,7 @@ function legalEvent(step, extra = []) {
 
 export function createRun(def, options) {
   if (!def || (!registry.definitions.includes(def) && fieldDefinition(def.missionId) !== def) || !fields(options, ['runId','variantId','seed']) ||
-    !token(options.runId) || !uint(options.seed) ||
+    !token(options.runId) || !uint(options.seed) || (def.table && def.fixedSeed!==options.seed) ||
     !def.variants.some(v => v.variantId === options.variantId)) return null;
   const { missionId, ruleVersion, contentVersion, returnAnchor } = def;
   return freeze({ ...options, missionId, ruleVersion, contentVersion, returnAnchor,

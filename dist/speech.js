@@ -3,7 +3,7 @@ const UNITS={mm:'mi-li-mét',cm:'xen-ti-mét',dm:'đề-xi-mét',km:'ki-lô-mét
 
 export function cleanMathSpeech(input,{context='auto'}={}){
   let text=String(input||'').replace(EMOJI,' ').replace(/\s+/g,' ').trim();
-  if(context==='time'||context==='auto'&&(/(?:giờ|đồng hồ|kim)/i.test(text)||/^\d{1,2}:\d{2}$/.test(text)))text=text.replace(/\b(1[0-2]|[1-9]):([0-5]\d)\b/g,'$1 giờ $2 phút');
+  if(context==='time'||context==='auto'&&(/(?:giờ|đồng hồ|kim)/i.test(text)||/^\d{1,2}:\d{2}$/.test(text)))text=text.replace(/\b([01]?\d|2[0-3]):([0-5]\d)\b/g,(_,h,m)=>Number(h)+' giờ '+m+' phút');
   text=text.replace(/(\d)\s*[−-]\s*(\d)/g,'$1 trừ $2')
     .replace(/(\d)\s*\+\s*(\d)/g,'$1 cộng $2')
     .replace(/(\d)\s*[×x]\s*(\d)/gi,'$1 nhân $2')

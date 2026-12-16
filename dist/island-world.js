@@ -227,7 +227,7 @@ export function createIslandView(onLoss) {
         yaw = Math.PI / 4 - (camera.rotation * Math.PI) / 2;
       if (journey) {
         const { path, start, arrive } = journey;
-        const step = Math.max(0, (now - start) / Math.min(155, 2000 / path.length));
+        const step = reduced ? path.length : Math.max(0, (now - start) / Math.min(155, 2000 / path.length));
         if (step >= path.length - 1) {
           Object.assign(actor, path.at(-1));
           move(actor);
@@ -313,7 +313,19 @@ export function createIslandView(onLoss) {
       stage?.querySelector('[data-route]')?.remove();
       if (stage) stage.dataset.rabbit = [actor.x,actor.y].join(',');
     }
-    return { attach, stop, dispose, go, refresh, setCargo, pauseWalk };
+    function setReduced(value) {
+      if (disposed || reduced === value) return;
+      reduced = value;
+      if (reduced) {
+        cancelAnimationFrame(frame);
+        frame = firstEffect = 0;
+        if (closeUp?.motion) closeUp = { ...closeUp, motion: null };
+      }
+      // Finish an in-flight walk (including its arrival callback), or
+      // restart the single RAF loop without replacing the WebGL context.
+      paint(performance.now());
+    }
+    return { attach, stop, dispose, go, refresh, setCargo, pauseWalk, setReduced };
   } catch {
     gl?.getExtension('WEBGL_lose_context')?.loseContext();
     return null;

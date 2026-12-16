@@ -15,7 +15,7 @@ function valid(value,slot) {
     uint(value.lesson,75) && (!value.lesson || lessons.has(value.lesson));
 }
 
-export function familyOptions(slot,surface,canWrite,getStore=()=>globalThis.localStorage) {
+export function familyOptions(slot,surface,canWrite,getStore=()=>globalThis.localStorage,onMotion=()=>{}) {
   let state={format:1,slot,large:false,reduced:false,restMinutes:15,lesson:0};
   const key=typeof slot==='string' && /^world-[123]$/.test(slot) ? 'vuontoan-pilot:prefs:'+slot : null;
   const unavailable='Chưa đọc được tùy chọn. Giữ nguyên dữ liệu cũ.';
@@ -34,6 +34,7 @@ export function familyOptions(slot,surface,canWrite,getStore=()=>globalThis.loca
   const data=surface.dataset;
   function apply() {
     data.restMinutes=String(state.restMinutes);
+    onMotion(state.reduced);
     if(state.reduced) data.motion='reduced'; else delete data.motion;
     if(state.large) data.text='large'; else delete data.text;
   }

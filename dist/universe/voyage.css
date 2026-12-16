@@ -132,3 +132,37 @@
 #creative-island [data-text=large] .voyage-routes button,
 #creative-island [data-text=large] .family-note {font-size:clamp(17px,4.5vw,21px)}
 #creative-island [data-motion=reduced] * {animation:none!important;transition:none!important}
+
+/* The expedition starts in the island HUD. Its compact, older controls
+   must offer the same 48px targets as the compass and mission dock. */
+#creative-island[data-voyage][data-view] :is(.island-hud-top,.creative-camera,.trail-prompt) button {
+  min-height:48px;min-width:48px;
+}
+#creative-island[data-voyage]:has([data-motion=reduced]) *,
+#creative-island[data-voyage]:has([data-motion=reduced]) *::after {
+  animation:none!important;transition:none!important;
+}
+
+/* Keep instructions, controls and the play field separate even when
+   enlarging text. The place name is also the dialogue's accessible name. */
+.voyage-head { container:voyage-head / inline-size }
+.voyage-tools strong { flex:1 0 min-content }
+.voyage-compass,.voyage-status { min-width:0;overflow-wrap:anywhere }
+.voyage-routes { grid-template-columns:minmax(0,1fr) }
+@media(orientation:landscape) and (max-height:540px) {
+  .voyage-routes { grid-template-columns:repeat(2,minmax(0,1fr)) }
+}
+@container voyage-head (width < 19em) {
+  .voyage-tools strong { display:none }
+  .voyage-tools { justify-content:space-between }
+  #creative-island .voyage-tools button { padding-inline:4px }
+}
+
+/* Scale projected labels with the model, not the viewport width. A narrow
+   landscape bridge has much shorter planks than a wide desktop one. */
+#creative-island [data-voyage-place=cloud-bridge] .voyage-board button {
+  font-size:clamp(13px,calc(.5 * var(--field-unit)),23px);
+}
+#creative-island [data-voyage-place=turtle-bay] .voyage-board :is(button,.stone) {
+  font-size:clamp(14px,calc(.6 * var(--field-unit)),23px);
+}

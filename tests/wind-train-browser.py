@@ -32,13 +32,20 @@ def saved(page):
 
 
 with sync_playwright() as p:
-    browser = p.chromium.launch(headless=True, executable_path=os.environ.get(
-        'CHROMIUM_PATH', '/usr/bin/chromium' if os.path.exists('/usr/lib/chromium/chromium') else None),
-        args=['--no-sandbox', '--enable-unsafe-swiftshader'])
+    engine = os.environ.get('BROWSER_ENGINE', 'chromium')
+    assert engine in ('chromium','webkit')
+    options = {'executable_path': os.environ.get(engine.upper()+'_PATH')}
+    if engine == 'chromium':
+        if not options['executable_path'] and os.path.exists('/usr/lib/chromium/chromium'):
+            options['executable_path']='/usr/bin/chromium'
+        options['args']=['--no-sandbox','--enable-unsafe-swiftshader']
+    browser = getattr(p,engine).launch(headless=True,**options)
+    print('Ga Tàu Gió:',engine,browser.version)
     errors = []
     page = browser.new_page(viewport={'width': 390, 'height': 844}, has_touch=True, reduced_motion='reduce')
     page.set_default_timeout(7000)
     page.on('pageerror', lambda e: errors.append(str(e)))
+    page.route('https://fonts.googleapis.com/**',lambda r:r.fulfill(body='',content_type='text/css'))
     page.goto(URL)
     expect(page.locator('.island-mesh')).to_be_visible()
     expect(page.locator('[data-act=wind-go]')).to_have_count(0)

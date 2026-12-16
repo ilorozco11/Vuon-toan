@@ -2,6 +2,10 @@
 
 SPA tiếng Việt cho bé học Toán 2 cả năm. 84 bài, gồm 36 bài theo mục lục Kết nối tri thức tập 1 và 48 bài bổ sung; tiến độ lưu tại trình duyệt. Triển khai bằng Worker ESM, mở app trực tiếp không cần mật khẩu đăng nhập. Mã Hộ Chiếu vẫn bảo vệ bản sao tiến độ riêng của bé.
 
+## Vũ trụ lớp 2 (bản thử, mặc định tắt)
+
+Sau khi chạy `npm start`, mở [La bàn](http://localhost:4173/?pilot=vu-tru) → **Khám phá 10 vùng** để ghé từng bến, hoặc chọn học kỳ I/II để học ngay trên đảo. Bản thử có **75 bài trên 14 bảng**; đây không phải 84 bài của hồ sơ cũ. Nhật ký và xưởng thử chỉ lưu riêng trên máy, không theo Hộ Chiếu. [Hướng dẫn thử, sao lưu, kiểm tra và quay lui](docs/universe-p4.md).
+
 ## Phát triển và kiểm tra
 
 - `npm start`: trong môi trường portable, xem giao diện tại http://localhost:4173 (máy chủ tĩnh không có các API sao lưu/bưu thiếp).
@@ -22,7 +26,7 @@ Mục lục đối chiếu: https://vietjack.com/toan-2-ket-noi/index.jsp . Sác
 
 ## Dữ liệu và tương thích
 
-Giữ khóa `vuontoan-v1`, hiện dùng schema 11. Chuyển từ v1–v10 giữ sao, kết quả, ngày học, sổ kỹ năng, đảo/xưởng và phiên hợp lệ đang dở. Đảo v4/v5 cùng phiên nhiệm vụ đảo cũ được chép vào `legacyIsland` (chỉ tải xuống làm kỷ niệm); đảo đang chơi luôn bắt đầu lại với ba thế giới trống và `rulesVersion: 2`. Không quy đổi vật liệu, nhiệm vụ hay đồ chơi cũ thành quyền mở mới. Nhập sao lưu không khôi phục phiên đang dở.
+Giữ khóa `vuontoan-v1`, hiện dùng schema 16. Chuyển từ v1–v15 giữ sao, kết quả, ngày học, sổ kỹ năng, đảo/xưởng và phiên hợp lệ đang dở. Đảo v4/v5 cùng phiên nhiệm vụ đảo cũ được chép vào `legacyIsland` (chỉ tải xuống làm kỷ niệm); đảo đang chơi luôn bắt đầu lại với ba thế giới trống và `rulesVersion: 2`. Không quy đổi vật liệu, nhiệm vụ hay đồ chơi cũ thành quyền mở mới. Nhập tệp chỉ tiếp tục phiên hợp lệ từ v14 trở lên hoặc phiên học kỳ đủ điều kiện; không nhập liên kết đồng bộ của thiết bị cũ.
 
 Ghi bản cập nhật và bản kỷ niệm cùng một lần `localStorage.setItem`, không xóa bản cũ trước. Nếu không lưu được, chặn chơi với màn hình tải bản sao gốc/thử lưu lại; các sự kiện ẩn trang không ghi đè bản cũ. Nhập sao lưu cũng chỉ thay trạng thái trong RAM sau khi lưu thành công.
 
@@ -73,7 +77,7 @@ Mỗi chặng nhận 1 sao khi hoàn thành, 2 sao khi tự làm đúng 4–5 c�
 
 Mọi câu hỏi toán đều trả lời bằng chạm, không dùng ô nhập số. Cấp 1 (Khởi đầu) có 3 đáp án, cấp 2–3 có 4; câu nhị phân giữ 2. Các hoạt động khay chục/đếm cạnh cũng dùng nút chọn số. Sân chơi có 4 câu chọn + 2 hoạt động mỗi chặng, riêng Thám tử là 6 câu chọn. Cấp 1 nhận biết/tính trực tiếp; cấp 2 vận dụng một bước; cấp 3 mới có số bị che, quy luật, nhiều bước, đo từ vạch khác 0 và thời gian trôi qua. Ba vùng đảo tương ứng ba mức. Bài học/kiểm tra và luyện tự do dùng kiến thức cơ bản theo đúng chủ đề bài.
 
-question-policy.js quản lý lựa chọn, learning-session.js chuyển câu nhập số cũ sang chọn và đơn giản hóa câu chưa làm vượt cấp. Câu đã chấm, điểm, vật liệu, sao và mã chặng giữ nguyên. policyVersion trên câu hỏi bảo đảm chỉ chuyển một lần; schema lưu trữ hiện là 11.
+question-policy.js quản lý lựa chọn, learning-session.js chuyển câu nhập số cũ sang chọn và đơn giản hóa câu chưa làm vượt cấp. Câu đã chấm, điểm, vật liệu, sao và mã chặng giữ nguyên. policyVersion trên câu hỏi bảo đảm chỉ chuyển một lần; schema lưu trữ hiện là 16.
 
 
 ## Chữ to mặc định

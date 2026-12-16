@@ -5,15 +5,15 @@ import { createTrainAudio } from '../wind-audio.js';
 import { cleanMathSpeech, stopSpeech } from '../speech.js';
 
 // Explicit local voice or visible text only. Never fall back to a remote voice.
-function readLocally(text) {
+function readLocally(text,finish,context) {
   try {
-    stopSpeech();
     const synth = globalThis.speechSynthesis;
     const voice = synth?.getVoices().find(v => v.localService === true && /^vi(-|$)/i.test(v.lang));
     if (!voice) return false;
-    const line = new SpeechSynthesisUtterance(cleanMathSpeech(text));
+    const line = new SpeechSynthesisUtterance(cleanMathSpeech(text,{context}));
     line.voice = voice;
     line.lang = voice.lang;
+    line.onend = line.onerror = finish;
     synth.speak(line);
     return true;
   } catch { return false; }
@@ -22,6 +22,7 @@ function readLocally(text) {
 const views = {
   'wind-station':'station-view', 'turtle-bay':'bay-view', 'cloud-bridge':'bridge-view',
 };
+import { atlasView, destinations } from './atlas.js';
 import { openStudio, validStudio } from './term2/studio.js';
 import { familyOptions } from './term2/family-options.js';
 import { journey, parade } from './term2/trips.js';
@@ -32,13 +33,16 @@ const retries = new Map();
 async function load(place) {
   const name = place==='studio' || routeInfo(place)?'term1/view':views[place];
   if (!name) throw Error('Unknown landing');
-  const n = retries.get(place) ?? 0;
+  const n = retries.get(name) ?? 0;
   try {
-    // Browsers cache a failed module job. Bound fresh retries per place.
+    // Browsers cache a failed module job. Retry per module, not per lesson.
     const url = './'+name+'.js'+(n ? '?retry='+n : '');
     return (await import(url)).adapter;
   } catch (err) {
-    retries.set(place, Math.min(3,n+1));
+    // Reusing a failed specifier traps the learner even after reconnect.
+    // Concurrent misses share one module key. Only a deliberate action
+    // retries; no background traffic or self-repeating network requests.
+    retries.set(name, Math.max(n+1,retries.get(name) ?? 0));
     throw err;
   }
 }
@@ -54,7 +58,7 @@ const control = (name, label, aria=label) => make('button', {
 
 // Own the foreground and input only. The renderer, stage, camera and original
 // island DOM stay alive across all journeys, including the compass and back.
-export function mountVoyage(root, slot, draw, canWrite, enter, updateTrail) {
+export function mountVoyage(root, slot, draw, canWrite, enter, updateTrail, setReduced=()=>{}) {
   const journal = openVoyage(slot,canWrite);
   const surface = make('section',{'data-voyage-place':'home', role:'dialog','aria-modal':'true'});
   surface.hidden = true;
@@ -66,9 +70,12 @@ export function mountVoyage(root, slot, draw, canWrite, enter, updateTrail) {
         <button data-voyage="map" aria-label="La bàn">La bàn</button>
         <button data-voyage="read" aria-label="Nghe lại">Nghe</button>
       </div>
-      <div class="voyage-status" role="status" aria-atomic="true"><b></b> <span></span></div>
+      <div class="voyage-status" role="status" aria-atomic="true"><b></b> <span></span>
+        <small hidden>Máy chưa có giọng Việt ngoại tuyến.</small>
+      </div>
     </div>
     <div class="voyage-board"></div>
+    <i class="voyage-em" aria-hidden="true"></i>
     <div class="voyage-dock"></div>
     <div class="voyage-shade" hidden>
       <div class="voyage-compass" role="group" aria-label="La bàn">
@@ -88,22 +95,54 @@ export function mountVoyage(root, slot, draw, canWrite, enter, updateTrail) {
   const action = name => find('[data-voyage="'+name+'"]');
   const head = find('.voyage-head'), dock = find('.voyage-dock'), board = find('.voyage-board');
   const shade = find('.voyage-shade'), status = find('.voyage-status span');
+  const voiceNote=find('.voyage-status small');
   const message = find('.voyage-compass span'), routes = find('.voyage-routes');
   const studio=openStudio(slot,canWrite);
-  const options=familyOptions(slot,surface,canWrite);
+  const motionQuery=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
+  const applyMotion=local=>setReduced(local || !!motionQuery?.matches);
+  const options=familyOptions(slot,surface,canWrite,undefined,applyMotion);
+  const syncMotion=()=>setReduced(options.reduced);
+  motionQuery?.addEventListener?.('change',syncMotion);
   let tripId,slide=0,practice=null;
   const menu=fieldMenu(routes,message,journal,make,go,compass,{
-    options:()=>options,workshop:()=>({studio,valid:validStudio}),
+    cancel,options:()=>options,workshop:()=>({studio,valid:validStudio}),
     ride:(trip,key)=>{tripId=trip;return go(key);},
   });
   function tripFor(key) {
     return journey(journal.state,tripId)?.stops.some(s=>s.key===key)?tripId:routeInfo(key)?.d.trip;
   }
+  const em=find('.voyage-em');
   const bounds = () => ({
+    large:em.offsetWidth>21,
     width:surface.clientWidth, height:surface.clientHeight,
     top:head.offsetHeight, bottom:dock.offsetHeight,
   });
   let audio = createTrainAudio(), lastCheck;
+  // Pause the two local channels while speaking. A stale onend from an
+  // earlier prompt must not unmute a new prompt or the rest reminder.
+  let speaking=null;
+  function hush() {
+    voiceNote.hidden=true;
+    const resume=!!speaking;
+    speaking=null;
+    stopSpeech();
+    if(resume) audio.pause(false);
+  }
+  function narrate(text) {
+    hush();
+    const finish=()=>{
+      if(speaking!==finish) return;
+      speaking=null;
+      audio.pause(false);
+    };
+    speaking=finish;
+    audio.pause(true);
+    if(readLocally(text,finish,view?.d?.kind==='clock'?'time':'auto')) return true;
+    finish();
+    return false;
+  }
+  function visibility() { if(document.hidden && speaking) hush(); }
+  document.addEventListener('visibilitychange',visibility);
   const hub = () => updateTrail(id => runAt(journal.state,id)?.status);
   hub();
   let disposed = false, hidden = [], sender, revision = 0, pending = null, failed = null;
@@ -126,11 +165,12 @@ export function mountVoyage(root, slot, draw, canWrite, enter, updateTrail) {
     pending = null;
     failed = null;
     action('keep').hidden = true;
+    action('retry').hidden = true;
   }
   function release() {
     cancel();
     if (!active()) return;
-    stopSpeech();
+    hush();
     audio.dispose();
     if (surface.isConnected) audio = createTrainAudio();
     draw(null);
@@ -162,7 +202,7 @@ export function mountVoyage(root, slot, draw, canWrite, enter, updateTrail) {
     if (disposed) return;
     cancel();
     take();
-    stopSpeech();
+    hush();
     if (shade.hidden) beforeMap = document.activeElement;
     setCompass(true);
     message.textContent = journal.error || 'Chọn một điểm đến. Việc đang làm sẽ được giữ lại.';
@@ -191,6 +231,12 @@ export function mountVoyage(root, slot, draw, canWrite, enter, updateTrail) {
     if (!active() || home() || !shot) return;
     draw(options.reduced ? {...shot,motion:null}:shot);
     board.style.setProperty('--field-unit',shot.unit+'px');
+    // Diagram annotations share the coordinate system of a clock face,
+    // calendar or tile. Keep them inside that model. The corresponding
+    // description in the scrollable readout and the controls reflow in full.
+    const normal=Math.min(17,Math.max(14,surface.clientWidth*.038));
+    const ratio=em.offsetWidth/normal;
+    board.style.setProperty('--diagram-scale',String(Math.min(1,1.03/ratio)));
     const current = document.activeElement?.dataset.objectId;
     board.replaceChildren();
     for (const part of shot.labels) {
@@ -202,7 +248,7 @@ export function mountVoyage(root, slot, draw, canWrite, enter, updateTrail) {
       const id = frame.at === undefined ? part.id : part.id+':'+frame.at;
       const el = make('button',{'data-object-id':part.id,'aria-label':part.title},part.label);
       el.disabled = !view.actions.some(a => a.targetId === id);
-      if(view.d) el.setAttribute('aria-pressed',String(!!view.scene.moves.find(m=>m.id===id)?.selected));
+      if(view.d && !destinations.has(place)) el.setAttribute('aria-pressed',String(!!view.scene.moves.find(m=>m.id===id)?.selected));
       position(el,part);
       Object.assign(el.style,{width:part.w+'px',height:part.h+'px'});
       board.append(el);
@@ -213,13 +259,15 @@ export function mountVoyage(root, slot, draw, canWrite, enter, updateTrail) {
   // and controls. Neither of them calls the learning journal's act().
   function renderExtra(previous) {
     const show=place.startsWith('show:');
-    view=show?parade(journey(journal.state,place.slice(5)),slide):studio.view();
+    const atlas=destinations.has(place);
+    const section=atlas?'Khám phá':show?'Chuyến lớn':'Xưởng';
+    view=atlas?atlasView(place,journal.state,slide,options.lesson):show?parade(journey(journal.state,place.slice(5)),slide):studio.view();
     frame=adapter(view,false);
-    Object.assign(surface.dataset,{voyagePlace:place,phase:'playing',field:show?'Chuyến lớn':'Xưởng'});
+    Object.assign(surface.dataset,{voyagePlace:place,phase:'playing',field:section});
     delete surface.dataset.seq;
     delete surface.dataset.hint;
     surface.setAttribute('aria-label',view.prompt);
-    find('.voyage-tools strong').textContent=show?'Chuyến lớn':'Xưởng';
+    find('.voyage-tools strong').textContent=section;
     find('.voyage-status b').textContent=frame.count;
     status.classList.remove('voyage-error');
     status.textContent=frame.note;
@@ -242,7 +290,13 @@ export function mountVoyage(root, slot, draw, canWrite, enter, updateTrail) {
       (old && !old.disabled?old:first).focus({preventScroll:true});
   }
   function extra(id) {
-    if(place.startsWith('show:')) {
+    if(destinations.has(place)) {
+      if(id==='places') {compass();return menu.places();}
+      if(id==='begin') return go(view.launch);
+      if(view.scene.moves.some(m=>m.id===id)) return go(id);
+      if(id!=='try') return;
+      slide=(slide+1)%4;
+    } else if(place.startsWith('show:')) {
       if(id==='return-trip') {
         compass();
         return menu.trip(place.slice(5));
@@ -253,7 +307,7 @@ export function mountVoyage(root, slot, draw, canWrite, enter, updateTrail) {
       const err=studio.act(id);
       if(err) return fail(err);
     }
-    stopSpeech();
+    hush();
     audio.play('load');
     renderExtra(id);
   }
@@ -319,12 +373,12 @@ export function mountVoyage(root, slot, draw, canWrite, enter, updateTrail) {
     if (!surface.contains(document.activeElement) || !previous || document.activeElement.disabled)
       (focus && !focus.disabled ? focus : first ?? action('home')).focus({preventScroll:true});
   }
-  const observer = new ResizeObserver(() => {
+  const observer = new ResizeObserver(entries => {
     const panel = status.parentElement;
     panel.tabIndex = panel.scrollHeight > panel.clientHeight ? 0 : -1;
-    paint();
+    if(entries.some(e=>!panel.contains(e.target))) paint();
   });
-  for (const node of [surface,head,dock]) observer.observe(node);
+  for (const node of [surface,em,head,dock,status,voiceNote,find('.voyage-status b')]) observer.observe(node);
 
   async function go(id,replace) {
     // A retry must preserve the exact replacement the child confirmed,
@@ -342,26 +396,26 @@ export function mountVoyage(root, slot, draw, canWrite, enter, updateTrail) {
     cancel();
     action('retry').hidden = true;
     if (id === 'home') {
-      if(place==='studio' && currentKey(journal.state)==='home') return release();
+      if((place==='studio' || destinations.has(place)) && currentKey(journal.state)==='home') return release();
       const error = journal.save(journal.prepare(id));
       if (error) return warn(error);
       return release();
     }
-    const workshop=id==='studio',show=id.startsWith('show:') && journey(journal.state,id.slice(5));
+    const atlas=destinations.has(id),workshop=id==='studio',show=id.startsWith('show:') && journey(journal.state,id.slice(5));
     if(show && !show.ready) return menu.trip(show.id);
     if(workshop && studio.error) return warn(studio.error);
     const replay=id.startsWith('practice:');
-    if(!workshop && !show && !replay && !replace && !runAt(journal.state,id) &&
+    if(!atlas && !workshop && !show && !replay && !replace && !runAt(journal.state,id) &&
         journal.state.runs.filter(r=>r.status==='active').length>=3) return menu.replace(id);
     const request = pending = new AbortController(), generation = revision;
     const stale = () => request.signal.aborted || generation !== revision || disposed || !surface.isConnected;
     message.textContent = 'Đang đến '+names(id)+'…';
     let next, candidate;
     try {
-      next = await load(workshop || show || replay ? 'studio' : id);
+      next = await load(atlas || workshop || show || replay ? 'studio' : id);
       if (stale()) return;
-      if(workshop || show) {
-        const v=show?parade(show,0):studio.view();
+      if(atlas || workshop || show) {
+        const v=atlas?atlasView(id,journal.state,0,options.lesson):show?parade(show,0):studio.view();
         const shot=next(v,false).draw({width:surface.clientWidth,height:surface.clientHeight,top:0,bottom:0});
         if (!shot.vertices?.length || !shot.vertices.every(Number.isFinite)) throw Error();
         pending=null;
@@ -406,7 +460,7 @@ export function mountVoyage(root, slot, draw, canWrite, enter, updateTrail) {
       const error=journal.act(op);
       if(error) return fail(error);
     }
-    stopSpeech();
+    hush();
     cursor = undefined;
     audio.play(type === 'move' ? 'load' : type === 'check' ? ((practice?.run??runAt(journal.state)).status === 'complete' ? 'depart' : 'wait') : type);
     render(event,type);
@@ -443,12 +497,11 @@ export function mountVoyage(root, slot, draw, canWrite, enter, updateTrail) {
     if(id==='restart') { compass();return menu.replace(place,true); }
     if (id === 'map') return compass();
     if (id === 'read') {
-      const text = find('.voyage-status').textContent;
-      const note = ' (Máy chưa có giọng Việt ngoại tuyến.)';
-      if (!readLocally(text) && !text.endsWith(note)) fail(status.textContent+note);
+      const text = find('.voyage-status b').textContent.trim()+' '+status.textContent;
+      voiceNote.hidden=narrate(text);
       return;
     }
-    if(place==='studio' || place.startsWith('show:')) return extra(el.dataset.objectId??el.dataset.extra);
+    if(destinations.has(place) || place==='studio' || place.startsWith('show:')) return extra(el.dataset.objectId??el.dataset.extra);
     if (id === 'left' || id === 'right') {
       cursor = frame.at + (id === 'left' ? -1 : 1);
       return render(null,id);
@@ -488,7 +541,7 @@ export function mountVoyage(root, slot, draw, canWrite, enter, updateTrail) {
     dialog.append(note,leave,later);
     reminder.replaceChildren(dialog);
     reminder.hidden = false;
-    stopSpeech();
+    hush();
     audio.pause(true);
     later.onclick = () => dialog.close();
     leave.onclick = () => {
@@ -507,9 +560,11 @@ export function mountVoyage(root, slot, draw, canWrite, enter, updateTrail) {
     reminder?.querySelector('.voyage-rest[open]')?.close();
     cancel();
     observer.disconnect();
+    document.removeEventListener('visibilitychange',visibility);
     surface.removeEventListener('click',click);
     release();
     studio.dispose();
+    motionQuery?.removeEventListener?.('change',syncMotion);
     options.dispose();
     disposed = true;
     audio.dispose();

@@ -38,3 +38,14 @@ test('speech controls handle late voices, stop/end/error and unmount without aut
  button.click();assert.match(button.textContent,/Nghe/);button.click();spoken.at(-1).onend();assert.match(button.textContent,/Nghe/);
  button.click();spoken.at(-1).onerror();assert.match(button.textContent,/Nghe/);dispose();assert.equal(listener,null);assert.equal(button.onclick,null);
 });
+
+test('24-hour clock faces never read padded or evening times as division',()=>{
+ const times='Đồng hồ 08:30, 15:15, 20:00 và 4:30.';
+ assert.equal(cleanMathSpeech(times),'Đồng hồ 8 giờ 30 phút, 15 giờ 15 phút, 20 giờ 00 phút và 4 giờ 30 phút.');
+ for(let h=0;h<24;h++)for(const m of ['00','15','30']){
+   const t=String(h).padStart(2,'0')+':'+m;
+   assert.equal(cleanMathSpeech(t,{context:'time'}),h+' giờ '+m+' phút');
+ }
+ assert.equal(cleanMathSpeech('10 : 2 = 5'),'10 chia 2 bằng 5');
+ assert.equal(cleanMathSpeech('20:10 = 2'),'20 chia 10 bằng 2');
+});

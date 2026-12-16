@@ -19,8 +19,9 @@ const icons = {
 export const trailIcon = (id) =>
   `<svg class="trail-icon" width="22" height="22" aria-hidden="true" viewBox="0 0 24 24"><path d="${icons[id]}" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 export function createTrail(onLoss, island, specialCompleted = []) {
-  const pilot = new URLSearchParams(globalThis.location?.search).get('pilot') === 'ga-gio';
-  const universe = new URLSearchParams(globalThis.location?.search).get('pilot') === 'vu-tru';
+  const flags = new URLSearchParams(globalThis.location?.search).getAll('pilot');
+  const pilot = flags.length === 1 && flags[0] === 'ga-gio';
+  const universe = flags.length === 1 && flags[0] === 'vu-tru';
   const destinations3D = new Map([
     ['clock',{id:'wind-station',title:'Ga Tàu Gió',task:'Chuyển 8 thùng lên toa.'}],
     ['bridge',{id:'cloud-bridge',title:'Cầu Mây',task:'Ghép ván vừa khít hai bờ.'}],
@@ -108,7 +109,7 @@ export function createTrail(onLoss, island, specialCompleted = []) {
       reduced,
       reward,
     });
-    if (reward && !regionalRewards.has(reward)) {
+    if (!reduced && reward && !regionalRewards.has(reward)) {
       const p = project(actor.x, actor.y, actor.z - 1, world.camera.rotation);
       const stars = Array.from(
         { length: 8 },
@@ -256,6 +257,7 @@ export function createTrail(onLoss, island, specialCompleted = []) {
     routeId: () => route(place)?.id,
     pauseWalk: () => view?.pauseWalk(),
     updateTrail,
+    setReduced: value => view?.setReduced(value),
     setCargo: snapshot => view?.setCargo(snapshot),
     destination: () => place?.id,
     dirty: () => revision++,

@@ -32,7 +32,7 @@ export function validStudio(data,slot) {
 
 const empty=()=>({items:[],commands:[]});
 const start=slot=>freeze({format:1,rules:1,slot,theme:'vuon-hat',draft:empty(),undo:[],redo:[],exhibit:null});
-const readError='Chưa đọc được xưởng. Bản lưu cũ vẫn nguyên.';
+const readError='Chưa đọc được xưởng. Nhờ người lớn mở lại đúng trang này bằng phiên bản đã lưu xưởng. Đừng xóa dữ liệu trang.';
 const saveError='Chưa lưu được. Bản lưu cũ vẫn nguyên. Con thử lại nhé.';
 const conflict='Xưởng đã đổi ở chỗ khác. Con tải lại trang để tiếp tục nhé.';
 const badAction='Nút này không dùng được ở bước này.';
@@ -120,7 +120,7 @@ function sceneDraw(objects,selection,selectedRow,active,ghost,commands) {
 
 export function openStudio(slot,canWrite,getStore=()=>globalThis.localStorage) {
   const key=slotOK(slot)?studioKey(slot):null;
-  let raw,state=start(slot),error='',closed=false;
+  let raw,state=start(key?slot:null),error='',closed=false;
   try {
     if(key===null) throw Error();
     raw=getStore().getItem(key);
@@ -145,7 +145,10 @@ export function openStudio(slot,canWrite,getStore=()=>globalThis.localStorage) {
       if(!canWrite() || store.getItem(key)!==raw) return conflict;
       const serialized=JSON.stringify(next);
       if(serialized.length>MAX_BYTES) return saveError;
-      if(serialized!==raw) store.setItem(key,serialized);
+      if(serialized!==raw) {
+        store.setItem(key,serialized);
+        if(store.getItem(key)!==serialized) return saveError;
+      }
       raw=serialized;state=freeze(JSON.parse(serialized));
       return '';
     } catch { return saveError; }

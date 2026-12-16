@@ -33,7 +33,7 @@ export function mountIsland(root, island, api) {
   let editEffect = null;
   let workshopDispose = null;
   let wind = null;
-  let expedition = null, opening = null, generation = 0;
+  let expedition = null, opening = null, generation = 0, entryRetry = 0;
   function closeVoyage() {
     generation++;
     expedition?.dispose();
@@ -48,12 +48,19 @@ export function mountIsland(root, island, api) {
     const current = generation;
     try {
       if (!expedition) {
-        opening ??= import('./universe/voyage.js').then(({mountVoyage}) => {
+        const specifier = './universe/voyage.js' + (entryRetry ? '?retry=' + entryRetry : '');
+        opening ??= import(specifier).then(({mountVoyage}) => {
           if (current !== generation || disposed || !roaming() || !root.isConnected) return;
           expedition = mountVoyage(root, world.id, trail.setCargo, api.canWritePilot, () => {
             input.cancel();
             trail.pauseWalk();
-          }, trail.updateTrail);
+          }, trail.updateTrail, trail.setReduced);
+        }).catch(error => {
+          if (current === generation) {
+            opening = null;
+            entryRetry++;
+          }
+          throw error;
         });
         await opening;
       }

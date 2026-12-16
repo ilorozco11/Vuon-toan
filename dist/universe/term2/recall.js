@@ -24,7 +24,7 @@ export function describeEvidence(o) {
 const compare=(a,b)=>a.priority-b.priority || a.order-b.order || a.d.lesson-b.d.lesson ||
   (a.d.missionId<b.d.missionId?-1:1);
 export function recall(state,now=Date.now(),preference=0) {
-  const rows=observations(state);
+  const rows=observations(state,now);
   const byId=new Map(rows.map(r=>[r.runId,r]));
   const sorted=(state.stamps??[]).flatMap(s=>byId.has(s.id)?[byId.get(s.id)]:[]);
   const active=state.runs.filter(r=>r.status==='active' && routeInfo(runKey(r)));
@@ -47,11 +47,12 @@ export function recall(state,now=Date.now(),preference=0) {
     // The original note is retained even if the underlying objects are gone.
     g.retired=(state.replaced??[]).filter(r=>routeInfo(r.key)?.d.objectiveId===g.objectiveId &&
       (r.maxHint || r.firstCheck==='incorrect'));
-    const help=g.retired.some(r=>!transfer || r.preceding.includes(transfer.runId)) || g.pending.some(r=>r.maxHint || r.firstCheck==='incorrect') ||
+    const retiredHelp=g.retired.some(r=>!g.records.some(o=>o.independent && !r.preceding.includes(o.runId)));
+    const help=retiredHelp || g.pending.some(r=>r.maxHint || r.firstCheck==='incorrect') ||
       !!(last && (last.maxHint || last.firstOutcome==='incorrect'));
     g.last=last;
     g.transfer=transfer;
-    g.labelNow=help&&transfer?'Nên ôn lại':g.pending.length?'Đang thử':describeEvidence(last);
+    g.labelNow=retiredHelp || (help && transfer)?'Nên ôn lại':g.pending.length?'Đang thử':describeEvidence(last);
     const due=last && now-last.checkedAtMs>=(transfer?7:1)*day;
     const priority=help?0:due?1:g.work.some(w=>w.lesson===preference)?2:!last?3:4;
     const seen=new Set(recent.map(o=>representation(routeInfo(o.key).d)));
@@ -61,7 +62,8 @@ export function recall(state,now=Date.now(),preference=0) {
         const key=routeKey(d,v);
         if(used.has(key)) continue;
         const transferFit=recent.length===2 && due && !seen.has(representation(d));
-        const score=(v.level===1?0:v.level===2?1:2)+(transferFit&&v.level?0:5)+
+        const retry=g.retired.some(r=>routeInfo(r.key).d.missionId===d.missionId);
+        const score=(retry?12:0)+(v.level===1?0:v.level===2?1:2)+(transferFit&&v.level?0:5)+
           (d.lesson===preference?0:3)+(d.table?2:0);
         choices.push({d,key,v,score});
       }
@@ -75,7 +77,7 @@ export function recall(state,now=Date.now(),preference=0) {
         g.work.find(d=>!d.trip && !d.table);
       if(!d) continue;
       const key='practice:'+routeKey(d,d.variants[1]);
-      g.choice={key,d,reason:'Ôn thêm · không ghi kết quả',priority:help?0:due?1:6,order:last?.checkedAtMs??0};
+      g.choice={key,d,reason:'Ôn thêm · không ghi kết quả',priority:6,order:last?.checkedAtMs??0};
       options.push(g.choice);
       continue;
     }

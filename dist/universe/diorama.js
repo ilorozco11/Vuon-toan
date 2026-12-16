@@ -35,5 +35,5 @@ export function diorama({width,height,top,bottom}, columns, rows) {
     const a=-dy*width/(2*norm), b=dx*width/(2*norm);
     poly([[x1+a,y1+b],[x2+a,y2+b],[x2-a,y2-b],[x1-a,y1-b]],color,h);
   }
-  return {slab, model, target, label, finish, unit, poly, line};
+  return {slab, model, target, label, finish, unit, cy, poly, line};
 }

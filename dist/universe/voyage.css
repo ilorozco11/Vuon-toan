@@ -104,3 +104,23 @@
 .voyage-rest::backdrop { background:#0d38458f }
 .voyage-rest button { background:#ffdb6d; color:#4c300d; min-height:48px; padding:.5rem 1rem; margin:5px; font-weight:bold; border:2px solid #4c300d; border-radius:12px }
 .voyage-rest #rest-later { background:white }
+
+/* HKI: the same close-up, with a measured instrument row on the 3D plinth. */
+#creative-island [data-field] .voyage-board button,
+#creative-island [data-field] .voyage-board span {
+  font-size:clamp(12px,calc(.49 * var(--field-unit)),19px);
+}
+#creative-island [data-field] .voyage-board .tick {font-size:clamp(11px,calc(.445 * var(--field-unit)),17px)}
+#creative-island [data-field] .voyage-board button {
+  white-space:normal;overflow-wrap:anywhere;line-height:1.07;padding-inline:2px;
+}
+#creative-island [data-field] .voyage-board button[aria-pressed=true] {text-decoration:underline;text-underline-offset:3px}
+#creative-island .voyage-routes .voyage-levels {grid-column:1/-1;display:flex;gap:5px}
+#creative-island .voyage-levels button {flex:1;justify-content:center;text-align:center;font-size:14px}
+#creative-island .voyage-levels button[aria-pressed=true] {background:#11695e;color:white}
+#creative-island .voyage-routes .voyage-primary,
+#creative-island .voyage-routes [data-voyage=term1] {background:#ffdf78;color:#482d0b}
+#creative-island [data-field] .voyage-status {max-height:clamp(104px,22dvh,176px);font-size:clamp(13px,3.7vw,16px)}
+@media(orientation:landscape) and (max-height:540px) {
+  #creative-island [data-field] .voyage-status {max-height:clamp(65px,22dvh,97px);font-size:13px}
+}

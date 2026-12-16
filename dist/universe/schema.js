@@ -1,3 +1,4 @@
+import { fieldDefinition } from './term1/catalog.js';
 import { registry } from './registry.js';
 import { bounded, fields, record, uint } from './contracts.js';
 import { validRun, describeRun } from './mission.js';
@@ -39,7 +40,7 @@ export function validUniverse(data, activeWorldId) {
 export function validObservation(o, run) {
   if (!validRun(run) || run.firstCheck === null || !fields(o, ['objectiveId','family','fingerprint',
     'localDay','checkedAtMs','offsetMinutes','firstOutcome','maxHint','corrected','context'])) return false;
-  const def = registry.definitions.find(d => d.missionId === run.missionId);
+  const def = fieldDefinition(run.missionId) ?? registry.definitions.find(d => d.missionId === run.missionId);
   if (o.objectiveId !== def.objectiveId || o.family !== def.family ||
     o.fingerprint !== describeRun(run).fingerprint || o.firstOutcome !== run.firstCheck ||
     o.maxHint !== run.maxHint || o.corrected !== (run.firstCheck === 'incorrect' && run.status === 'complete') ||

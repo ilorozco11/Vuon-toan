@@ -1,11 +1,13 @@
 import { bayRules, bridgeRules } from './shore-rules.js';
 import { cargoRules } from './cargo.js';
 import { bounded, fields, freeze, token, uint } from './contracts.js';
+import { fieldRules } from './term1/rules.js';
+import { fieldDefinition } from './term1/catalog.js';
 import { registry } from './registry.js';
 
 // Pin by mission, content AND rule version. Never fall back to the latest
 // rules for a paused run. New families register their own pure operations.
-const families = new Map([['cargo:1', cargoRules], ['ray:1', bayRules], ['span:1', bridgeRules]]);
+const families = new Map([['field:1', fieldRules], ['cargo:1', cargoRules], ['ray:1', bayRules], ['span:1', bridgeRules]]);
 export const maxRunEvents = 256;
 const runFields = ['runId','missionId','ruleVersion','contentVersion','variantId','seed',
   'seq','steps','maxHint','firstCheck','status','returnAnchor'];
@@ -16,7 +18,7 @@ function legalEvent(step, extra = []) {
 }
 
 export function createRun(def, options) {
-  if (!registry.definitions.includes(def) || !fields(options, ['runId','variantId','seed']) ||
+  if (!def || (!registry.definitions.includes(def) && fieldDefinition(def.missionId) !== def) || !fields(options, ['runId','variantId','seed']) ||
     !token(options.runId) || !uint(options.seed) ||
     !def.variants.some(v => v.variantId === options.variantId)) return null;
   const { missionId, ruleVersion, contentVersion, returnAnchor } = def;
@@ -30,7 +32,7 @@ function apply(session, event) {
   if (session.status !== 'active' || !legalEvent(event)) return false;
   const { rules, problem, physical } = session;
   if (event.type === 'hint') {
-    if (session.maxHint === session.def.hints.length) return false;
+    if (session.maxHint === (problem.hints ?? session.def.hints).length) return false;
     session.maxHint++;
   } else if (event.type === 'check') {
     const check = rules.check(problem, rules.replay(problem, physical));
@@ -58,8 +60,8 @@ function canFinish(session, seq) {
 function restore(run) {
   if (!fields(run, runFields) || !token(run.runId) || !uint(run.seed) ||
     !bounded(run.steps, maxRunEvents) || run.seq !== run.steps.length) return null;
-  const def = registry.definitions.find(d => d.missionId === run.missionId &&
-    d.contentVersion === run.contentVersion && d.ruleVersion === run.ruleVersion);
+  const def = fieldDefinition(run.missionId) ?? registry.definitions.find(d => d.missionId === run.missionId);
+  if (def?.contentVersion !== run.contentVersion || def?.ruleVersion !== run.ruleVersion) return null;
   if (!def || run.returnAnchor !== def.returnAnchor) return null;
   const rules = families.get(def.family + ':' + def.ruleVersion);
   const problem = rules?.make(def, run.variantId, run.seed);
@@ -81,7 +83,7 @@ export function describeRun(run) {
   const position = rules.replay(problem, physical);
   const view = rules.describe(problem, position);
   if (run.status === 'complete') Object.assign(view, { actions: [], hitAreas: [], primary: null });
-  else if (maxHint < def.hints.length) view.actions.push({type: 'hint'});
+  else if (maxHint < (problem.hints ?? def.hints).length) view.actions.push({type: 'hint'});
   const available = view.actions.filter(action => {
     const draft = { ...session };
     return apply(draft, action) && canFinish(draft, run.seq + 1);
@@ -91,7 +93,7 @@ export function describeRun(run) {
   view.hitAreas = available.filter(a => a.targetId).map(a => a.targetId);
   if (!available.some(a => a.type === view.primary)) view.primary = available[0]?.type ?? null;
   return freeze({ ...view, position, nearLimit, fingerprint: problem.fingerprint,
-    hint: maxHint ? def.hints[maxHint - 1] : null, check: rules.check(problem, position) });
+    hint: maxHint ? (problem.hints ?? def.hints)[maxHint - 1] : null, check: rules.check(problem, position) });
 }
 
 /** A candidate, never a save. Only render it after the caller has committed it. */

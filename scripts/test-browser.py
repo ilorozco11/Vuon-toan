@@ -25,7 +25,7 @@ try:
  ]
  suites=island_suites if os.environ.get('ISLAND_BROWSER_ONLY')=='1' else [
   'activities-browser.py','quests-browser.py','calendar-regression-browser.py',
-  'creative-browser.py','island-3d-browser.py','featured-journey-browser.py',
+  'creative-browser.py','island-3d-browser.py','wind-train-browser.py','featured-journey-browser.py',
   'island-draft-browser.py',*island_suites,'improvements-browser.py','storage-browser.py',
  ]
  # WebKit's Linux headless engine may be built without a WebGL device.
@@ -48,7 +48,7 @@ try:
     suites=[]
    browser.close()
  for suite in suites:
-  env['BASE_URL']=url if suite in ('island-3d-browser.py','featured-journey-browser.py','island-draft-browser.py','mobile-study-ux-browser.py','place-value-hints-browser.py') else url+'/?view=camp'
+  env['BASE_URL']=url if suite in ('island-3d-browser.py','wind-train-browser.py','featured-journey-browser.py','island-draft-browser.py','mobile-study-ux-browser.py','place-value-hints-browser.py') else url+'/?view=camp'
   print('Running '+suite,flush=True)
   result=subprocess.run([sys.executable,'-u',str(root/'tests'/suite)],env=env,cwd=root,timeout=600,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
   print(result.stdout,flush=True);(artifacts/(suite+'.log')).write_text(result.stdout)

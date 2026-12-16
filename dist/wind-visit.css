@@ -1,0 +1,59 @@
+/* Only the original controls are hidden. Canvas, camera and island stay mounted. */
+#creative-island[data-wind-active] > [inert] { visibility: hidden; pointer-events:none }
+#creative-island[data-wind-active] .island-mesh { visibility:visible }
+#creative-island [data-wind-stage] {
+  position:absolute; inset:0; z-index:30; color:#133e40;
+  --cream:#fffbee; --edge:#163f42; --deep:#0e4545;
+}
+[data-wind-stage] .wind-head, [data-wind-stage] .wind-dock {
+  position:absolute; left:50%; transform:translateX(-50%);
+  width:min(100%, 545px); padding:8px; z-index:2;
+}
+[data-wind-stage] .wind-head { top:0; padding-top:max(8px,env(safe-area-inset-top)) }
+[data-wind-stage] .wind-line, [data-wind-stage] .wind-dock {
+  display:flex; align-items:center; justify-content:center; gap:5px;
+}
+[data-wind-stage] .wind-line strong {
+  flex:1; text-align:center; font-size:clamp(15px,4.4vw,22px);
+  color:white; text-shadow:0 2px 3px #002824; line-height:1.08;
+}
+#creative-island [data-wind-stage] [data-wind] {
+  border:2px solid var(--edge); border-radius:15px; min-height:48px; min-width:48px;
+  color:var(--deep); background:var(--cream); font-weight:800; line-height:1.15;
+  font-size:clamp(13px,3.75vw,16px); padding:5px; box-shadow:0 3px 0 #0c393e;
+}
+#creative-island [data-wind-stage] [data-wind].wind-primary {
+  color:#422d0f; background:#ffdc66; box-shadow:0 3px 0 #d28427;
+}
+#creative-island [data-wind-stage] [aria-pressed=true] {
+  background:#095450; color:#fff; border-color:#80f6e0;
+}
+#creative-island [data-wind-stage] [data-wind]:disabled {
+  background:#c9d8ce; color:#49625a; box-shadow:none;
+}
+#creative-island [data-wind-stage] button:focus-visible { outline:3px solid white; outline-offset:1px; box-shadow:0 0 0 6px #0c4854 }
+[data-wind-stage] .wind-story {
+  background:var(--cream); text-align:center; border:2px solid var(--edge);
+  border-radius:18px; margin-top:9px; padding:7px; line-height:1.25;
+  font-size:clamp(14px,3.7vw,16px); box-shadow:0 3px 0 #123f3e81;
+}
+[data-wind-stage] [data-wind-count] { display:block; color:#125952; font-size:1.16em; margin-bottom:3px }
+@media (max-width:540px) and (orientation:portrait) {
+  [data-wind-stage] [data-wind-note] { display:block; min-height:2.5em }
+}
+#creative-island [data-wind-stage] [data-crate][hidden] { display:none }
+[data-wind-stage] .wind-error { color:#942718 }
+[data-wind-stage] .wind-dock { bottom:0; padding-bottom:max(13px,env(safe-area-inset-bottom)) }
+[data-wind-stage] .wind-dock button { flex:1 }
+#creative-island [data-wind-stage] [data-crate] {
+  display:block; position:absolute; transform:translate(-50%,-50%); padding:0; min-width:0;
+  min-height:0; border-radius:12px; box-shadow:none; background:transparent; border:0; cursor:pointer;
+}
+#creative-island [data-wind-stage] [data-crate]:hover,
+#creative-island [data-wind-stage] [data-crate]:focus-visible { outline:3px dashed white; outline-offset:-3px }
+@media (orientation:landscape) and (max-height:540px) {
+  [data-wind-stage] .wind-head { width:100%; display:flex; gap:8px; padding-inline: max(8px,env(safe-area-inset-left),env(safe-area-inset-right)) }
+  [data-wind-stage] .wind-line strong { display:none }
+  [data-wind-stage] .wind-story { flex:1; margin:0; padding:4px; font-size:13px }
+  [data-wind-stage] .wind-dock { padding-top:0; }
+}

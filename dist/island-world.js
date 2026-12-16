@@ -14,6 +14,7 @@ uniform vec2 angle;
 uniform vec2 center;
 uniform float time;
 uniform vec2 arrival;
+uniform vec4 freight; // in-flight x/z offsets, lift, background dimming
 varying lowp vec3 color;
 void main(){
   vec3 p=point;
@@ -29,6 +30,7 @@ void main(){
     if(effect==7.) { p.x+=1.23*left; p.y+=.17*sin(arrival.y*6.283185); }
   }
 
+  if(effect==8.) {p.xz += freight.xy; p.y += freight.z;}
   vec2 d = p.xz - vec2(11.5);
   vec2 q = vec2(dot(angle,d),dot(vec2(-angle.y,angle.x),d))+vec2(11.5);
   float h=p.y+offset;
@@ -40,7 +42,7 @@ void main(){
   }
   vec2 screen=vec2((q.x-q.y)*24.,(q.x+q.y)*12.-h*24.);
   gl_Position=vec4(screen*view.xy+view.zw,-(q.x+q.y+h)*.012,1.);
-  color=tint;
+  color=mix(tint,vec3(.07,.21,.24),freight.w);
 }`;
 const fragmentShader = `
 precision mediump float;
@@ -78,7 +80,7 @@ export function createIslandView(onLoss) {
     gl.depthFunc(gl.LEQUAL);
     const loc = (name) => gl.getUniformLocation(program, name);
     const uniforms = Object.fromEntries(
-      ['view', 'pose', 'angle', 'time', 'center', 'arrival'].map((k) => [k, loc(k)])
+      ['view', 'pose', 'angle', 'time', 'center', 'arrival', 'freight'].map((k) => [k, loc(k)])
     );
     const attributes = ['point', 'tint', 'effect'].map((name) => gl.getAttribLocation(program, name));
     const buffers = [gl.createBuffer(), gl.createBuffer()],
@@ -97,6 +99,34 @@ export function createIslandView(onLoss) {
       gl.drawArrays(gl.TRIANGLES, 0, counts[i]);
     };
     upload(1, rabbitMesh());
+    let closeUp = null, started = 0, baseView;
+    // The station uses the same projection, program and canvas. Only its
+    // small foreground geometry is updated on a move, never the island.
+    function setCargo(snapshot) {
+      if (disposed || !stage) return;
+      closeUp = snapshot;
+      if (snapshot) {
+        if (!buffers[2]) buffers.push(gl.createBuffer());
+        upload(2, snapshot.vertices);
+        started = performance.now();
+      }
+      refresh(camera);
+    }
+    function paintCargo(now) {
+      const { unit, cx, cy, motion } = closeUp;
+      const sx = 2 * unit / (24 * Math.SQRT2 * stage.clientWidth);
+      const sy = -2 * .64 * unit / (12 * Math.SQRT2 * stage.clientHeight);
+      const t = reduced || !motion ? 1 : Math.min(1, Math.max(0, (now - started) / motion.duration));
+      const left = 1 - t * t * (3 - 2 * t);
+      gl.clear(gl.DEPTH_BUFFER_BIT);
+      gl.uniform2f(uniforms.angle, Math.SQRT1_2, Math.SQRT1_2);
+      gl.uniform4f(uniforms.view, sx, sy, 2 * cx / stage.clientWidth - 1, 1 - 2 * cy / stage.clientHeight - 276 * sy);
+      gl.uniform4f(uniforms.freight, left * (motion?.dx || 0), left * (motion?.dz || 0), Math.sin(t * Math.PI) * (motion?.lift || 0), 0);
+      draw(2);
+      gl.uniform2f(uniforms.angle, ...baseView.angle);
+      gl.uniform4f(uniforms.view, ...baseView.view);
+      gl.uniform4f(uniforms.freight, 0, 0, 0, 0);
+    }
     let stage = null,
       walking,
       heights,
@@ -114,6 +144,7 @@ export function createIslandView(onLoss) {
       cancelAnimationFrame(frame);
       frame = 0;
       journey = null;
+      closeUp = null;
       stage = null;
     }
     function lost() {
@@ -167,6 +198,7 @@ export function createIslandView(onLoss) {
       }
       camera = { ...nextCamera };
       const { focus, viewBox, angle, view } = cameraFrame(w, h, walking, camera);
+      baseView = { angle, view };
       stage.querySelector('svg').setAttribute('viewBox', viewBox);
       gl.uniform2f(uniforms.angle, ...angle);
       gl.uniform4f(uniforms.view, ...view);
@@ -226,8 +258,10 @@ export function createIslandView(onLoss) {
         c = Math.cos(angle),
         s = Math.sin(angle);
       gl.uniform2f(uniforms.center, x * c + y * s, y * c - x * s);
+      if (closeUp) gl.uniform4f(uniforms.freight, 0, 0, 0, .57);
       draw(0);
-      if (walking) {
+      if (closeUp) paintCargo(now);
+      else if (walking) {
         // Keep the explorer visible when crossing a tall plant or walking behind a roof.
         gl.clear(gl.DEPTH_BUFFER_BIT);
         draw(1);
@@ -237,7 +271,7 @@ export function createIslandView(onLoss) {
     function tick(now) {
       frame = 0;
       if (!stage || !stage.isConnected || document.hidden) return;
-      const moving = journey || (firstEffect && now - arrivedAt < 1400);
+      const moving = journey || (closeUp?.motion && now - started < closeUp.motion.duration) || (firstEffect && now - arrivedAt < 1400);
       if (now - previous >= (moving ? 30 : 90)) paint(now);
       else frame = requestAnimationFrame(tick);
     }
@@ -273,7 +307,7 @@ export function createIslandView(onLoss) {
       }
       return true;
     }
-    return { attach, stop, dispose, go, refresh };
+    return { attach, stop, dispose, go, refresh, setCargo };
   } catch {
     gl?.getExtension('WEBGL_lose_context')?.loseContext();
     return null;

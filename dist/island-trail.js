@@ -19,9 +19,13 @@ const icons = {
 export const trailIcon = (id) =>
   `<svg class="trail-icon" width="22" height="22" aria-hidden="true" viewBox="0 0 24 24"><path d="${icons[id]}" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 export function createTrail(onLoss, island, specialCompleted = []) {
+  const pilot = new URLSearchParams(globalThis.location?.search).get('pilot') === 'ga-gio';
+  const label = m => pilot && m.id === 'clock' ? 'Ga Tàu Gió' : m.label;
   const completed = new Set(specialCompleted.filter((id) => regionalRewards.has(id)));
+  // A legacy clock badge is not evidence of completing the pilot shipment.
+  const earned = point => !(pilot && point.id === 'clock') && completed.has(point.region);
   const badge = (point) =>
-    completed.has(point.region)
+    earned(point)
       ? '<small data-special-badge="' + point.region + '" aria-label="Đã hoàn thành"> ✓</small>'
       : '';
   function unavailable() {
@@ -45,7 +49,9 @@ export function createTrail(onLoss, island, specialCompleted = []) {
   };
   const mark = (id) => landmarks.find((m) => m.id === id);
   const goal = (point) => nextExplorationMission(island, point.region || point.id);
-  const action = (point) => goal(point)?.title || point.task;
+  const action = (point) => pilot && point.id === 'clock'
+    ? 'Ghé toa hàng của Thỏ nhé!'
+    : goal(point)?.title || point.task;
   function mode(walk) {
     walking = walk;
     place = null;
@@ -107,7 +113,7 @@ export function createTrail(onLoss, island, specialCompleted = []) {
       primary.hidden = !!region;
       if (region) {
         target.textContent = 'Bắt đầu →';
-        title.textContent = region.label;
+        title.textContent = label(region);
       } else title.textContent = 'Đường mòn của Thỏ';
       say(region ? action(region) : 'Chạm vào tên một nơi để ghé thăm.');
       const p = project(actor.x, actor.y, actor.z - 1, world.camera.rotation);
@@ -126,7 +132,7 @@ export function createTrail(onLoss, island, specialCompleted = []) {
     target.hidden = true;
     primary.hidden = true;
     title.textContent = 'Trên đường đi';
-    say(region ? 'Cùng Thỏ đến ' + region.label + '…' : 'Thỏ đang đi…');
+    say(region ? 'Cùng Thỏ đến ' + label(region) + '…' : 'Thỏ đang đi…');
     stage.querySelector('[data-celebration]')?.remove();
     for (const el of stage.parentElement.querySelectorAll('[data-landmark]'))
       el.setAttribute('aria-pressed', String(el.dataset.landmark === region?.id));
@@ -161,9 +167,10 @@ export function createTrail(onLoss, island, specialCompleted = []) {
     if (!roam()) return '';
     const prize = regionalRewards.get(reward);
     const progress = island.semester?.best && firstBlockProgress(island);
+    if (pilot && !place) primary = '<button data-act="wind-go">Tới ga →</button>';
     const heading = place
-      ? place.label
-      : prize
+      ? label(place)
+      : pilot ? 'Ga Tàu Gió' : prize
         ? prize.title
         : reward
           ? 'Thỏ đã về đảo!'
@@ -172,7 +179,7 @@ export function createTrail(onLoss, island, specialCompleted = []) {
             : progress || 'Cùng Thỏ khám phá';
     const tip = place
       ? action(place)
-      : prize
+      : pilot ? 'Thỏ cần chở thêm 8 thùng.' : prize
         ? prize.message
         : reward
           ? 'Hoàn thành thử thách!'
@@ -180,7 +187,7 @@ export function createTrail(onLoss, island, specialCompleted = []) {
     return `<div class="trail-pins" aria-label="Địa điểm trên đảo">${landmarks
       .map(
         (m) =>
-          `<button type="button" data-act="trail-mark" data-landmark="${m.id}" aria-label="Đi tới ${m.label}${completed.has(m.region) ? ', đã hoàn thành' : ''}" aria-pressed="${place?.id === m.id}"><span>${m.label}${badge(m)}</span></button>`
+          `<button type="button" data-act="trail-mark" data-landmark="${m.id}" aria-label="Đi tới ${label(m)}${earned(m) ? ', đã hoàn thành' : ''}" aria-pressed="${place?.id === m.id}"><span>${label(m)}${badge(m)}</span></button>`
       )
       .join('')}</div>
     <div class="trail-prompt ${!done ? 'island-first-mission' : ''}">
@@ -193,7 +200,7 @@ export function createTrail(onLoss, island, specialCompleted = []) {
   function destinations() {
     return `<div class="creative-modal-backdrop"><section class="creative-modal trail-stops" role="dialog" aria-modal="true" aria-label="Điểm đến">
       <div><h2>Thỏ đi đâu nhỉ?</h2><button data-act="trail-close" aria-label="Đóng danh sách">×</button></div>
-      <div class="trail-list">${landmarks.map((site, i) => `<button data-act="trail-stop" data-stop="${site.id}"><i>${i + 1}</i><span><b>${site.label}${badge(site)}</b><small>${action(site)}</small></span></button>`).join('')}</div>
+      <div class="trail-list">${landmarks.map((site, i) => `<button data-act="trail-stop" data-stop="${site.id}"><i>${i + 1}</i><span><b>${label(site)}${badge(site)}</b><small>${action(site)}</small></span></button>`).join('')}</div>
       </section></div>`;
   }
   return {
@@ -211,6 +218,8 @@ export function createTrail(onLoss, island, specialCompleted = []) {
     refresh,
     mark,
     goal,
+    pilot,
+    setCargo: snapshot => view?.setCargo(snapshot),
     destination: () => place?.id,
     dirty: () => revision++,
     dispose: () => view?.dispose(),

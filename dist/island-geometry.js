@@ -7,7 +7,7 @@ import { deltas, inside, near, landmarks, regionalRewards, terrain } from './isl
 const noise = (x, y) => Math.abs(((x * 167 + y * 967) ^ (x * y * 43)) % 211) / 211;
 const colorFor = Object.fromEntries(MATERIALS.map(([name, , color]) => [name, color]));
 
-function geometry() {
+export function geometry() {
   const out = [];
   const face = (vertices, color, factor = 1, effect = 0) => {
     const rgb = parseInt(color.slice(1), 16),
@@ -115,7 +115,7 @@ function geometry() {
       effect
     );
   }
-  return { top, cube, shadow, model, array: () => new Float32Array(out) };
+  return { face, top, cube, shadow, model, array: () => new Float32Array(out) };
 }
 
 // The little scenes share one vertex buffer with the terrain. Keep their

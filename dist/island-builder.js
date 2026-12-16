@@ -180,7 +180,8 @@ export function mountIsland(root, island, api) {
     notice = 'Đồ chơi mới đã sẵn sàng. Chọn một ô trống để đặt nhé!';
   }
   if (returning) ui.tab = 'build';
-  const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ||
+    !!root.querySelector('[data-voyage-place][data-motion=reduced]');
   // Reconcile once on remount, before any edit. Keep unrelated islands' undo stacks.
   for (const item of island.worlds) {
     const edits = session.histories[item.id];

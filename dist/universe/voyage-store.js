@@ -1,7 +1,8 @@
 import { fields, bounded, freeze, uint } from './contracts.js';
+import { markTransfers } from './term2/evidence.js';
 import { registry } from './registry.js';
 import { createRun, validRun, transition } from './mission.js';
-import { fieldDefinition, missions, levels, routeInfo, routeKey } from './term1/catalog.js';
+import { fieldDefinition, fieldRouteCount, routeInfo, routeKey } from './fields.js';
 import { fieldProblem } from './term1/rules.js';
 
 // P1 journeys and P2 fieldwork share the opt-in slot, never the profile.
@@ -12,7 +13,7 @@ export const journeys = freeze(['turtle-bay','wind-station','cloud-bridge'].map(
 })));
 const place = id => registry.places.find(p => p.placeId === id);
 const pilot = id => journeys.find(p=>p.placeId===id);
-const routeCount = missions.length*levels.length+journeys.length;
+const routeCount = fieldRouteCount+journeys.length;
 const validKey = key => typeof key==='string' && (pilot(key) || routeInfo(key));
 export const runKey = r => fieldDefinition(r.missionId) ? routeKey(r,r) :
   journeys.find(j=>j.missionId===r.missionId)?.placeId;
@@ -50,7 +51,7 @@ function validRecords(data) {
     data.stamps.every(s=>fields(s,['id',...stampKeys]) && checked.some(r=>r.runId===s.id) && validDate(s)) &&
     data.replaced.every(r=>fields(r,['key','maxHint','firstCheck','stamp','seed','preceding']) && validKey(r.key) &&
       validPredecessors(r,data.runs) &&
-      uint(r.seed) && uint(r.maxHint,3) && [null,'incorrect'].includes(r.firstCheck) &&
+      uint(r.seed) && (routeInfo(r.key)?.d.fixedSeed??r.seed)===r.seed && uint(r.maxHint,3) && [null,'incorrect'].includes(r.firstCheck) &&
       (r.firstCheck && routeInfo(r.key) ? fields(r.stamp,stampKeys) && validDate(r.stamp) : r.stamp===null));
 }
 function validate(data,slot,known=new Set()) {
@@ -74,9 +75,11 @@ function validate(data,slot,known=new Set()) {
 export const validVoyage=(data,slot)=>validate(data,slot);
 
 const problemOf=r=>fieldProblem(fieldDefinition(r.missionId),r.variantId,r.seed);
-function newSeed(state,key) {
+export function newSeed(state,key,offset=0) {
   const f=routeInfo(key);
   if (!f) return 0;
+  if (f.d.table) return f.d.fixedSeed;
+  if (f.d.lesson===75 && f.d.kind==='multmeaning' && !f.v.level) return 0;
   const past=state.replaced?.find(item=>item.key===key);
   const seen=new Set(state.runs.filter(r=>fieldDefinition(r.missionId)?.objectiveId===f.d.objectiveId)
     .map(r=>problemOf(r).fingerprint));
@@ -85,7 +88,7 @@ function newSeed(state,key) {
     if(other?.d.objectiveId===f.d.objectiveId)
       seen.add(fieldProblem(other.d,other.v.variantId,entry.seed).fingerprint);
   }
-  const first=past?(past.seed+1)>>>0:0;
+  const first=((past?past.seed+1:0)+offset)>>>0;
   for(let i=0;i<72;i++) {
     const seed=(first+i)>>>0;
     if (!seen.has(fieldProblem(f.d,f.v.variantId,seed).fingerprint)) return seed;
@@ -110,11 +113,11 @@ export function observations(state) {
     if (!run.firstCheck) continue;
     const {id,...stamp}=state.stamps.find(s=>s.id===run.runId);
     out.push({...stamp,runId:id,key,objectiveId:f.d.objectiveId,family:f.d.family,fingerprint,
-      context:f.v.level===2?'transfer':'practice',firstOutcome:run.firstCheck,maxHint:run.maxHint,
+      context:'practice',firstOutcome:run.firstCheck,maxHint:run.maxHint,
       corrected:run.firstCheck==='incorrect' && run.status==='complete',
       independent:fresh && f.v.level>0 && !run.maxHint && run.firstCheck==='correct'});
   }
-  return out;
+  return markTransfers(state,out);
 }
 function now(id) {
   const date=new Date(), checkedAtMs=date.getTime(), offsetMinutes=-date.getTimezoneOffset();
@@ -198,5 +201,8 @@ export function openVoyage(slot,canWrite,getStore=()=>globalThis.localStorage) {
       next.stamps=[...state.stamps,now(run.runId)];
     return save({source:state,next});
   }
-  return {get state(){return state;},error,prepare,save,act};
+  function replaceState(next) {
+    return save({source:state,next});
+  }
+  return {get state(){return state;},error,prepare,save,act,replaceState,clear:()=>replaceState(initial(slot))};
 }

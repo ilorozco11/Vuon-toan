@@ -8,7 +8,7 @@ const short = h => h%12 || 12;
 const choice = (state,id,label,title) => ({
   id,label,title,selected:state.reason===id,next:state.reason===id ? null : {...state,reason:id},
 });
-const purpose = lesson => lesson===35 ? 'Giao hàng' : lesson===36 ? 'Mở hội' : 'Hẹn tàu';
+const purpose = lesson => lesson===75 ? 'Mở vườn' : lesson===35 ? 'Giao hàng' : lesson===36 ? 'Mở hội' : 'Hẹn tàu';
 
 function drawClock(d,{hour,minute},repair) {
   const x=-2.85, y=-1.14;

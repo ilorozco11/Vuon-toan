@@ -124,3 +124,11 @@
 @media(orientation:landscape) and (max-height:540px) {
   #creative-island [data-field] .voyage-status {max-height:clamp(65px,22dvh,97px);font-size:13px}
 }
+.voyage-routes .family-note {
+  margin:0;padding:.55em .65em;background:#fff;border-left:4px solid #23706c;
+  border-radius:6px;font-size:1em;font-weight:650;overflow-wrap:anywhere;
+}
+#creative-island [data-text=large] .voyage-status,
+#creative-island [data-text=large] .voyage-routes button,
+#creative-island [data-text=large] .family-note {font-size:clamp(17px,4.5vw,21px)}
+#creative-island [data-motion=reduced] * {animation:none!important;transition:none!important}

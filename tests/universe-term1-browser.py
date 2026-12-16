@@ -116,9 +116,44 @@ def play(page):
     expect(page.locator('[data-retire]')).to_have_count(3)
     page.locator('[data-retire]').first.tap()
     assert world()==before
+    retired=page.locator('[data-replace]').get_attribute('data-replace')
+    page.evaluate('window.quota=true')
     page.locator('[data-replace]').tap()
+    expect(select('voyage','retry')).to_be_visible()
+    assert world()==before
+    page.evaluate('window.quota=false')
+    control('retry')
     expect(select('field','B04')).to_be_visible()
     assert len(world()['replaced'])==1
+    assert world()['runs'][:-1]==[r for r in before['runs'] if r['runId']!=retired]
+
+    # Reach the restart threshold with real, reversible actions on B04.
+    control('hint')
+    page.evaluate('''() => {
+        for(let i=0; i<95; ++i) {
+            document.querySelector('[data-object-id="match"]').click();
+            document.querySelector('[data-voyage="undo"]').click();
+        }
+    }''')
+    before=world()
+    old=before['runs'][-1]
+    assert old['seq']==191 and old['maxHint']==1
+    control('restart')
+    touch('retire',old['runId'])
+    page.evaluate('window.quota=true')
+    touch('replace',old['runId'])
+    expect(select('voyage','retry')).to_be_visible()
+    assert world()==before
+    page.evaluate('window.quota=false')
+    control('retry')
+    expect(page.locator('.voyage-shade')).not_to_be_visible()
+    after=world()
+    assert after['runs'][-1]['runId']!=old['runId'] and after['runs'][-1]['seq']==0
+    assert after['runs'][:-1]==before['runs'][:-1] and after['replaced'][-1]['maxHint']==1
+    page.reload()
+    expect(select('field','B04')).to_be_visible()
+    mark()
+    assert world()==after
     control('home')
     assert world()['location']['placeId']=='home'
     assert page.evaluate('window.island.isConnected')

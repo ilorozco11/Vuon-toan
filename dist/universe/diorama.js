@@ -27,7 +27,7 @@ export function diorama({width,height,top,bottom}, columns, rows) {
   }
   // Polygons and hands use the same projected space as slab centres.
   function poly(points,color,h=.05) {
-    mesh.face(points.map(([x,y])=>[11.5+x,h,11.5+y/.64]),color);
+    mesh.face(points.map(([x,y,elevation=h])=>[11.5+x,elevation,11.5+y/.64]),color);
   }
   function line(x1,y1,x2,y2,color,width=.08,h=.05) {
     const dx=x2-x1, dy=y2-y1, norm=Math.hypot(dx,dy);

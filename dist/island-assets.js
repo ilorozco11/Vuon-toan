@@ -25,7 +25,7 @@ function rect(x,y,z,w,d) {
 
 // Every face is convex so the renderer can use a triangle fan.
 // Front-only decals have physical offsets to prevent depth fighting.
-class Mesh {
+export class Mesh {
   faces = [];
   face(vertices, color) {
     this.faces.push({vertices,color});

@@ -32,6 +32,22 @@ const sessions = new WeakMap();
 export function mountIsland(root, island, api) {
   let editEffect = null;
   let workshopDispose = null;
+  let wind = null;
+  function closeWind() {
+    wind?.dispose();
+    wind = null;
+  }
+  async function enterWind() {
+    const stage = root.querySelector('#creative-stage');
+    try {
+      const { visitStation } = await import('./wind-visit.js');
+      if (disposed || wind || !stage?.isConnected || !roaming() || trail.destination() !== 'clock') return;
+      input.cancel();
+      wind = visitStation(root, world.id, trail.setCargo, api.canWritePilot, closeWind);
+    } catch {
+      api.toast('Chưa mở được chuyến hàng, con thử lại nhé.');
+    }
+  }
   let session = sessions.get(island);
   if (!session) {
     session = { histories: {}, worldUI: {} };
@@ -275,6 +291,7 @@ export function mountIsland(root, island, api) {
   }
   function render() {
     if (disposed) return;
+    closeWind();
     trail?.stop();
     const focused = root.contains(document.activeElement) ? document.activeElement : null,
       focusAct = focused?.dataset?.act,
@@ -548,6 +565,7 @@ export function mountIsland(root, island, api) {
     }
   }
   function onClick(e) {
+    if (wind) return;
     const b = e.target.closest('[data-act]');
     if (!b || !root.contains(b) || b.disabled) return;
     const act = b.dataset.act;
@@ -586,6 +604,11 @@ export function mountIsland(root, island, api) {
       ].includes(act)
     )
       return;
+    if (act === 'wind-go' && trail?.pilot) {
+      const target = trail.mark('clock');
+      trail.walk(world, target, target);
+      return;
+    }
     if (act.startsWith('trail-') && trail) {
       if (act === 'trail-retry') {
         trail.retry();
@@ -621,6 +644,10 @@ export function mountIsland(root, island, api) {
       }
       if (act === 'trail-interact') {
         const here = trail.destination();
+        if (trail.pilot && here === 'clock') {
+          enterWind();
+          return;
+        }
         if (here === 'house') {
           const quest =
             api.pendingMission?.() || MISSIONS.find((m) => !missionPassed(island, m.id))?.id || 'm01';
@@ -1051,6 +1078,10 @@ export function mountIsland(root, island, api) {
     tap,
   });
   function onKey(e) {
+    if (wind) {
+      if (e.key === 'Escape') closeWind();
+      return;
+    }
     if (e.key === 'Escape' && hudPanel) {
       const previous = hudPanel;
       hudPanel = null;
@@ -1165,6 +1196,7 @@ export function mountIsland(root, island, api) {
   if (hudPanel === 'help') root.querySelector('.close-help')?.focus();
   return () => {
     disposed = true;
+    closeWind();
     input.dispose();
     trail?.dispose();
     workshopDispose?.();

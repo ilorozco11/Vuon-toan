@@ -326,14 +326,16 @@ export function mountVoyage(root, slot, draw, canWrite, enter, updateTrail) {
   });
   for (const node of [surface,head,dock]) observer.observe(node);
 
-  function warn(id,text) {
-    failed = id;
-    action('keep').hidden = id !== 'home';
-    message.textContent = text;
-    action('retry').hidden = false;
-    action('retry').focus();
-  }
   async function go(id,replace) {
+    // A retry must preserve the exact replacement the child confirmed,
+    // including a restart at the current destination.
+    function warn(text) {
+      failed = {id,replace};
+      action('keep').hidden = id !== 'home';
+      message.textContent = text;
+      action('retry').hidden = false;
+      action('retry').focus();
+    }
     if (disposed || !surface.isConnected) return;
     if (id === place && !replace) return closeMap();
     if (shade.hidden || !active()) compass();
@@ -342,12 +344,12 @@ export function mountVoyage(root, slot, draw, canWrite, enter, updateTrail) {
     if (id === 'home') {
       if(place==='studio' && currentKey(journal.state)==='home') return release();
       const error = journal.save(journal.prepare(id));
-      if (error) return warn(id,error);
+      if (error) return warn(error);
       return release();
     }
     const workshop=id==='studio',show=id.startsWith('show:') && journey(journal.state,id.slice(5));
     if(show && !show.ready) return menu.trip(show.id);
-    if(workshop && studio.error) return warn(id,studio.error);
+    if(workshop && studio.error) return warn(studio.error);
     const replay=id.startsWith('practice:');
     if(!workshop && !show && !replay && !replace && !runAt(journal.state,id) &&
         journal.state.runs.filter(r=>r.status==='active').length>=3) return menu.replace(id);
@@ -371,19 +373,19 @@ export function mountVoyage(root, slot, draw, canWrite, enter, updateTrail) {
         return renderExtra();
       }
       candidate = replay?rehearsal(journal.state,id,place===id && practice?practice.run.seed+1:0):journal.prepare(id,replace);
-      if (!candidate) return warn(id,journal.error);
+      if (!candidate) return warn(journal.error);
       const run = replay?candidate.run:runAt(candidate.next);
       const model = next(describeRun(run),run.status === 'complete');
       // Check the real view, not just the module download, before committing.
       const shot = model.draw({width:surface.clientWidth,height:surface.clientHeight,top:0,bottom:0});
       if (!shot.vertices?.length || !shot.vertices.every(Number.isFinite) || !model.note) throw Error();
     } catch {
-      if (!stale()) warn(id,'Chưa mở được '+names(id)+'. Thử lại hoặc về đảo nhà nhé.');
+      if (!stale()) warn('Chưa mở được '+names(id)+'. Thử lại hoặc về đảo nhà nhé.');
       return;
     }
     if (stale()) return;
     const error = replay?null:journal.save(candidate);
-    if (error) return warn(id,error);
+    if (error) return warn(error);
     pending = null;
     practice=replay?candidate:null;
     place = id;
@@ -421,8 +423,8 @@ export function mountVoyage(root, slot, draw, canWrite, enter, updateTrail) {
       if(el.dataset.routeTo) return go(el.dataset.routeTo);
     }
     const id = el.dataset.voyage;
-    if (id === 'keep' && failed === 'home') return release();
-    if (id === 'retry' && failed) return go(failed);
+    if (id === 'keep' && failed?.id === 'home') return release();
+    if (id === 'retry' && failed) return go(failed.id,failed.replace);
     if (id === 'close') return closeMap();
     if (id === 'sound' || id === 'music') {
       const enabled = id === 'sound' ? audio.toggle() : audio.toggleMusic();

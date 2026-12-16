@@ -38,7 +38,7 @@ test('station audio never auto-starts; music and cues are independent and stop o
     constructor() { devices++; }
     async suspend() { state = 'suspended'; }
     async resume() { state = 'running'; }
-    async close() { state = 'closed'; playing.clear(); }
+    async close() { state = 'closed'; }
     createBuffer(channels, size, rate) {
       assert.equal(channels, 1);
       assert.equal(rate, 24000);
@@ -74,6 +74,13 @@ test('station audio never auto-starts; music and cues are independent and stop o
   assert.equal(channel.musicEnabled, true);
   assert.equal(channel.toggle(), true);
   channel.play('depart');
+  channel.pause(true);
+  assert.equal(state, 'suspended');
+  assert.equal(playing.size, 1);
+  assert.equal(channel.play('hint'), false);
+  channel.pause(false);
+  assert.equal(state, 'running');
+  channel.play('depart');
   document.hidden = true;
   document.dispatchEvent(new Event('visibilitychange'));
   assert.equal(state, 'suspended');
@@ -91,6 +98,7 @@ test('station audio never auto-starts; music and cues are independent and stop o
   channel.dispose();
   channel.dispose();
   assert.equal(state, 'closed');
+  assert.equal(playing.size,0);
   assert.equal(channel.play('hint'), false);
   assert.equal(channel.toggle(), false);
   assert.equal(channel.toggleMusic(), false);

@@ -33,6 +33,37 @@ export function mountIsland(root, island, api) {
   let editEffect = null;
   let workshopDispose = null;
   let wind = null;
+  let expedition = null, opening = null, generation = 0;
+  function closeVoyage() {
+    generation++;
+    expedition?.dispose();
+    expedition = opening = null;
+  }
+  async function openVoyage(destination) {
+    if (!trail?.universe || !roaming()) return;
+    if (api.isDraftPending?.() && !persist()) {
+      api.toast('Chưa lưu được công trình. Con thử lưu lại nhé.');
+      return;
+    }
+    const current = generation;
+    try {
+      if (!expedition) {
+        opening ??= import('./universe/voyage.js').then(({mountVoyage}) => {
+          if (current !== generation || disposed || !roaming() || !root.isConnected) return;
+          expedition = mountVoyage(root, world.id, trail.setCargo, api.canWritePilot, () => {
+            input.cancel();
+            trail.pauseWalk();
+          }, trail.updateTrail);
+        });
+        await opening;
+      }
+      if (current !== generation || !expedition || !destination) return;
+      if (destination === 'map') expedition.compass();
+      else expedition.go(destination);
+    } catch {
+      if (current === generation) api.toast('Chưa mở được la bàn. Tải lại trang để thử lại nhé.');
+    }
+  }
   function closeWind() {
     wind?.dispose();
     wind = null;
@@ -292,6 +323,7 @@ export function mountIsland(root, island, api) {
   function render() {
     if (disposed) return;
     closeWind();
+    closeVoyage();
     trail?.stop();
     const focused = root.contains(document.activeElement) ? document.activeElement : null,
       focusAct = focused?.dataset?.act,
@@ -376,6 +408,12 @@ export function mountIsland(root, island, api) {
       if (mesh() && ui.tab === 'build') {
         trail.mount(root.querySelector('#creative-stage'), world, ui, done, reduced(), celebration);
         celebration = null;
+        if (trail.universe && roaming() && !hudPanel && !preview) {
+          root.dataset.voyage = '';
+          const map = root.querySelector('[data-act=trail-map] span');
+          if (map) map.textContent = 'La bàn';
+          openVoyage();
+        }
       }
       root.dataset.panel = hudPanel || '';
       root.dataset.confirm = String(confirmPlacement);
@@ -565,7 +603,7 @@ export function mountIsland(root, island, api) {
     }
   }
   function onClick(e) {
-    if (wind) return;
+    if (wind || expedition?.active()) return;
     const b = e.target.closest('[data-act]');
     if (!b || !root.contains(b) || b.disabled) return;
     const act = b.dataset.act;
@@ -604,6 +642,11 @@ export function mountIsland(root, island, api) {
       ].includes(act)
     )
       return;
+    if (trail?.universe && roaming()) {
+      if (act === 'trail-map') return openVoyage('map');
+      if (act === 'voyage-go') return openVoyage(b.dataset.placeId || 'cloud-bridge');
+      if (act === 'trail-interact' && trail.routeId()) return openVoyage(trail.routeId());
+    }
     if (act === 'wind-go' && trail?.pilot) {
       const target = trail.mark('clock');
       trail.walk(world, target, target);
@@ -1040,7 +1083,7 @@ export function mountIsland(root, island, api) {
     if (!persist()) render();
   }
   function tap(target) {
-    if (run) return;
+    if (run || expedition?.active()) return;
     if (roaming()) {
       const obj = world.objects.find((o) => o.id === target.closest('[data-object]')?.dataset.object);
       const block = target.closest('[data-block]')?.dataset.block.split(',').map(Number);
@@ -1078,6 +1121,7 @@ export function mountIsland(root, island, api) {
     tap,
   });
   function onKey(e) {
+    if (expedition?.active()) return expedition.key(e);
     if (wind) {
       if (e.key === 'Escape') closeWind();
       return;
@@ -1197,6 +1241,7 @@ export function mountIsland(root, island, api) {
   return () => {
     disposed = true;
     closeWind();
+    closeVoyage();
     input.dispose();
     trail?.dispose();
     workshopDispose?.();

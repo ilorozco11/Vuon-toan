@@ -307,7 +307,13 @@ export function createIslandView(onLoss) {
       }
       return true;
     }
-    return { attach, stop, dispose, go, refresh, setCargo };
+    function pauseWalk() {
+      if (!journey) return;
+      journey = null;
+      stage?.querySelector('[data-route]')?.remove();
+      if (stage) stage.dataset.rabbit = [actor.x,actor.y].join(',');
+    }
+    return { attach, stop, dispose, go, refresh, setCargo, pauseWalk };
   } catch {
     gl?.getExtension('WEBGL_lose_context')?.loseContext();
     return null;

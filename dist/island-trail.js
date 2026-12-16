@@ -20,10 +20,18 @@ export const trailIcon = (id) =>
   `<svg class="trail-icon" width="22" height="22" aria-hidden="true" viewBox="0 0 24 24"><path d="${icons[id]}" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 export function createTrail(onLoss, island, specialCompleted = []) {
   const pilot = new URLSearchParams(globalThis.location?.search).get('pilot') === 'ga-gio';
-  const label = m => pilot && m.id === 'clock' ? 'Ga Tàu Gió' : m.label;
+  const universe = new URLSearchParams(globalThis.location?.search).get('pilot') === 'vu-tru';
+  const destinations3D = new Map([
+    ['clock',{id:'wind-station',title:'Ga Tàu Gió',task:'Chuyển 8 thùng lên toa.'}],
+    ['bridge',{id:'cloud-bridge',title:'Cầu Mây',task:'Ghép ván vừa khít hai bờ.'}],
+    ['turtle-bay',{id:'turtle-bay',title:'Vịnh Rùa',task:'Giúp Rùa đi bè.'}],
+  ]);
+  const stops = universe ? landmarks.filter(m => destinations3D.has(m.id)) : landmarks;
+  const route = m => universe && destinations3D.get(m?.id);
+  const label = m => route(m)?.title ?? (pilot && m.id === 'clock' ? 'Ga Tàu Gió' : m.label);
   const completed = new Set(specialCompleted.filter((id) => regionalRewards.has(id)));
   // A legacy clock badge is not evidence of completing the pilot shipment.
-  const earned = point => !(pilot && point.id === 'clock') && completed.has(point.region);
+  const earned = point => !universe && !(pilot && point.id === 'clock') && completed.has(point.region);
   const badge = (point) =>
     earned(point)
       ? '<small data-special-badge="' + point.region + '" aria-label="Đã hoàn thành"> ✓</small>'
@@ -49,9 +57,33 @@ export function createTrail(onLoss, island, specialCompleted = []) {
   };
   const mark = (id) => landmarks.find((m) => m.id === id);
   const goal = (point) => nextExplorationMission(island, point.region || point.id);
-  const action = (point) => pilot && point.id === 'clock'
+  let missionStatus = () => undefined;
+  const finished = point => missionStatus(route(point)?.id) === 'complete';
+  function updateTrail(status) {
+    missionStatus = status;
+    if (!stage || !universe) return;
+    const container = stage.parentElement;
+    const button = container.querySelector('[data-act=voyage-go]');
+    if (!button) return;
+    const next = ['bridge','turtle-bay','clock'].map(mark).find(point => !finished(point));
+    button.textContent = !next ? 'Xem lại →' : next.id === 'bridge' ? 'Sửa cầu →' : 'Tới '+label(next)+' →';
+    button.dataset.placeId = next ? route(next).id : 'map';
+    const message = container.querySelector('.trail-message');
+    const target = container.querySelector('.trail-action');
+    if (place) {
+      target.textContent = finished(place) ? 'Xem lại →' : 'Bắt đầu →';
+      message.textContent = action(place);
+    } else {
+      container.querySelector('.trail-default').hidden = false;
+      container.querySelector('.trail-title').textContent = 'Đảo Hạt Mầm';
+      message.textContent = next ? (next.id === 'bridge' ? 'Thiếu ván rồi! Giúp tàu qua cầu nhé.' : action(next))
+        : 'Cả ba việc đã xong! Cùng Thỏ đi chơi nhé.';
+      for (const pin of container.querySelectorAll('[data-landmark]')) pin.setAttribute('aria-pressed','false');
+    }
+  }
+  const action = (point) => universe && finished(point) ? 'Đã xong! Con xem lại nhé.' : route(point)?.task ?? (pilot && point.id === 'clock'
     ? 'Ghé toa hàng của Thỏ nhé!'
-    : goal(point)?.title || point.task;
+    : goal(point)?.title || point.task);
   function mode(walk) {
     walking = walk;
     place = null;
@@ -98,7 +130,7 @@ export function createTrail(onLoss, island, specialCompleted = []) {
   }
   function walk(world, point, destination) {
     if (!roam() || !stage) return;
-    const region = destination || landmarks.find((m) => m.x === point.x && m.y === point.y);
+    const region = destination || stops.find((m) => m.x === point.x && m.y === point.y);
     const message = stage.parentElement.querySelector('.trail-message');
     const title = stage.parentElement.querySelector('.trail-title');
     const target = stage.parentElement.querySelector('.trail-action');
@@ -112,7 +144,7 @@ export function createTrail(onLoss, island, specialCompleted = []) {
       target.hidden = !region;
       primary.hidden = !!region;
       if (region) {
-        target.textContent = 'Bắt đầu →';
+        target.textContent = universe && finished(region) ? 'Xem lại →' : 'Bắt đầu →';
         title.textContent = label(region);
       } else title.textContent = 'Đường mòn của Thỏ';
       say(region ? action(region) : 'Chạm vào tên một nơi để ghé thăm.');
@@ -167,10 +199,11 @@ export function createTrail(onLoss, island, specialCompleted = []) {
     if (!roam()) return '';
     const prize = regionalRewards.get(reward);
     const progress = island.semester?.best && firstBlockProgress(island);
+    if (universe) primary = '<button data-act="voyage-go">Sửa cầu →</button>';
     if (pilot && !place) primary = '<button data-act="wind-go">Tới ga →</button>';
     const heading = place
       ? label(place)
-      : pilot ? 'Ga Tàu Gió' : prize
+      : universe ? 'Đảo Hạt Mầm' : pilot ? 'Ga Tàu Gió' : prize
         ? prize.title
         : reward
           ? 'Thỏ đã về đảo!'
@@ -179,12 +212,12 @@ export function createTrail(onLoss, island, specialCompleted = []) {
             : progress || 'Cùng Thỏ khám phá';
     const tip = place
       ? action(place)
-      : pilot ? 'Thỏ cần chở thêm 8 thùng.' : prize
+      : universe ? 'Thiếu ván rồi! Giúp tàu qua cầu nhé.' : pilot ? 'Thỏ cần chở thêm 8 thùng.' : prize
         ? prize.message
         : reward
           ? 'Hoàn thành thử thách!'
           : progress ? 'Mỗi bài tự đúng ít nhất 2/3 câu.' : 'Chạm tên một nơi để ghé thăm.';
-    return `<div class="trail-pins" aria-label="Địa điểm trên đảo">${landmarks
+    return `<div class="trail-pins" aria-label="Địa điểm trên đảo">${stops
       .map(
         (m) =>
           `<button type="button" data-act="trail-mark" data-landmark="${m.id}" aria-label="Đi tới ${label(m)}${earned(m) ? ', đã hoàn thành' : ''}" aria-pressed="${place?.id === m.id}"><span>${label(m)}${badge(m)}</span></button>`
@@ -219,6 +252,10 @@ export function createTrail(onLoss, island, specialCompleted = []) {
     mark,
     goal,
     pilot,
+    universe,
+    routeId: () => route(place)?.id,
+    pauseWalk: () => view?.pauseWalk(),
+    updateTrail,
     setCargo: snapshot => view?.setCargo(snapshot),
     destination: () => place?.id,
     dirty: () => revision++,

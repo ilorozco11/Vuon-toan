@@ -75,6 +75,7 @@ export function mountVoyage(root, slot, draw, canWrite, enter, updateTrail, setR
       </div>
     </div>
     <div class="voyage-board"></div>
+    <i class="voyage-em" aria-hidden="true"></i>
     <div class="voyage-dock"></div>
     <div class="voyage-shade" hidden>
       <div class="voyage-compass" role="group" aria-label="La bàn">
@@ -110,7 +111,9 @@ export function mountVoyage(root, slot, draw, canWrite, enter, updateTrail, setR
   function tripFor(key) {
     return journey(journal.state,tripId)?.stops.some(s=>s.key===key)?tripId:routeInfo(key)?.d.trip;
   }
+  const em=find('.voyage-em');
   const bounds = () => ({
+    large:em.offsetWidth>21,
     width:surface.clientWidth, height:surface.clientHeight,
     top:head.offsetHeight, bottom:dock.offsetHeight,
   });
@@ -228,6 +231,12 @@ export function mountVoyage(root, slot, draw, canWrite, enter, updateTrail, setR
     if (!active() || home() || !shot) return;
     draw(options.reduced ? {...shot,motion:null}:shot);
     board.style.setProperty('--field-unit',shot.unit+'px');
+    // Diagram annotations share the coordinate system of a clock face,
+    // calendar or tile. Keep them inside that model. The corresponding
+    // description in the scrollable readout and the controls reflow in full.
+    const normal=Math.min(17,Math.max(14,surface.clientWidth*.038));
+    const ratio=em.offsetWidth/normal;
+    board.style.setProperty('--diagram-scale',String(Math.min(1,1.03/ratio)));
     const current = document.activeElement?.dataset.objectId;
     board.replaceChildren();
     for (const part of shot.labels) {
@@ -369,7 +378,7 @@ export function mountVoyage(root, slot, draw, canWrite, enter, updateTrail, setR
     panel.tabIndex = panel.scrollHeight > panel.clientHeight ? 0 : -1;
     if(entries.some(e=>!panel.contains(e.target))) paint();
   });
-  for (const node of [surface,head,dock,status,voiceNote,find('.voyage-status b')]) observer.observe(node);
+  for (const node of [surface,em,head,dock,status,voiceNote,find('.voyage-status b')]) observer.observe(node);
 
   async function go(id,replace) {
     // A retry must preserve the exact replacement the child confirmed,

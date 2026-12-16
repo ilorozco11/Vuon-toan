@@ -4,6 +4,7 @@ The six layouts and 20 return trips are regressions, not device FPS benchmarks.
 WebGL is real; the audio graph is silent and instrumented, not a listening test.
 PILOT_COLD_RUNS=3 adds an optional Chromium network profile before this suite.
 """
+import base64
 import gzip
 import os
 from urllib.parse import urlsplit
@@ -115,6 +116,22 @@ CHECK = """() => {
   }
   for (const el of panel.querySelectorAll('.voyage-compass,.voyage-routes,.voyage-status,.voyage-dock,.voyage-tools'))
     if (el.offsetWidth && el.scrollWidth>el.clientWidth+1) issues.push([el.className,'overflow']);
+  if (panel.dataset.field && !panel.querySelector('.voyage-board').inert) {
+    // A clock can have six working buttons and still be unusable if the
+    // hour numerals collide. Include annotations and disabled choices.
+    const labels=[...panel.querySelectorAll('.voyage-board :is(button,span)')];
+    const boxes=labels.map(el=>el.getBoundingClientRect());
+    boxes.forEach((box,i)=>{
+      if(box.left < -1 || box.right>innerWidth+1 || box.top < -1 || box.bottom>innerHeight+1)
+        issues.push(['outside',labels[i].textContent]);
+      for(let j=0;j<i;j++) {
+        const b=boxes[j];
+        if(Math.min(box.right,b.right)-Math.max(box.left,b.left)>3 &&
+           Math.min(box.bottom,b.bottom)-Math.max(box.top,b.top)>3)
+          issues.push(['overlap',labels[i].textContent,labels[j].textContent]);
+      }
+    });
+  }
   const readout=panel.querySelector('.voyage-status');
   if (!readout.closest('[inert]') && readout.scrollHeight>readout.clientHeight && readout.tabIndex!==0)
     issues.push('scrollable prompt not focusable');
@@ -178,6 +195,8 @@ def exercise(page):
         window.context3D=mesh.getContext('webgl');
     }""")
     moving()
+    # The HUD precedes the async compass import, especially on a cold cache.
+    page.locator('[data-voyage-place]').wait_for(state='attached')
     check(page)
     page.locator('[data-act=trail-map]').tap()
     page.locator('.voyage-compass').wait_for()
@@ -272,6 +291,44 @@ def exercise(page):
 
 
 
+def instruments(page):
+    # Three draft slots, one fresh profile. Exercise both semesters with
+    # contrasting geometry: round dial, full calendar and grouped objects.
+    page.goto(URL)
+    page.locator('[data-act=trail-map]').tap()
+    for i, (term, board, lesson, kind) in enumerate([
+            ('term1', '06', 'B29', 'clock'),
+            ('term2', '14', 'B73', 'calendar'),
+            ('term2', '14', 'B75', 'multmeaning')]):
+        if i:
+            page.locator('[data-voyage=map]').tap()
+        mission = f'g2.kntt.{lesson.lower()}.field.{kind}'
+        for key, value in [('voyage', term), ('board', board), ('lesson', lesson),
+                           ('mode', 'solo'), ('mission', mission)]:
+            page.locator(f'[data-{key}="{value}"]').tap()
+        page.locator(f'[data-field="{lesson}"] .voyage-board button').first.wait_for()
+        if kind == 'clock':
+            # Headless Chromium can skip drawing pixels formerly covered by
+            # the island prompt. DOM hit testing alone misses the clear hole.
+            check(page)
+            shot = base64.b64encode(page.screenshot()).decode('ascii')
+            clear = page.evaluate("""async data=>{
+              const bytes=Uint8Array.from(atob(data),c=>c.charCodeAt(0));
+              const bitmap=await createImageBitmap(new Blob([bytes],{type:'image/png'}));
+              const canvas=document.createElement('canvas');
+              const w=canvas.width=bitmap.width, h=canvas.height=bitmap.height;
+              const ctx=canvas.getContext('2d');
+              ctx.drawImage(bitmap,0,0); bitmap.close();
+              const px=ctx.getImageData(0,0,w,h).data;
+              let blank=0;
+              for(let i=3;i<px.length;i+=4) if(!px[i]) blank++;
+              return blank;
+            }""", shot)
+            assert not clear, ('missing canvas pixels', clear)
+        rotate(page, [(320, 568), (568, 320), *SIZES[:2]])
+    print('Instruments: 320/360, portrait/landscape, 100% and 200%', flush=True)
+
+
 def cold_start(browser, runs):
     """Opt-in local Chromium CDP network simulation, not a physical Android gate."""
     samples = []
@@ -323,6 +380,12 @@ with sync_playwright() as p:
     page.on('pageerror', lambda error: errors.append(str(error)))
     page.route('https://fonts.googleapis.com/**', lambda r: r.fulfill(body='', content_type='text/css'))
     exercise(page)
+    page.close()
+    page = browser.new_page(viewport=dict(width=320, height=568), has_touch=True,
+                            reduced_motion='reduce')
+    page.on('pageerror', lambda error: errors.append(str(error)))
+    page.route('https://fonts.googleapis.com/**', lambda r: r.fulfill(body='', content_type='text/css'))
+    instruments(page)
     # Separate clean device profile: no forced high-resolution backing
     # buffer during the desktop and endurance passes on software renderers.
     page.close()

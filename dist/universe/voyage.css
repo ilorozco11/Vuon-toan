@@ -1,7 +1,9 @@
 /* Opt-in expedition. The only underlying element still visible is the
    original WebGL canvas. The close-up never replaces the island host. */
 #creative-island[data-voyage-active] > [inert] {visibility:hidden;pointer-events:none}
-#creative-island[data-voyage-active] .island-mesh {visibility:visible}
+/* Keep Chromium from culling the patch of canvas behind the now-inert
+   island prompt. A neutral compositing filter preserves the WebGL colours. */
+#creative-island[data-voyage-active] .island-mesh {visibility:visible;filter:brightness(1)}
 #creative-island [data-voyage-place] {
   --ink:#164548; --cream:#fffbed; --edge:#123b46;
   position:absolute;inset:0;z-index:32;color:var(--ink);
@@ -160,9 +162,17 @@
 
 /* Scale projected labels with the model, not the viewport width. A narrow
    landscape bridge has much shorter planks than a wide desktop one. */
-#creative-island [data-voyage-place=cloud-bridge] .voyage-board button {
-  font-size:clamp(13px,calc(.5 * var(--field-unit)),23px);
+#creative-island [data-voyage-place=cloud-bridge] .voyage-board :is(button,.stone) {
+  font-size:clamp(12px,calc(.43 * var(--field-unit)),22px);
+  white-space:normal;line-height:1;
 }
 #creative-island [data-voyage-place=turtle-bay] .voyage-board :is(button,.stone) {
   font-size:clamp(14px,calc(.6 * var(--field-unit)),23px);
 }
+
+#creative-island .voyage-dock button[data-voyage=check] {flex-grow:1.25}
+.voyage-em {position:absolute;width:1em;height:0;visibility:hidden;pointer-events:none}
+#creative-island [data-field] .voyage-board span {
+  transform:translate(-50%,-50%) scale(var(--diagram-scale,1));
+}
+#creative-island .voyage-tools [data-voyage=read] {flex-shrink:0}

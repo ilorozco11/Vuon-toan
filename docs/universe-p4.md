@@ -123,14 +123,18 @@ ISLAND_BROWSER_ONLY=1 BROWSER_ENGINE=webkit python3 scripts/test-browser.py
 ## Điều kiện chưa thể kết luận từ CI
 
 - Sáu kích thước kiểm tự động: 360×640, 640×360, 390×844, 844×390, 768×1024,
-  1280×800; có chữ 200%, 20 vòng Nhà → Ga → Cầu → Nhà, tài nguyên GL và
+  1280×800; thử thêm đồng hồ, lịch và nhóm đồ vật ở 320×568, 568×320, 360×640
+  và 640×360. Ở mức mô phỏng chữ 200%, phím thao tác dàn lại; số trên hình
+  bám theo đồng hồ hoặc ô lịch, có mô tả chữ lớn cuộn được. Kiểm 20 vòng
+  Nhà → Ga → Cầu → Nhà, tài nguyên GL và
   vòng phát âm thanh giả lập. Đếm listener chọn lọc không phải chứng minh
   không rò bộ nhớ. Còn phải thử Firefox, Android tầm trung, Safari iPhone,
   iPad, desktop có bàn phím, VoiceOver, âm thanh thật và khóa máy.
 - Thử mạng bằng `PILOT_COLD_RUNS=3 UNIVERSE_ONLY=1 python3 scripts/test-browser.py`.
-  Một phép đo thử Chromium 158 (360×640, DPR 3, GPU phần mềm, 10/2 Mbps,
+  Hai lượt thử ở bản đầu P4 (afb52ef), Chromium 158 (360×640, DPR 3, GPU phần mềm, 10/2 Mbps,
   trễ 100 ms, không phông từ xa) ghi 413.687 byte nội dung cùng origin;
-  5.659 / 7.138 / 6.659 ms từ mở đến chạm được La bàn. P75 7.138 ms **vượt**
+  5.659 / 7.138 / 6.659 ms và 3.132 / 3.012 / 3.245 ms từ mở đến chạm được
+  La bàn. P75 theo hạng gần nhất là 7.138 ms và 3.245 ms; lượt đầu **vượt**
   mục tiêu 5 giây. Bao gồm chi phí tự động hóa trên máy chia sẻ; không phải
   kết quả máy thật. Đo lại 20 lần tải lạnh cả bản cũ và mới trên cùng Android,
   gồm mọi tài nguyên (≤2 MB nén). Cần ≥100 thao tác mỗi họ (p95 <100 ms đến

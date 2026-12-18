@@ -23,7 +23,7 @@ try:
  # Boot the candidate Worker for the opt-in tests, not just the loose JS.
  pilots=['wind-train-browser.py','universe-browser.py','universe-term1-browser.py',
          'universe-hkii-browser.py','universe-atelier-browser.py',
-         'universe-atlas-browser.py','universe-p4-display-browser.py']
+         'universe-atlas-browser.py','universe-inkline-browser.py','universe-p4-display-browser.py']
  if os.environ.get('UNIVERSE_BANK')=='1':pilots.append('universe-bank-browser.py')
  island_suites=[
   *pilots,'island-hud-browser.py','exploration-browser.py','harbor-browser.py',

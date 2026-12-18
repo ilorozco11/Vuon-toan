@@ -34,3 +34,24 @@ test('Every free landing has a trial, return path and a guided task in that plac
   assert.equal(visited.size,11);
   assert.equal(visited.size,destinations.size);
 });
+
+test('Saved town stages change actual atlas geometry, never its gesture targets or lesson',()=>{
+  const state={runs:[]};
+  const place='atlas:wind-station', placeId='wind-station';
+  const check=phase=>{
+    const view=atlasView(place,state,0,0,{[placeId]:{phase}});
+    const frame=adapter(view,false);
+    const shot=frame.draw({width:320,height:568,top:160,bottom:72});
+    assert.equal(shot.motion,null);
+    assert.ok(shot.vertices.length && shot.vertices.every(Number.isFinite));
+    return {shot,launch:view.launch,actions:view.actions};
+  };
+  const [ready,scaffold,lit]=['ready','scaffold','lit'].map(check);
+  for (const later of [scaffold,lit]) {
+    assert.equal(later.launch,ready.launch);
+    assert.deepEqual(later.actions,ready.actions);
+    assert.deepEqual(later.shot.buttons,ready.shot.buttons);
+    assert.notDeepEqual(later.shot.vertices,ready.shot.vertices);
+  }
+  assert.notDeepEqual(scaffold.shot.vertices,lit.shot.vertices);
+});

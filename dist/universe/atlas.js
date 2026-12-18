@@ -3,6 +3,7 @@
 import {registry} from './registry.js';
 import {levels, missions, routeKey} from './fields.js';
 import {runAt} from './voyage-store.js';
+import {townSnapshot} from './learning-town.js';
 
 const landmarks = {
   home: ['Nhà','Vườn hạt','house','flower','Trồng hoa',1.48],
@@ -22,9 +23,10 @@ const localJobs = new Map(registry.places.map(({placeId})=>[placeId,missions.fil
   d.placeId===placeId && !d.table && !d.trip)]));
 const guide = d=>routeKey(d,levels[0]);
 
-export function atlasView(place,state,step=0,lesson=0) {
+export function atlasView(place,state,step=0,lesson=0,town=townSnapshot(state)) {
   const {placeId,name,exits}=destinations.get(place);
   const [,section,model,prop,verb,scale]=landmarks[placeId];
+  const district=town[placeId];
   const jobs=localJobs.get(placeId);
   const unfinished=jobs.filter(d=>runAt(state,guide(d))?.status!=='complete');
   const saved=unfinished.find(d=>runAt(state,guide(d)));
@@ -42,8 +44,26 @@ export function atlasView(place,state,step=0,lesson=0) {
     slab(0,-1.08,11.44,4.4,meadow?'#b8de89':'#92d7e0',-.05);
     for(let i=0;i<7;i++) slab(i*.53-3.98,-.42,.41,.22,'#fff7d8',.02);
     slab(-2.59,-1.08,4.96,3.4,'#9b623a',.04);
-    slab(-2.59,-1.19,4.96,3.27,'#ffe9a2',.14);
+    slab(-2.59,-1.19,4.96,3.27,'#fff2cd',.14);
     put(model,-2.59,.02,scale,.16);
+    // Ready → worksite → open plaza. This geometry reflects the saved
+    // lesson only; the three free trial sockets below never change it.
+    const colour='#705c48';
+    slab(-2.58,-2.18,3.85,.59,colour,.27,.1);
+    slab(-2.58,-2.18,3.73,.48,'#f9e7b3',.31,.09);
+    if (district.phase==='ready') {
+      put('crate',-4.12,-2.12,.43,.33);
+    } else if (district.phase==='scaffold') {
+      for (const x of [-4.02,-1.14]) {
+        slab(x,-2.17,.12,.14,colour,.83,.53);
+        put('crate',x,-2.08,.49,.33);
+      }
+      slab(-2.58,-2.17,2.91,.12,'#b18155',.76,.13);
+      slab(-2.58,-2.17,2.91,.12,'#b18155',.52,.11);
+    } else {
+      for (const x of [-3.93,-1.22]) put('lamp',x,-2.17,.64,.33);
+      put('flag',-2.58,-2.17,.61,.33);
+    }
     const label=step===3?'Làm lại':verb;
     // A tap on the large model is equivalent to the explicit action below.
     if (model==='crystal') for (let i=0;i<3;i++) line(.8,-2.2+i*.3,5,-2.2+i*.3,'#18527a');
@@ -57,7 +77,7 @@ export function atlasView(place,state,step=0,lesson=0) {
     target('try',label,-2.59,-1,4.96,3.31);
   }
   return {
-    d:{section,boardId:'atlas'},prompt:name,text,scene:{moves,text,draw},
+    d:{section,boardId:'atlas'},prompt:name,text,town:district,scene:{moves,text,draw},
     actions:[...moves.map(m=>({type:'move',targetId:m.id})),{type:'move',targetId:'try'}],
     launch:guide(job),
     dock:[

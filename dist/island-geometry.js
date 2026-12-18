@@ -2,18 +2,31 @@
 // The GPU receives (x, up, z) rather than the editor's (x, y, height).
 import { SIZE, groundLevel, MATERIALS, COLORS } from './creative.js';
 import { islandAsset } from './island-assets.js';
+import { inkPort, inkStation, inkTrail, paperColor } from './island-inkline.js';
 import { deltas, inside, near, landmarks, regionalRewards, terrain } from './island-terrain.js';
 
 const noise = (x, y) => Math.abs(((x * 167 + y * 967) ^ (x * y * 43)) % 211) / 211;
 const colorFor = Object.fromEntries(MATERIALS.map(([name, , color]) => [name, color]));
 
-export function geometry() {
-  const out = [];
+export function geometry({ inkline = false } = {}) {
+  const out = [], tones = new Map();
   const face = (vertices, color, factor = 1, effect = 0) => {
-    const rgb = parseInt(color.slice(1), 16),
-      r = (((rgb >> 16) & 255) * factor) / 255,
-      g = (((rgb >> 8) & 255) * factor) / 255,
+    let r, g, b;
+    if (inkline) {
+      const shade = Math.round(factor * 20) / 20;
+      const key = color + ':' + shade;
+      let tint = tones.get(key);
+      if (!tint) {
+        tint = paperColor(color, shade);
+        tones.set(key, tint);
+      }
+      [r, g, b] = tint;
+    } else {
+      const rgb = parseInt(color.slice(1), 16);
+      r = (((rgb >> 16) & 255) * factor) / 255;
+      g = (((rgb >> 8) & 255) * factor) / 255;
       b = ((rgb & 255) * factor) / 255;
+    }
     for (let i = 2; i < vertices.length; i++)
       for (const p of [vertices[0], vertices[i - 1], vertices[i]]) out.push(...p, r, g, b, effect);
   };
@@ -30,12 +43,12 @@ export function geometry() {
       effect
     );
   };
-  function cube(x, y, z, color, base, hidden = [], side = color) {
-    const l = x - 0.5,
-      r = x + 0.5,
-      b = z - 0.5,
-      f = z + 0.5;
-    if (!hidden[4]) top(x, y, z, 0.5, 0.5, color);
+  function cube(x, y, z, color, base, hidden = [], side = color, half = .5) {
+    const l = x - half,
+      r = x + half,
+      b = z - half,
+      f = z + half;
+    if (!hidden[4]) top(x, y, z, half, half, color);
     if (!hidden[0])
       face(
         [
@@ -142,8 +155,8 @@ function completedScene(mesh, region, x, y, z, size) {
   }
 }
 
-function buildMesh(world, heights, walk, earned, completed) {
-  const mesh = geometry(),
+function buildMesh(world, heights, walk, earned, completed, inkline, town) {
+  const mesh = geometry({ inkline }),
     { cube, top, model } = mesh;
   const isCloud = world.id === 'world-2',
     isAutumn = world.id === 'world-3';
@@ -152,7 +165,7 @@ function buildMesh(world, heights, walk, earned, completed) {
     : isAutumn
       ? ['#edc473', '#e9bc6d', '#f3c87a']
       : ['#9fdb6a', '#a9df70', '#98d568'];
-  const water = isCloud ? '#9cccf8' : isAutumn ? '#46bfc0' : '#39b9c6';
+  const water = inkline ? '#b3d5dc' : isCloud ? '#9cccf8' : isAutumn ? '#46bfc0' : '#39b9c6';
   const blocked = new Set(world.objects.map((o) => o.x * SIZE + o.y));
   const free = (x, y) => !blocked.has(x * SIZE + y) && heights[x][y] === groundLevel(x, y);
   // Ocean with irregular shallows, tiny crests and three bands of beach.
@@ -207,6 +220,7 @@ function buildMesh(world, heights, walk, earned, completed) {
         top(x - 0.23, z + 0.016, y + 0.16, 0.105, 0.06, color, 0.9);
         top(x + 0.12, z + 0.016, y - 0.08, 0.06, 0.055, color, 1.06);
       }
+      if (inkline && free(x, y) && (trail || (shore && n > .62))) inkTrail(mesh, x, y, z, n, shore);
       if (!free(x, y) || trail || shore || landmarks.some((k) => near(k, { x, y }) < 3)) continue;
       if (walk && completed.has('floating-market') && x >= 13 && x <= 16 && y >= 15 && y <= 17) continue;
       if (!walk) {
@@ -246,6 +260,7 @@ function buildMesh(world, heights, walk, earned, completed) {
     top(o.x, o.z + 0.015, o.y, 0.4, 0.33, '#72a354');
     model(o.kind, o.x, o.z + 0.02, o.y, 1, (o.rotation * Math.PI) / 2, o.setting, 0, o.color);
   }
+  let stationCart = false;
   if (walk) {
     for (const point of landmarks) {
       const { id, x, y, size } = point;
@@ -260,8 +275,12 @@ function buildMesh(world, heights, walk, earned, completed) {
         id === 'star-observatory' ? '#c2dacc' : id === 'house' || id === 'lighthouse' ? '#d7b666' : '#82b657'
       );
       const complete = point.region && completed.has(point.region);
+      if (inkline) inkPort(mesh, point, floor, (x, y) => inside(x, y) && free(x, y), (x, y) => heights[x][y], town);
       if (!complete) model(id, x, floor + 0.035, y, size, 0, 0);
       if (complete) completedScene(mesh, point.region, x, y, floor, size);
+      if (inkline && id === 'clock') {
+        stationCart = inkStation(mesh, point, floor, (x, y) => inside(x,y) && free(x,y), (x, y) => heights[x][y], town?.['wind-station']?.phase);
+      }
       if (id === 'farm') {
         for (let i = 0; i < 3; i++) model('carrot', x + i - 1, floor + 0.03, y + 1.35, 0.73, 0.66, i);
         model('fence', x - 1.5, floor + 0.03, y, 0.95, Math.PI / 2);
@@ -279,7 +298,7 @@ function buildMesh(world, heights, walk, earned, completed) {
   model('boat', -3, -1.39, 3, 1.8, 0.7, 0, 1);
   model('boat', 3, -1.39, -3, 1.45, -0.42, 1, 1);
   model('boat', 15, -1.39, -2, 1.46, -0.6, 1, 1);
-  return mesh.array();
+  return { vertices: mesh.array(), stationCart };
 }
 
 export function rabbitMesh() {
@@ -291,17 +310,17 @@ export function rabbitMesh() {
 
 // Lifetime: one trail visit, one active snapshot. An edit dirties revision;
 // moving the rabbit, panning, zooming or opening a dialog must not re-mesh.
-export function createSceneCache(completed) {
+export function createSceneCache(completed, { inkline = false } = {}) {
   const rewards = new Set(completed);
   let key = null,
     snapshot = null;
-  return (world, walk, revision, done) => {
-    if (key?.world === world && key.walk === walk && key.revision === revision && key.done === done)
+  return (world, walk, revision, done, town) => {
+    const art = walk && inkline, data = art ? town : undefined;
+    if (key?.world === world && key.walk === walk && key.revision === revision && key.done === done && key.data === data)
       return snapshot;
     const heights = terrain(world);
-    const vertices = buildMesh(world, heights, walk, done, rewards);
-    snapshot = { heights, vertices };
-    key = { world, walk, revision, done };
+    snapshot = { heights, townKnown: !!data, ...buildMesh(world, heights, walk, done, rewards, art, data) };
+    key = { world, walk, revision, done, data };
     return snapshot;
   };
 }

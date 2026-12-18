@@ -2,6 +2,7 @@
 import { near, walkRoute, regionalRewards } from './island-terrain.js';
 import { cameraFrame, landmarkLayout, project } from './island-camera.js';
 import { rabbitMesh } from './island-geometry.js';
+import { CART_EFFECT, CART_MS, paperBackground, stationCartOffset } from './island-inkline.js';
 export { landmarks, home, terrain, walkRoute, regionalRewards } from './island-terrain.js';
 export { worldView } from './island-camera.js';
 
@@ -14,6 +15,7 @@ uniform vec2 angle;
 uniform vec2 center;
 uniform float time;
 uniform vec2 arrival;
+uniform float cartOffset;
 uniform vec4 freight; // in-flight x/z offsets, lift, background dimming
 varying lowp vec3 color;
 void main(){
@@ -31,6 +33,7 @@ void main(){
   }
 
   if(effect==8.) {p.xz += freight.xy; p.y += freight.z;}
+  if(effect==${CART_EFFECT.toFixed(1)}) p.x+=cartOffset;
   vec2 d = p.xz - vec2(11.5);
   vec2 q = vec2(dot(angle,d),dot(vec2(-angle.y,angle.x),d))+vec2(11.5);
   float h=p.y+offset;
@@ -59,7 +62,7 @@ function compile(gl, kind, source) {
 
 // One GL context per island visit. All scenery is a single static draw and
 // only the rabbit's transform moves. No external assets or network requests.
-export function createIslandView(onLoss) {
+export function createIslandView(onLoss, { inkline = false } = {}) {
   if (!globalThis.document?.createElement || !window.requestAnimationFrame) return null;
   const canvas = document.createElement('canvas');
   canvas.className = 'island-mesh';
@@ -80,7 +83,7 @@ export function createIslandView(onLoss) {
     gl.depthFunc(gl.LEQUAL);
     const loc = (name) => gl.getUniformLocation(program, name);
     const uniforms = Object.fromEntries(
-      ['view', 'pose', 'angle', 'time', 'center', 'arrival', 'freight'].map((k) => [k, loc(k)])
+      ['view', 'pose', 'angle', 'time', 'center', 'arrival', 'freight', 'cartOffset'].map((k) => [k, loc(k)])
     );
     const attributes = ['point', 'tint', 'effect'].map((name) => gl.getAttribLocation(program, name));
     const buffers = [gl.createBuffer(), gl.createBuffer()],
@@ -130,6 +133,7 @@ export function createIslandView(onLoss) {
     let stage = null,
       walking,
       heights,
+      drawnScene,
       reduced = false,
       camera,
       actor,
@@ -139,12 +143,14 @@ export function createIslandView(onLoss) {
       journey = null,
       disposed = false;
     let firstEffect = 0,
-      arrivedAt = 0;
+      arrivedAt = 0, cartPending = false, cartStart = null;
     function stop() {
       cancelAnimationFrame(frame);
       frame = 0;
       journey = null;
       closeUp = null;
+      cartPending = false;
+      cartStart = null;
       stage = null;
     }
     function lost() {
@@ -164,6 +170,21 @@ export function createIslandView(onLoss) {
       gl.deleteShader(fs);
       if (!gl.isContextLost()) gl.getExtension('WEBGL_lose_context')?.loseContext();
     }
+    function setScene(scene, redraw = true) {
+      if (disposed || !stage || scene === drawnScene) return;
+      // Don't celebrate loading or reopening an already completed journal.
+      // Start only on a live scene update, and wait to show it behind no board.
+      if (!scene.stationCart) {
+        cartPending = false;
+        cartStart = null;
+      } else if (redraw && !reduced && drawnScene?.townKnown && drawnScene.stationCart !== scene.stationCart) {
+        cartPending = true;
+      }
+      drawnScene = scene;
+      heights = scene.heights;
+      upload(0, scene.vertices);
+      if (redraw) refresh(camera);
+    }
     function attach(node, options) {
       if (disposed) return;
       const { scene, walk, position } = options;
@@ -171,13 +192,11 @@ export function createIslandView(onLoss) {
       actor = { ...position };
       move = options.onPosition;
       reduced = options.reduced;
-      if (heights !== scene.heights) {
-        heights = scene.heights;
-        upload(0, scene.vertices);
-      }
+      setScene(scene, false);
       firstEffect = !reduced && walk ? regionalRewards.get(options.reward)?.effect || 0 : 0;
       arrivedAt = performance.now();
       walking = walk;
+      canvas.toggleAttribute('data-inkline', Boolean(inkline && walking));
       actor.z = heights[actor.x][actor.y];
       move(actor);
       stage.prepend(canvas);
@@ -248,10 +267,18 @@ export function createIslandView(onLoss) {
         Object.assign(actor, a);
         move(actor);
       } else if (!reduced) z += 0.035 * (1 + Math.sin(now / 440));
-      gl.clearColor(0.32, 0.8, 0.86, 1);
+      if (inkline && walking) gl.clearColor(...paperBackground, 1);
+      else gl.clearColor(0.32, 0.8, 0.86, 1);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       const progress = Math.min(1, (now - arrivedAt) / 1350);
       gl.uniform2f(uniforms.arrival, progress < 1 ? firstEffect : 0, progress);
+      if (cartPending && !closeUp) {
+        cartPending = false;
+        cartStart = now;
+      }
+      const cartElapsed = cartStart === null ? CART_MS : now - cartStart;
+      gl.uniform1f(uniforms.cartOffset, stationCartOffset(cartElapsed, reduced));
+      if (cartElapsed >= CART_MS) cartStart = null;
       gl.uniform1f(uniforms.time, reduced ? 0 : now / 1000);
       gl.uniform4f(uniforms.pose, z, Math.sin(yaw), Math.cos(yaw), 1);
       const angle = (-camera.rotation * Math.PI) / 2,
@@ -271,7 +298,7 @@ export function createIslandView(onLoss) {
     function tick(now) {
       frame = 0;
       if (!stage || !stage.isConnected || document.hidden) return;
-      const moving = journey || (closeUp?.motion && now - started < closeUp.motion.duration) || (firstEffect && now - arrivedAt < 1400);
+      const moving = journey || (closeUp?.motion && now - started < closeUp.motion.duration) || (firstEffect && now - arrivedAt < 1400) || cartStart !== null;
       if (now - previous >= (moving ? 30 : 90)) paint(now);
       else frame = requestAnimationFrame(tick);
     }
@@ -290,7 +317,7 @@ export function createIslandView(onLoss) {
           .join(' ');
         map?.insertAdjacentHTML(
           'beforeend',
-          `<polyline data-route="" points="${points}" fill="none" pointer-events="none" stroke="#fff9cb" stroke-width="6" stroke-linecap="round" stroke-dasharray=".1 12"/>`
+          `<polyline data-route="" points="${points}" fill="none" pointer-events="none" stroke="${inkline ? '#416b68' : '#fff9cb'}" stroke-width="6" stroke-linecap="round" stroke-dasharray=".1 12"/>`
         );
       }
       if (journey) {
@@ -319,13 +346,15 @@ export function createIslandView(onLoss) {
       if (reduced) {
         cancelAnimationFrame(frame);
         frame = firstEffect = 0;
+        cartPending = false;
+        cartStart = null;
         if (closeUp?.motion) closeUp = { ...closeUp, motion: null };
       }
       // Finish an in-flight walk (including its arrival callback), or
       // restart the single RAF loop without replacing the WebGL context.
       paint(performance.now());
     }
-    return { attach, stop, dispose, go, refresh, setCargo, pauseWalk, setReduced };
+    return { attach, stop, dispose, go, refresh, setCargo, setScene, pauseWalk, setReduced };
   } catch {
     gl?.getExtension('WEBGL_lose_context')?.loseContext();
     return null;

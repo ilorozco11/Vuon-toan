@@ -23,6 +23,7 @@ const views = {
   'wind-station':'station-view', 'turtle-bay':'bay-view', 'cloud-bridge':'bridge-view',
 };
 import { atlasView, destinations } from './atlas.js';
+import { townSnapshot, townSummary } from './learning-town.js';
 import { openStudio, validStudio } from './term2/studio.js';
 import { familyOptions } from './term2/family-options.js';
 import { journey, parade } from './term2/trips.js';
@@ -71,8 +72,9 @@ export function mountVoyage(root, slot, draw, canWrite, enter, updateTrail, setR
         <button data-voyage="read" aria-label="Nghe lại">Nghe</button>
       </div>
       <div class="voyage-status" role="status" aria-atomic="true"><b></b> <span></span>
-        <small hidden>Máy chưa có giọng Việt ngoại tuyến.</small>
+        <small class="voyage-voice-note" hidden>Máy chưa có giọng Việt ngoại tuyến.</small>
       </div>
+      <small class="voyage-town-note" hidden></small>
     </div>
     <div class="voyage-board"></div>
     <i class="voyage-em" aria-hidden="true"></i>
@@ -95,7 +97,7 @@ export function mountVoyage(root, slot, draw, canWrite, enter, updateTrail, setR
   const action = name => find('[data-voyage="'+name+'"]');
   const head = find('.voyage-head'), dock = find('.voyage-dock'), board = find('.voyage-board');
   const shade = find('.voyage-shade'), status = find('.voyage-status span');
-  const voiceNote=find('.voyage-status small');
+  const voiceNote=find('.voyage-voice-note'), townNote=find('.voyage-town-note');
   const message = find('.voyage-compass span'), routes = find('.voyage-routes');
   const studio=openStudio(slot,canWrite);
   const motionQuery=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
@@ -143,7 +145,29 @@ export function mountVoyage(root, slot, draw, canWrite, enter, updateTrail, setR
   }
   function visibility() { if(document.hidden && speaking) hush(); }
   document.addEventListener('visibilitychange',visibility);
-  const hub = () => updateTrail(id => runAt(journal.state,id)?.status);
+  let townState, town;
+  function currentTown() {
+    if (journal.state!==townState) {
+      townState=journal.state;
+      const next=townSnapshot(townState);
+      // Returning home after moving/resetting a route can replace the journal
+      // object without changing progress. Keep the 3D scene cache warm.
+      if (!town || Object.keys(next).some(id=>next[id].completedLessons!==town[id].completedLessons))
+        town=next;
+    }
+    return town;
+  }
+  const hub = () => updateTrail(id => runAt(journal.state,id)?.status,journal.error?null:currentTown());
+  function showTown(entry) {
+    townNote.hidden=!entry || !!journal.error;
+    if (townNote.hidden) {
+      for (const key of ['townPhase','townPlace','townLessons']) delete townNote.dataset[key];
+      townNote.textContent='';
+      return;
+    }
+    Object.assign(townNote.dataset,{townPhase:entry.phase,townPlace:entry.placeId,townLessons:entry.completedLessons});
+    townNote.textContent=townSummary(entry);
+  }
   hub();
   let disposed = false, hidden = [], sender, revision = 0, pending = null, failed = null;
   let adapter, view, frame, cursor, beforeMap, place = 'home';
@@ -261,7 +285,7 @@ export function mountVoyage(root, slot, draw, canWrite, enter, updateTrail, setR
     const show=place.startsWith('show:');
     const atlas=destinations.has(place);
     const section=atlas?'Khám phá':show?'Chuyến lớn':'Xưởng';
-    view=atlas?atlasView(place,journal.state,slide,options.lesson):show?parade(journey(journal.state,place.slice(5)),slide):studio.view();
+    view=atlas?atlasView(place,journal.state,slide,options.lesson,currentTown()):show?parade(journey(journal.state,place.slice(5)),slide):studio.view();
     frame=adapter(view,false);
     Object.assign(surface.dataset,{voyagePlace:place,phase:'playing',field:section});
     delete surface.dataset.seq;
@@ -271,6 +295,7 @@ export function mountVoyage(root, slot, draw, canWrite, enter, updateTrail, setR
     find('.voyage-status b').textContent=frame.count;
     status.classList.remove('voyage-error');
     status.textContent=frame.note;
+    showTown(view.town);
     status.parentElement.scrollTop=0;
     board.setAttribute('aria-label',view.text);
     board.setAttribute('role','group');
@@ -327,6 +352,8 @@ export function mountVoyage(root, slot, draw, canWrite, enter, updateTrail, setR
       (practice.old?'Ôn đề cũ':'Ôn thêm')+' · Không lưu. ':'')+frame.count;
     status.classList.remove('voyage-error');
     status.textContent = note;
+    // Only a committed curriculum completion gets the city readout.
+    showTown(done && !practice && view.d ? currentTown()[view.d.placeId]:null);
     status.parentElement.scrollTop = 0;
     board.setAttribute('aria-label',view.text);
     board.setAttribute('role','group');
@@ -378,7 +405,7 @@ export function mountVoyage(root, slot, draw, canWrite, enter, updateTrail, setR
     panel.tabIndex = panel.scrollHeight > panel.clientHeight ? 0 : -1;
     if(entries.some(e=>!panel.contains(e.target))) paint();
   });
-  for (const node of [surface,em,head,dock,status,voiceNote,find('.voyage-status b')]) observer.observe(node);
+  for (const node of [surface,em,head,dock,status,voiceNote,townNote,find('.voyage-status b')]) observer.observe(node);
 
   async function go(id,replace) {
     // A retry must preserve the exact replacement the child confirmed,
@@ -415,7 +442,7 @@ export function mountVoyage(root, slot, draw, canWrite, enter, updateTrail, setR
       next = await load(atlas || workshop || show || replay ? 'studio' : id);
       if (stale()) return;
       if(atlas || workshop || show) {
-        const v=atlas?atlasView(id,journal.state,0,options.lesson):show?parade(show,0):studio.view();
+        const v=atlas?atlasView(id,journal.state,0,options.lesson,currentTown()):show?parade(show,0):studio.view();
         const shot=next(v,false).draw({width:surface.clientWidth,height:surface.clientHeight,top:0,bottom:0});
         if (!shot.vertices?.length || !shot.vertices.every(Number.isFinite)) throw Error();
         pending=null;

@@ -41,9 +41,9 @@ export function createTrail(onLoss, island, specialCompleted = []) {
     view = null;
     onLoss();
   }
-  let view = createIslandView(unavailable);
-  const sceneFor = createSceneCache(completed);
-  let camera;
+  let view = createIslandView(unavailable, { inkline: universe });
+  const sceneFor = createSceneCache(completed, { inkline: universe });
+  let camera, town, mountedWorld, mountedDone;
   const refresh = () => view?.refresh(camera);
   let revision = 0,
     walking = !!view,
@@ -55,14 +55,33 @@ export function createTrail(onLoss, island, specialCompleted = []) {
   const stop = () => {
     view?.stop();
     stage = null;
+    mountedWorld = null;
   };
   const mark = (id) => landmarks.find((m) => m.id === id);
   const goal = (point) => nextExplorationMission(island, point.region || point.id);
   let missionStatus = () => undefined;
   const finished = point => missionStatus(route(point)?.id) === 'complete';
-  function updateTrail(status) {
+  function showTown() {
+    const readout=stage?.parentElement.querySelector('.trail-town-note');
+    if (!readout) return;
+    const entry=town?.[route(place)?.id ?? 'home'];
+    readout.hidden=!entry;
+    if (!entry) {
+      for (const key of ['townPhase','townPlace','townLessons']) delete readout.dataset[key];
+      return;
+    }
+    Object.assign(readout.dataset,{townPhase:entry.phase,townPlace:entry.placeId,townLessons:entry.completedLessons});
+    const label={ready:'Sẵn sàng',scaffold:'Đang xây',lit:'Đã thắp sáng'}[entry.phase];
+    readout.textContent = label+' · '+entry.completedLessons+'/'+entry.totalLessons+' bài đã làm';
+  }
+  function updateTrail(status,nextTown) {
     missionStatus = status;
+    const changed=town!==nextTown;
+    town=nextTown;
     if (!stage || !universe) return;
+    if (changed && mountedWorld)
+      view?.setScene?.(sceneFor(mountedWorld,walking,revision,mountedDone,town));
+    showTown();
     const container = stage.parentElement;
     const button = container.querySelector('[data-act=voyage-go]');
     if (!button) return;
@@ -91,17 +110,19 @@ export function createTrail(onLoss, island, specialCompleted = []) {
     stop();
   }
   function retry() {
-    view = createIslandView(unavailable);
+    view = createIslandView(unavailable, { inkline: universe });
     if (view && !actor) walking = true;
   }
   function mount(node, world, ui, done, reduced, reward) {
     if (!mesh() || !node) return;
     actor = ui.rabbit ??= { ...home };
     stage = node;
+    mountedWorld=world;
+    mountedDone=done;
     stage.dataset.rabbit = [actor.x, actor.y].join(',');
     camera = world.camera;
     view.attach(stage, {
-      scene: sceneFor(world, walking, revision, done),
+      scene: sceneFor(world, walking, revision, done, town),
       camera,
       position: actor,
       onPosition: (position) => Object.assign(actor, position),
@@ -109,6 +130,7 @@ export function createTrail(onLoss, island, specialCompleted = []) {
       reduced,
       reward,
     });
+    if (universe) showTown();
     if (!reduced && reward && !regionalRewards.has(reward)) {
       const p = project(actor.x, actor.y, actor.z - 1, world.camera.rotation);
       const stars = Array.from(
@@ -142,6 +164,7 @@ export function createTrail(onLoss, island, specialCompleted = []) {
     const update = () => {
       stage.dataset.rabbit = [actor.x, actor.y].join(',');
       place = region;
+      if (universe) showTown();
       target.hidden = !region;
       primary.hidden = !!region;
       if (region) {
@@ -162,6 +185,7 @@ export function createTrail(onLoss, island, specialCompleted = []) {
       refresh();
     };
     place = null;
+    if (universe) showTown();
     target.hidden = true;
     primary.hidden = true;
     title.textContent = 'Trên đường đi';
@@ -226,7 +250,7 @@ export function createTrail(onLoss, island, specialCompleted = []) {
       .join('')}</div>
     <div class="trail-prompt ${!done ? 'island-first-mission' : ''}">
       <div class="trail-progress" aria-label="${done} trên ${MISSIONS.length} nhiệm vụ">${trailIcon('book')}<small>${done}/${MISSIONS.length}</small></div>
-      <div class="trail-journal" role="status"><b class="trail-title">${heading}</b><span class="trail-message">${tip}</span></div>
+      <div class="trail-journal" role="status"><b class="trail-title">${heading}</b><span class="trail-message">${tip}</span>${universe ? '<small class="trail-town-note" hidden></small>' : ''}</div>
       <div class="trail-default" ${place ? 'hidden' : ''}>${primary}</div>
       <button class="trail-action" data-act="trail-interact" ${place ? '' : 'hidden'}>Bắt đầu →</button>
     </div>`;

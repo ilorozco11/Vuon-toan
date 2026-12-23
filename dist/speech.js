@@ -4,10 +4,10 @@ const UNITS={mm:'mi-li-mét',cm:'xen-ti-mét',dm:'đề-xi-mét',km:'ki-lô-mét
 export function cleanMathSpeech(input,{context='auto'}={}){
   let text=String(input||'').replace(EMOJI,' ').replace(/\s+/g,' ').trim();
   if(context==='time'||context==='auto'&&(/(?:giờ|đồng hồ|kim)/i.test(text)||/^\d{1,2}:\d{2}$/.test(text)))text=text.replace(/\b([01]?\d|2[0-3]):([0-5]\d)\b/g,(_,h,m)=>Number(h)+' giờ '+m+' phút');
-  text=text.replace(/(\d)\s*[−-]\s*(\d)/g,'$1 trừ $2')
-    .replace(/(\d)\s*\+\s*(\d)/g,'$1 cộng $2')
-    .replace(/(\d)\s*[×x]\s*(\d)/gi,'$1 nhân $2')
-    .replace(/(\d)\s*:\s*(\d)/g,'$1 chia $2')
+  text=text.replace(/(\d)\s*[−-]\s*(?=\d)/g,'$1 trừ ')
+    .replace(/(\d)\s*\+\s*(?=\d)/g,'$1 cộng ')
+    .replace(/(\d)\s*[×x]\s*(?=\d)/gi,'$1 nhân ')
+    .replace(/(\d)\s*:\s*(?=\d)/g,'$1 chia ')
     .replace(/\s+\+\s+/g,' cộng ').replace(/\s+[−-]\s+/g,' trừ ').replace(/\s+[×x]\s+/gi,' nhân ').replace(/\s+:\s+/g,' chia ')
     .replace(/=/g,' bằng ').replace(/□/g,' ô trống ').replace(/\?/g,' ')
     .replace(/…/g,' ');

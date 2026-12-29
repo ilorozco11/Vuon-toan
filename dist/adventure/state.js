@@ -3,7 +3,7 @@ import {questionFingerprint, recordCorrection, shiftDay, validDay} from '../lear
 import {creditAnswer} from '../workshop.js';
 import {JOBS, MISSIONS, REGIONS, missionById} from './catalog.js';
 import {beginAnswer, correctAnswer, problemFor, validAnswer} from './math.js';
-import {emptyLife, validLife} from './life.js';
+import {emptyLife, validLife, events} from './life.js';
 
 // The story order is part of the save contract, independent of the menu order.
 const routes = new Map(REGIONS.map(({id}) => [
@@ -246,6 +246,13 @@ function submit(next, run, problem, day) {
   const first = story(item) && !a.completed[item.id];
   if (first) a.completed[item.id] = {day, helped:run.helped};
   else a.lastPlayed[item.id] = run.seed;
+  if(run.family)a.life.family=Math.min(Number.MAX_SAFE_INTEGER,a.life.family+1);
+  if (story(item)) {
+    const festival=events.findIndex(([,region,chapter])=>region===item.region && chapter===item.chapter);
+    if(festival>=0 && chapterDone(a,item.region,item.chapter) && !a.life.festivals.includes(festival)){
+      a.life.festivals.push(festival);
+    }
+  }
   a.receipt = {id:item.id, seed:run.seed, day, draft:run.draft, helped:run.helped, family:run.family, first};
   delete a.checkpoints[item.region];
 }

@@ -57,6 +57,19 @@ with sync_playwright() as pw:
     control('map').tap()
     for region in ('city','detective'):
         assert control('region-'+region).is_enabled()
+    control('region-city').tap()
+    control('district').tap()
+    control('place').tap()
+    assert sum(map(len,state()['life']['districts'].values()))==1
+    control('undo').tap()
+    assert not any(state()['life']['districts'].values())
+    control('map').tap()
+    control('album').tap()
+    control('photo').tap()
+    control('photo-0').tap()
+    with page.expect_download() as download:
+        control('download').tap()
+    assert download.value.path().stat().st_size>5000
     assert not errors,errors
     browser.close()
     print('PASS',engine,'egg, reload, retry, rotation and branching')

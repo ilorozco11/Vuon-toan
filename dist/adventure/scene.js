@@ -39,7 +39,7 @@ function scenery(g,region,life){
 }
 
 // paintCargo projects an object at (x,h,z) to (cx+x*u,cy+(.64*z-.905*h)*u).
-export function stageScene({width,height,top,bottom,region,life,friend,problem,draft,feature,items,festival}){
+export function stageScene({width,height,top,bottom,region,life,friend,problem,draft,feature,items,festival,robot}){
  const g=geometry(),space=Math.max(90,height-top-bottom);
  const count=problem?.values.length||0;
  const cols=width>680?Math.min(6,count):Math.min(4,count);
@@ -52,7 +52,13 @@ export function stageScene({width,height,top,bottom,region,life,friend,problem,d
  scenery(g,region,life);
  const icon=feature||REGIONS.find(r=>r.id===region).asset;
  const pet=friend.kind;
- if(count){
+ if(robot){
+  const span=Math.max(3,Math.abs(robot.x),Math.abs(robot.y));
+  const scale=3.2/span;
+  for(let x=-span;x<=span;x++)for(let y=-span;y<=span;y++)
+   g.top(x*scale,0,y*scale,.48*scale,.48*scale,x||y?(x+y)%2?'#f8f2dc':'#cfebea':'#ffd570');
+  model(g,'robot',robot.x*scale,.01,-robot.y*scale,Math.min(1.1,scale*1.65),Math.PI-robot.angle*Math.PI/2);
+ }else if(count){
   model(g,icon,-2.2,0,-2.7,1.2);
   if(pet)model(g,pet,2.1,0,-2.7,1,.3,friend.color,true);
  }else{
@@ -61,12 +67,12 @@ export function stageScene({width,height,top,bottom,region,life,friend,problem,d
   model(g,'bunny',2.4,0,.45,.85,-.55);
  }
  if(festival)for(let i=0;i<7;i++)model(g,'balloon',i-3,1.6,-2,.8,0,i+1,false,2);
- if(items)items.forEach((item,i)=>model(g,item.kind,i-2,0,2.4,.78,0,item.paint||0));
+ if(items&&!robot)items.forEach((item,i)=>model(g,item.kind,i-2,0,2.4,.78,0,item.paint||0));
  const pins=[];
  for(let i=0;i<count;i++){
   const row=Math.floor(i/cols),n=Math.min(cols,count-row*cols);
   const px=cx+((i%cols)-(n-1)/2)*Math.min((width-18)/n,135);
-  const py=top+space*(rows===1?.62:.34+row*.48);
+  const py=top+Math.min(space-55,space*(rows===1?.62:.29+row*.47));
   const x=(px-cx)/unit,z=(py-cy)/(.64*unit);
   const active=draft.flat().includes(i);
   g.top(x,0,z,.76,.83,active?'#ffca54':'#fcf1cb');

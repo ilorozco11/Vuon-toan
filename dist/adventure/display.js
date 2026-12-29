@@ -24,7 +24,9 @@ export function visual(v){
 export function work(m,p,run){
  const summary=row=>row.map(i=>p.values[i]).join(p.mode==='program'?' × ':' · ');
  const hint=run.hint===2?'Thử cách này · '+p.solution.map(summary).join(' / '):run.hint?p.hint:'';
- const instruction=run.family?'Cùng làm với gia đình':m.place;
+ const teacher=run.family&&['companion-01-03','companion-01-04'].includes(m.id);
+ const wrong=p.mode==='sequence'?[...p.values].sort((a,b)=>b-a).join(' → '):p.values.find((v,i)=>i!==p.solution[0][0]);
+ const instruction=teacher?'Thỏ chọn '+wrong+'. Bé sửa giúp Thỏ nhé!':run.family?'Đến lượt bé · Cùng làm với gia đình':m.place;
  const header='<div class="gem-instruction"><div><small>'+instruction+'</small><h2>'+m.title+'</h2><strong>'+p.prompt+'</strong></div>'+visual(p.visual)+'</div>';
  const bins=p.bins.map((name,i)=>{
   const value=summary(run.draft[i]);

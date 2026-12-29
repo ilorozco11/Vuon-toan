@@ -43,7 +43,7 @@ export function activityScreen(view,profile,day){
    const dive=view.vehicle==='submarine';
    const landed=[[1,1],[14,14],[1,14],[14,1],[8,8]].some(([u,v])=>u===x&&v===y);
    screen.header=heading({dragon:'Cưỡi Rồng',boat:'Đi thuyền',submarine:'Tàu ngầm',rocket:'Tên lửa',train:'Tàu mini'}[view.vehicle],
-    'Vị trí '+x+', '+y+' · '+(dive?'Độ sâu ':'Độ cao ')+z+' · '+(landed?'Đã đến cờ.':'Đến một lá cờ để dừng.'));
+    'Kéo trên cảnh để đi · '+x+', '+y+' · '+(dive?'Độ sâu ':'Độ cao ')+z+' · '+(landed?'Đã đến cờ.':'Đến một lá cờ để dừng.'));
    screen.land={vehicle:view.vehicle,position:view.position,buildings};
    const travel=REGIONS.filter(r=>unlocked(a,r.id)).map(r=>button('travel-'+r.id,r.title)).join('');
    screen.foot='<div class="gem-row">'+directions()+(view.vehicle==='boat'||view.vehicle==='train'?'':button('up',dive?'Lặn':'Lên')+button('down',dive?'Nổi':'Xuống'))+button('land',dive?'Về bến':'Dừng','gold',landed?'':'disabled')+button('home','Về nhà')+'</div>'+
@@ -96,6 +96,7 @@ export function activityScreen(view,profile,day){
    const snap=machineSnapshot(line,target);
    const robot=view.line===7;
    const list=Array.from({length:10},(_,i)=>String(i+1));
+   if(robot)screen.robot=robotStatus(line);
    screen.feature=robot?'robot':view.line===6?'jar':'crate';
    screen.header=heading('Xưởng thử',robot?'Lập đường đi cho Thỏ Máy.':target+' đầu vào · '+snap.packed+' hộp · '+snap.left+' còn lại');
    screen.items=Array.from({length:Math.min(5,snap.packed)},()=>({kind:'crate'}));
@@ -103,7 +104,7 @@ export function activityScreen(view,profile,day){
     (robot?'<p>'+line.program.map(x=>commandNames[x]).join(' → ')+'</p>'+Object.entries(commandNames).map(([k,v])=>button('cmd-'+k,v)).join('')+button('pop','↶'):
      '<div class="gem-row">'+labelSelect('batch','Mỗi hộp',Object.fromEntries(list.map(n=>[n,n])),line.batch)+labelSelect('loops','Số lần',Object.fromEntries(list.map(n=>[n,n])),line.loops)+'</div>')+
     '<div class="gem-row">'+button('step','Một bước')+button('play',view.playing?'Tạm dừng':line.step?'Tiếp tục':'Chạy thử','gold')+button('reset','Từ đầu')+'</div>'+
-    (robot?'<p>'+robotStatus(line)+'</p>':line.step===line.loops?(snap.exact?'Vừa đủ cả chuyến!':snap.left?'Còn hàng trên băng chuyền.':'Thiếu hàng để đóng đủ hộp.'):'Đã chạy '+line.step+'/'+line.loops);
+    (robot?'<p>'+screen.robot.label+'</p>':line.step===line.loops?(snap.exact?'Vừa đủ cả chuyến!':snap.left?'Còn hàng trên băng chuyền.':'Thiếu hàng để đóng đủ hộp.'):'Đã chạy '+line.step+'/'+line.loops);
    break;
   }
   case 'calendar':{
@@ -122,10 +123,10 @@ export function activityScreen(view,profile,day){
    const photo=life.album[view.photo];
    screen.header=heading('Một ngày trên đảo',photo.day+' · '+times[photo.time]+' · '+weatherNames[photo.weather]);
    screen.region=photo.region;screen.friend={kind:photo.friend,stage:photo.stage,color:photo.paint};screen.life=photo;
-   screen.foot=button('album','Về sổ kỷ niệm');break;
+   screen.foot=button('download','Tải ảnh','gold')+button('album','Về sổ kỷ niệm');break;
   }
   case 'family':{
-   screen.header=heading('Chơi cùng gia đình','Hai người thay phiên trên cùng thiết bị. Các lượt này có trợ giúp.');
+   screen.header=heading('Chơi cùng gia đình','Hai người thay phiên trên cùng thiết bị. Đã hoàn thành '+life.family+' lượt có trợ giúp.');
    screen.foot=specials.map((s,i)=>button('duo-'+i,s)).join('');break;
   }
  }
@@ -139,7 +140,7 @@ function robotStatus(line){
   if(command==='right')angle=(angle+1)%4;
   if(command==='forward'){x+=[0,1,0,-1][angle];y+=[1,0,-1,0][angle]}
  }
- return 'Bước '+line.step+' · Vị trí '+x+', '+y+' · Hướng '+['bắc','đông','nam','tây'][angle];
+ return {x,y,angle,label:'Bước '+line.step+' · Vị trí '+x+', '+y+' · Hướng '+['bắc','đông','nam','tây'][angle]};
 }
 
 export function changeFriend(life,id,key,value){

@@ -25,6 +25,7 @@ test('All seven routes can finish, persist and reopen as reviews',()=>{
   assert.ok(validState(s),id);
   assert.equal(adventureCandidate(s,{type:'submit',region},day),null);
  }
+ assert.equal(s.adventure.life.festivals.length,10);
  assert.equal(gems(s.adventure).length,7);
  assert.equal(Object.keys(s.adventure.completed).length,420);
  assert.ok(s.adventure.completed[MISSIONS[0].id].helped);

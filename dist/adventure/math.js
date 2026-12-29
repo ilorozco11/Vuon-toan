@@ -82,11 +82,11 @@ export function problemFor(id,seed=0){
    return join(kind==='pay'?'Chọn tiền trả đúng '+t+' đồng.':'Khách đưa 5000 đồng, giá '+(5000-t)+' đồng. Chọn tiền thừa.',t,' đ',values,t===1000?[2]:t===1500?[0,2]:[4]);
   }
   case 'clock':case 'witness':{
-   const h=kind==='witness'?7+m.chapter%5:2+k%9,minute=kind==='witness'?30:[0,15,30][k%3];
+   const h=kind==='witness'?(m.chapter===2?8:7+m.chapter%5):2+k%9,minute=kind==='witness'?30:[0,15,30][k%3];
    return pick('Đồng hồ chỉ mấy giờ?',clockText(h,minute),[clockText(h+1,minute),clockText(h,(minute+15)%60)],'Kim ngắn chỉ giờ, kim dài chỉ phút.',{type:'clock',h,minute});
   }
   case 'date':{
-   const y=2026+k%3,month=1+k%12,end=new Date(Date.UTC(y,month,0));
+   const y=2026+Math.floor(k/12)%3,month=1+k%12,end=new Date(Date.UTC(y,month,0));
    const after=i=>shortDate(new Date(+end+i*86400000));
    return pick('Hôm nay là '+shortDate(end)+'/'+y+', ngày cuối tháng. Sau '+b+' ngày là ngày nào?',after(b),[after(b-1),after(b+1)],'Ngày tiếp theo là mùng 1 tháng mới.');
   }
@@ -107,10 +107,10 @@ export function problemFor(id,seed=0){
     values:[1,2,5,10],target,solution:[[1,target===10?2:3]],hint:'Số bước × số lượt = quãng đường.'};
   }
   case 'deduce':case 'solve':{
-   const n=5+m.chapter%5,h=7+m.chapter%5;
-   if(kind==='deduce')return number('Đo thêm một vết dài '+(n+2)+' cm. Dài hơn dấu '+n+' cm bao nhiêu?',2,'So sánh bằng phép trừ.',' cm');
+   const n=5+m.chapter%5,h=m.chapter===2?8:7+m.chapter%5,gap=1+(m.chapter+seed)%4;
+   if(kind==='deduce')return number('Đo thêm một vết dài '+(n+gap)+' cm. Dài hơn dấu '+n+' cm bao nhiêu?',gap,'So sánh bằng phép trừ.',' cm');
    const names=rotate(['Sóc','Thỏ','Gấu'],m.chapter-1);
-   return pick('Ai khớp cả hai dấu hiệu '+n+' cm và '+h+' giờ 30?',names[0],names.slice(1),'Gạch bỏ người sai giờ hoặc sai kích thước.',{type:'clues',rows:rotate([names[0]+' · '+n+' cm · '+h+':30',names[1]+' · '+(n+2)+' cm · '+h+':30',names[2]+' · '+n+' cm · '+h+':00'],m.chapter)});
+   return pick('Ai khớp cả hai dấu hiệu '+n+' cm và '+h+' giờ 30?',names[0],rotate(names.slice(1),seed),'Gạch bỏ người sai giờ hoặc sai kích thước.',{type:'clues',rows:rotate([names[0]+' · '+n+' cm · '+h+':30',names[1]+' · '+(n+2)+' cm · '+h+':30',names[2]+' · '+n+' cm · '+h+':00'],m.chapter+seed)});
   }
   case 'extra':return number('Tiếp tục dãy '+[a,a+b,a+2*b].join(', ')+', …',a+3*b,'Tìm số thêm vào mỗi lần.');
   case 'add':return number('Có '+a+' '+(m.noun||'món')+', nhận thêm '+b+'. Có tất cả bao nhiêu?',a+b,'Đếm tiếp '+b+' từ '+a+'.');

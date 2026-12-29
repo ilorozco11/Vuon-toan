@@ -165,9 +165,9 @@ export function mountAdventure(root,api){
  function familyScreen(){
   const phase=view.duo;
   const examples=[
-   ['Bố mẹ chọn giỏ hàng.','Bé chọn đủ tiền trả cho cả giỏ.',['Hai quả · 500 đ','Ba quả · 1000 đ'],['city-02-04','city-02-05']],
-   ['Bố mẹ chọn mẫu.','Bé ghép vật liệu theo mẫu.',['Hai cửa sổ','Hàng rào'],['companion-02-04','city-01-01']],
-   ['Một người đọc thước.','Người kia đối chiếu giờ.',['Dấu chân','Chiếc vé'],['detective-01-03','detective-02-03']],
+   ['Bố mẹ chọn giỏ hàng.','Bé chọn đủ tiền trả cho cả giỏ.',['Trả đúng giá','Trả tiền thừa'],['city-02-04','city-02-05']],
+   ['Bố mẹ chọn mẫu.','Bé ghép vật liệu theo mẫu.',['Chia ván làm nhà','Chia đất nông trại'],['companion-02-04','city-01-01']],
+   ['Một người đọc thước.','Người kia đối chiếu giờ.',['Đo dấu chân','Xem giờ'],['detective-01-03','detective-01-04']],
    ['Bố mẹ chọn bài để Thỏ làm thử.','Bé chỉ cho Thỏ cách sửa.',['Ghép đủ 10','Xếp số'],['companion-01-03','companion-01-04']]
   ][phase];
   return {header:heading(specials[phase],examples[0]+' '+examples[1]),foot:examples[2].map((s,i)=>button('familytask-'+examples[3][i],s,'',available(get(),examples[3][i])?'':'disabled')).join('')+'<p>Mở từng việc trong hành trình để chơi cùng nhau.</p>'};
@@ -267,8 +267,20 @@ export function mountAdventure(root,api){
    const [,r,chapter,weather]=events[n];
    return lifeChange(l=>{
     l.weather=weather;l.time=weather==='stars'?'night':'day';
-    if(!l.festivals.includes(n))l.festivals.push(n);
-   },()=>{view.region=r;view.page='region';view.plan=view.lot=0;view.undo=[];notice=events[n][0]});
+
+   },()=>{view.region=r;view.page='region';view.plan=view.lot=0;view.undo=[];notice=events[n][0]+' · Hoàn thành chương '+chapter+' để nhận dấu hội.'});
+  }
+  if(id==='download'){
+   const canvas=root.querySelector('canvas.island-mesh');
+   if(!canvas)return message('Chưa có ảnh để tải.');
+   paint();
+   {
+    const link=document.createElement('a');
+    link.download='ky-niem-'+a.life.album[view.photo].day+'.png';
+    link.href=canvas.toDataURL('image/png');
+    link.click();
+   }
+   return;
   }
   if(id==='photo'){
    const friend=friendOptions(api.profile());
@@ -301,6 +313,30 @@ export function mountAdventure(root,api){
   }
   if(['friends','jobs','album','calendar','town','machine','district','family','parcel'].includes(id))show(id);
  }
+ // Keep capture on the dialog as movement redraws the scene controls.
+ let stick=null;
+ function releaseStick(){
+  if(!stick)return;
+  clearInterval(stick.timer);
+  stick=null;
+ }
+ panel.onpointerdown=e=>{
+  if(view.page!=='ride'||!e.target.closest('.gem-stage')||stick)return;
+  panel.setPointerCapture(e.pointerId);
+  stick={x:e.clientX,y:e.clientY,id:e.pointerId,timer:setInterval(()=>{
+   if(view.page!=='ride')return releaseStick();
+   if(stick?.direction)move(stick.direction);
+  },220)};
+ };
+ panel.onpointermove=e=>{
+  if(stick?.id!==e.pointerId)return;
+  const x=e.clientX-stick.x,y=(e.clientY-stick.y)/.64;
+  const next=Math.hypot(x,y)<16?null:x+y>0?(y>x?'south':'east'):(y>x?'west':'north');
+  if(next!==stick.direction&&next)move(next);
+  stick.direction=next;
+ };
+ panel.onlostpointercapture=panel.onpointercancel=panel.onpointerup=releaseStick;
+ window.addEventListener('blur',releaseStick);
  panel.onclick=e=>{
   const button=e.target.closest('[data-gem]');
   if(button&&panel.contains(button)&&!button.disabled)return handle(button.dataset.gem);
@@ -335,10 +371,10 @@ export function mountAdventure(root,api){
   const moveId={arrowup:'north',arrowleft:'west',arrowright:'east',arrowdown:'south',w:'north',a:'west',s:'south',d:'east',' ':'up',shift:'down',e:'land'}[e.key.toLowerCase()];
   if(moveId&&(!['land','up','down'].includes(moveId)||view.page==='ride')){
    e.preventDefault();
-   if(!find('[data-gem="'+moveId+'"]')?.disabled)handle(moveId);
+   find('[data-gem="'+moveId+'"]:enabled')?.click();
   }
  };
- function pause(){if(document.hidden){stop();stopSpeech()}}
+ function pause(){if(document.hidden){releaseStick();stop();stopSpeech()}}
  document.addEventListener('visibilitychange',pause);
  const observer=new ResizeObserver(paint);
  observer.observe(panel);
@@ -347,7 +383,7 @@ export function mountAdventure(root,api){
  },1400);
  render();
  return {dispose(){
-  disposed=true;stop();clearInterval(animation);stopSpeech();
+  disposed=true;releaseStick();window.removeEventListener("blur",releaseStick);stop();clearInterval(animation);stopSpeech();
   observer.disconnect();document.removeEventListener('visibilitychange',pause);
   panel.remove();delete root.dataset.gems;
   under.forEach(el=>el.inert=false);api.draw(null);

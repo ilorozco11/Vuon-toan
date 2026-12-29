@@ -82,9 +82,12 @@ export function geometry() {
       );
   }
   function model(kind, x, y, z, scale = 1, turn = 0, variant = 0, effect = 0, paint = 0) {
+    mesh(islandAsset(kind, { variant, paint }), x, y, z, scale, turn, effect);
+  }
+  function mesh(faces, x, y, z, scale = 1, turn = 0, effect = 0) {
     const c = Math.cos(turn),
       s = Math.sin(turn);
-    for (const { vertices, color } of islandAsset(kind, { variant, paint })) {
+    for (const { vertices, color } of faces) {
       const pts = vertices.map(([u, h, v]) => [
         x + (u * c + v * s) * scale,
         y + h * scale,
@@ -115,7 +118,7 @@ export function geometry() {
       effect
     );
   }
-  return { face, top, cube, shadow, model, array: () => new Float32Array(out) };
+  return { face, top, cube, shadow, model, mesh, array: () => new Float32Array(out) };
 }
 
 // The little scenes share one vertex buffer with the terrain. Keep their

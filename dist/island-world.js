@@ -2,6 +2,7 @@
 import { near, walkRoute, regionalRewards } from './island-terrain.js';
 import { cameraFrame, landmarkLayout, project } from './island-camera.js';
 import { rabbitMesh } from './island-geometry.js';
+import { companionBody, followerPosition, memoryTree, projectFriend } from './adventure/friend.js';
 export { landmarks, home, terrain, walkRoute, regionalRewards } from './island-terrain.js';
 export { worldView } from './island-camera.js';
 
@@ -57,8 +58,8 @@ function compile(gl, kind, source) {
   return shader;
 }
 
-// One GL context per island visit. All scenery is a single static draw and
-// only the rabbit's transform moves. No external assets or network requests.
+// One GL context per island visit. Walking uses small actor buffers without
+// invalidating the terrain mesh, including when calling another companion.
 export function createIslandView(onLoss) {
   if (!globalThis.document?.createElement || !window.requestAnimationFrame) return null;
   const canvas = document.createElement('canvas');
@@ -86,6 +87,7 @@ export function createIslandView(onLoss) {
     const buffers = [gl.createBuffer(), gl.createBuffer()],
       counts = [0, 0];
     const upload = (i, data) => {
+      if (!buffers[i]) buffers[i] = gl.createBuffer();
       counts[i] = data.length / 7;
       gl.bindBuffer(gl.ARRAY_BUFFER, buffers[i]);
       gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
@@ -106,7 +108,6 @@ export function createIslandView(onLoss) {
       if (disposed || !stage) return;
       closeUp = snapshot;
       if (snapshot) {
-        if (!buffers[2]) buffers.push(gl.createBuffer());
         upload(2, snapshot.vertices);
         started = performance.now();
       }
@@ -140,11 +141,13 @@ export function createIslandView(onLoss) {
       disposed = false;
     let firstEffect = 0,
       arrivedAt = 0;
+    let friend = null, friendButton, friendKey, occupied;
     function stop() {
       cancelAnimationFrame(frame);
       frame = 0;
       journey = null;
       closeUp = null;
+      friendButton = null;
       stage = null;
     }
     function lost() {
@@ -158,7 +161,7 @@ export function createIslandView(onLoss) {
       disposed = true;
       stop();
       canvas.removeEventListener('webglcontextlost', lost);
-      for (const buffer of buffers) gl.deleteBuffer(buffer);
+      for (const buffer of buffers) if (buffer) gl.deleteBuffer(buffer);
       gl.deleteProgram(program);
       gl.deleteShader(vs);
       gl.deleteShader(fs);
@@ -178,6 +181,22 @@ export function createIslandView(onLoss) {
       firstEffect = !reduced && walk ? regionalRewards.get(options.reward)?.effect || 0 : 0;
       arrivedAt = performance.now();
       walking = walk;
+      friend = options.friend;
+      occupied = options.occupied;
+      if (friend) {
+        const { kind, color, stage: age, tree, name } = friend;
+        const key = [kind, color, age, tree, heights[10][9]].join(':');
+        if (key !== friendKey) {
+          upload(3, memoryTree(heights, friend));
+          if (kind && kind !== 'egg') upload(4, companionBody(friend));
+          friendKey = key;
+        }
+        friendButton = stage.parentElement.querySelector('[data-act=adventure-egg]');
+        if (friendButton) {
+          friendButton.dataset.friend = kind || 'tree';
+          friendButton.querySelector('span').textContent = kind === 'egg' ? 'Trứng lạ' : name || (kind ? 'Bạn nhỏ' : 'Cây Thế Giới');
+        }
+      }
       actor.z = heights[actor.x][actor.y];
       move(actor);
       stage.prepend(canvas);
@@ -198,7 +217,7 @@ export function createIslandView(onLoss) {
       }
       camera = { ...nextCamera };
       const { focus, viewBox, angle, view } = cameraFrame(w, h, walking, camera);
-      baseView = { angle, view };
+      baseView = { angle, view, focus, w, h };
       stage.querySelector('svg').setAttribute('viewBox', viewBox);
       gl.uniform2f(uniforms.angle, ...angle);
       gl.uniform4f(uniforms.view, ...view);
@@ -248,7 +267,10 @@ export function createIslandView(onLoss) {
         Object.assign(actor, a);
         move(actor);
       } else if (!reduced) z += 0.035 * (1 + Math.sin(now / 440));
-      gl.clearColor(0.32, 0.8, 0.86, 1);
+      if (closeUp?.sky) {
+        const rgb = parseInt(closeUp.sky.slice(1), 16);
+        gl.clearColor((rgb >> 16)/255, ((rgb >> 8)&255)/255, (rgb&255)/255, 1);
+      } else gl.clearColor(0.32, 0.8, 0.86, 1);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       const progress = Math.min(1, (now - arrivedAt) / 1350);
       gl.uniform2f(uniforms.arrival, progress < 1 ? firstEffect : 0, progress);
@@ -259,9 +281,23 @@ export function createIslandView(onLoss) {
         s = Math.sin(angle);
       gl.uniform2f(uniforms.center, x * c + y * s, y * c - x * s);
       if (closeUp) gl.uniform4f(uniforms.freight, 0, 0, 0, .57);
-      draw(0);
+      if (!closeUp?.sky) draw(0);
       if (closeUp) paintCargo(now);
       else if (walking) {
+        if (friend) {
+          draw(3);
+          let point = {x:10, y:9, z:heights[10][9]};
+          if (friend.kind && friend.kind !== 'egg') {
+            point = followerPosition({x,y,z}, camera.rotation, heights, occupied);
+            const a = Math.PI / 4 + angle;
+            gl.uniform4f(uniforms.pose, point.z, Math.sin(a), Math.cos(a), 1);
+            gl.uniform2f(uniforms.center, point.x*c + point.y*s, point.y*c - point.x*s);
+            draw(4);
+            gl.uniform4f(uniforms.pose, z, Math.sin(yaw), Math.cos(yaw), 1);
+            gl.uniform2f(uniforms.center, x*c + y*s, y*c - x*s);
+          }
+          if (friendButton) projectFriend(friendButton, point, camera, baseView.focus, baseView.w, baseView.h);
+        }
         // Keep the explorer visible when crossing a tall plant or walking behind a roof.
         gl.clear(gl.DEPTH_BUFFER_BIT);
         draw(1);

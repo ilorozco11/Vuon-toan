@@ -1,3 +1,4 @@
+import { friendOptions } from './adventure/companion.js';
 import { hudMarkup, positionInspector, offlineMarkup } from './island-hud.js';
 import { names, defaults, slots, targetAt, selectTarget, planPlacement } from './island-editor.js';
 import { bindIslandInput } from './island-input.js';
@@ -34,6 +35,43 @@ export function mountIsland(root, island, api) {
   let workshopDispose = null;
   let wind = null;
   let expedition = null, opening = null, generation = 0, entryRetry = 0;
+  let journey = null;
+  function closeAdventure(){
+    journey?.dispose();
+    journey = null;
+  }
+  async function openAdventure(entry) {
+    if(!api.commitAdventure || !mesh() || journey) return;
+    if(api.isDraftPending?.()&&!persist()) {
+      api.toast('Hãy lưu công trình rồi mở hành trình nhé.');
+      return;
+    }
+    if(ui.tab !== 'build'||hudPanel||preview) {
+      ui.tab = 'build';
+      hudPanel = preview = null;
+      render();
+    }
+    const active = generation;
+    try {
+      const {mountAdventure} = await import('./adventure/journey.js');
+      if(disposed || active!==generation || journey || !root.isConnected) return;
+      input.cancel();
+      trail.pauseWalk();
+      journey = mountAdventure(root, {
+        entry, worldId:world.id, profile:api.getProfile, commit:api.commitAdventure,
+        day:api.day, sound:api.isSoundEnabled, draw:trail.setCargo,
+        exit(toCompass=false) {
+          closeAdventure();
+          if(toCompass) ui.tab='explore';
+          render();
+          root.querySelector(toCompass?'[data-act=adventure]':'[data-act=adventure-egg]')?.focus();
+        },
+      });
+    } catch (error) {
+      console.error(error);
+      if(active===generation) api.toast('Chưa tải được hành trình. Thử mở lại nhé.');
+    }
+  }
   function closeVoyage() {
     generation++;
     expedition?.dispose();
@@ -330,6 +368,7 @@ export function mountIsland(root, island, api) {
   }
   function render() {
     if (disposed) return;
+    closeAdventure();
     closeWind();
     closeVoyage();
     trail?.stop();
@@ -361,6 +400,9 @@ export function mountIsland(root, island, api) {
     }
 
     const walking = roaming();
+    if (api.getProfile && !trail?.universe && !trail?.pilot) {
+      trail?.setFriend(friendOptions(api.getProfile()));
+    }
     const pending = walking || ['explore', 'missions'].includes(ui.tab) ? api.pendingMission?.() : null;
     const day = ['explore', 'missions', 'ideas'].includes(ui.tab) ? api.day() : null;
     const harbor = api.getHarbor?.();
@@ -405,6 +447,7 @@ export function mountIsland(root, island, api) {
               day,
               voyage,
               arch: api.getArchipelago?.(),
+              adventure: !!api.commitAdventure && mesh() && !trail.universe && !trail.pilot,
               harborLabel: api.openHarbor && harborCompassLabel(harbor),
             }
           : null,
@@ -611,10 +654,11 @@ export function mountIsland(root, island, api) {
     }
   }
   function onClick(e) {
-    if (wind || expedition?.active()) return;
+    if (journey || wind || expedition?.active()) return;
     const b = e.target.closest('[data-act]');
     if (!b || !root.contains(b) || b.disabled) return;
     const act = b.dataset.act;
+    if(!run && ['adventure-egg','adventure'].includes(act)) return openAdventure(act);
     if (
       (act === 'material' && !hasReward(b.dataset.material)) ||
       (act === 'object' && !hasReward(b.dataset.kind))
@@ -1091,7 +1135,7 @@ export function mountIsland(root, island, api) {
     if (!persist()) render();
   }
   function tap(target) {
-    if (run || expedition?.active()) return;
+    if (journey || run || expedition?.active()) return;
     if (roaming()) {
       const obj = world.objects.find((o) => o.id === target.closest('[data-object]')?.dataset.object);
       const block = target.closest('[data-block]')?.dataset.block.split(',').map(Number);
@@ -1129,6 +1173,7 @@ export function mountIsland(root, island, api) {
     tap,
   });
   function onKey(e) {
+    if (journey) return;
     if (expedition?.active()) return expedition.key(e);
     if (wind) {
       if (e.key === 'Escape') closeWind();
@@ -1248,6 +1293,7 @@ export function mountIsland(root, island, api) {
   if (hudPanel === 'help') root.querySelector('.close-help')?.focus();
   return () => {
     disposed = true;
+    closeAdventure();
     closeWind();
     closeVoyage();
     input.dispose();

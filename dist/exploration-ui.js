@@ -11,7 +11,7 @@ function landmark(region, completed) {
   return `<div class="exp-terrain" aria-hidden="true"><span>${region.icon}</span><div>${completed.map(m=>`<i>${m.landmark}</i>`).join('')}</div></div>`;
 }
 
-export function explorationMarkup(island, {regionId, pending, day, voyage, arch, harborLabel}) {
+export function explorationMarkup(island, {regionId, pending, day, voyage, arch, harborLabel, adventure}) {
   const {rows, done, total, lit} = explorationProgress(island);
   const region = explorationRegion(regionId);
   const unlocked = missionPassed(island,'m01');
@@ -39,6 +39,8 @@ export function explorationMarkup(island, {regionId, pending, day, voyage, arch,
     </section>`;
   }
   return `<section class="creative-mission-page expedition">
+    ${adventure?`<button type="button" class="gems-compass" data-act="adventure">
+      <span aria-hidden="true">🐉</span><span><b>Hành trình Bảy Viên Ngọc</b><small>Rồng Lá và những người bạn</small></span><strong>→</strong></button>`:''}
     ${unlocked&&arch?`<div class="harbor-compass"><div><b>🐋 Quần đảo Kỳ Diệu</b><small>${arch.solutions.length}/${archStoryCount} nhiệm vụ · ${islands.length} mảnh hải đồ</small></div><button class="${primary==='archipelago'?'btn':'text-btn'}" data-act="archipelago">${archLabel(arch)} →</button></div>`:''}
     ${unlocked&&harborLabel?`<div class="harbor-compass"><div><b>⛵ Làng Cảng Hải Âu</b><small>Xây sáu bến bên vịnh</small></div>
       <button type="button" class="${primary==='harbor'?'btn':'text-btn'}" data-act="harbor" >${harborLabel} →</button></div>`:''}

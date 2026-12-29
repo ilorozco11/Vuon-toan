@@ -32,13 +32,13 @@ test('P0: legacy 37, stages, sync metadata and the Ga pilot cannot grant B37 or 
   const local = previewUpgrade(raw);
   assert.deepEqual(local.state, current);
   assert.deepEqual(local.universe, emptyUniverse('world-3'));
-  assert.equal(CURRENT_VERSION, 16);
+  assert.equal(CURRENT_VERSION, 17);
   assert.equal(Object.hasOwn(fresh(), 'universe'), false);
   const imported = previewUpgrade(raw, 'import');
   assert.deepEqual(imported.state.sync, fresh().sync);
   assert.equal(imported.state.storageRevision, 0);
   assert.deepEqual(imported.state.results, current.results);
-  const future = JSON.stringify({...current, version:17, universe:local.universe});
+  const future = JSON.stringify({...current, version:18, universe:local.universe});
   assert.equal(inspectStoredVersion(future).status, 'newer');
   for (const bad of [null, '{', future, JSON.stringify({...current, universe:{}}),
     JSON.stringify({...current,version:99}), JSON.stringify({...current,results:{85:current.results[37]}}),

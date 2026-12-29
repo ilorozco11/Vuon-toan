@@ -26,7 +26,7 @@ try:
          'universe-atlas-browser.py','universe-p4-display-browser.py']
  if os.environ.get('UNIVERSE_BANK')=='1':pilots.append('universe-bank-browser.py')
  island_suites=[
-  *pilots,'island-hud-browser.py','exploration-browser.py','harbor-browser.py',
+  *pilots,'adventure-browser.py','island-hud-browser.py','exploration-browser.py','harbor-browser.py',
   'archipelago-browser.py','mobile-study-ux-browser.py','place-value-hints-browser.py',
  ]
  suites=island_suites if os.environ.get('ISLAND_BROWSER_ONLY')=='1' else [

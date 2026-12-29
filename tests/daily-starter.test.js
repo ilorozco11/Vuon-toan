@@ -5,7 +5,7 @@ import {buildAccess,editWorld} from '../dist/creative.js';
 import {recordMission} from '../dist/island.js';
 test('starter keeps its own reward tier and preserves saved builds through import and migration',()=>{
  const old={...fresh(),version:15};delete old.lastDaily;
- const next=migrate(old);assert.equal(next.version,16);
+ const next=migrate(old);assert.equal(next.version,17);
  assert.deepEqual(next.island,old.island);
  assert.deepEqual(buildAccess(next.island),{materials:[],decor:[],toys:[]});
  next.island.starterUnlocked=true;

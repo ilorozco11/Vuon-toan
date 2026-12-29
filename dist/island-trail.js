@@ -44,6 +44,7 @@ export function createTrail(onLoss, island, specialCompleted = []) {
   let view = createIslandView(unavailable);
   const sceneFor = createSceneCache(completed);
   let camera;
+  let friend = null;
   const refresh = () => view?.refresh(camera);
   let revision = 0,
     walking = !!view,
@@ -102,6 +103,8 @@ export function createTrail(onLoss, island, specialCompleted = []) {
     camera = world.camera;
     view.attach(stage, {
       scene: sceneFor(world, walking, revision, done),
+      friend: walking && !pilot && !universe ? friend : null,
+      occupied: new Set(world.objects.map(o => o.x+','+o.y)),
       camera,
       position: actor,
       onPosition: (position) => Object.assign(actor, position),
@@ -218,7 +221,10 @@ export function createTrail(onLoss, island, specialCompleted = []) {
         : reward
           ? 'Hoàn thành thử thách!'
           : progress ? 'Mỗi bài tự đúng ít nhất 2/3 câu.' : 'Chạm tên một nơi để ghé thăm.';
-    return `<div class="trail-pins" aria-label="Địa điểm trên đảo">${stops
+    const invitation = friend && !universe && !pilot
+      ? '<button type="button" data-act="adventure-egg" hidden><span></span></button>'
+      : '';
+    return `<div class="trail-pins" aria-label="Địa điểm trên đảo">${invitation}${stops
       .map(
         (m) =>
           `<button type="button" data-act="trail-mark" data-landmark="${m.id}" aria-label="Đi tới ${label(m)}${earned(m) ? ', đã hoàn thành' : ''}" aria-pressed="${place?.id === m.id}"><span>${label(m)}${badge(m)}</span></button>`
@@ -257,6 +263,7 @@ export function createTrail(onLoss, island, specialCompleted = []) {
     routeId: () => route(place)?.id,
     pauseWalk: () => view?.pauseWalk(),
     updateTrail,
+    setFriend: value => { friend = value; },
     setReduced: value => view?.setReduced(value),
     setCargo: snapshot => view?.setCargo(snapshot),
     destination: () => place?.id,

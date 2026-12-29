@@ -6,6 +6,8 @@ Routes are intercepted in a disposable browser context; no hosted service or rea
 progress is read. The rollback target is the old v16; v15 MUST refuse v16 writes.
 """
 import argparse
+import tempfile
+import shutil
 import json
 import os
 import re
@@ -88,6 +90,15 @@ class Release:
     def __init__(self, browser, args):
         self.roots = {key: (getattr(args, key) / 'dist').resolve(strict=True)
                       for key in ('v15', 'rollback', 'candidate')}
+        # Keep the pinned renderer for recovery, with the v17 reader and its
+        # validation dependencies. Use pristine v16 for every legacy seed.
+        self.roots['v16'] = self.roots['rollback']
+        self.recovery = tempfile.TemporaryDirectory()
+        fallback = Path(self.recovery.name) / 'dist'
+        shutil.copytree(self.roots['v16'], fallback)
+        shutil.copy2(self.roots['candidate'] / 'state.js', fallback / 'state.js')
+        shutil.copytree(self.roots['candidate'] / 'adventure', fallback / 'adventure')
+        self.roots['rollback'] = fallback
         self.root = self.roots['v15']
         self.ctx = browser.new_context(viewport={'width':390,'height':844}, has_touch=True,
                                        reduced_motion='reduce', service_workers='block')
@@ -139,7 +150,7 @@ class Release:
     def seed(self, release, kind):
         self.page.goto(ORIGIN+'/neutral')
         self.page.evaluate('key=>localStorage.removeItem(key)',KEY)
-        self.deploy(release)
+        self.deploy('v16' if release == 'rollback' else release)
         saved = self.page.evaluate(SEED, kind)
         assert saved['version'] == (15 if release=='v15' else 16)
         return saved
@@ -167,7 +178,7 @@ class Release:
         p.locator('#migration-retry').click()
         expect(p.locator('[data-resume]')).to_be_visible()
         migrated = state(p)
-        assert migrated['version']==16 and migrated['storageRevision']>old['storageRevision']
+        assert migrated['version']==17 and migrated['storageRevision']>old['storageRevision']
         unchanged(old,migrated,['sync','results','rewards','quests','island','session'])
         p.locator('[data-resume]').click()
         stale = self.ctx.new_page()
@@ -210,6 +221,9 @@ class Release:
         # before capturing the exact bytes that v15 must not overwrite.
         p.goto(ORIGIN+'/neutral')
         before = raw(p)
+        self.deploy('v16',expect_view=False)
+        expect(p.locator('.migration-gate')).to_contain_text('mới hơn')
+        assert raw(p)==before, 'old v16 code overwrote a v17 save'
         self.deploy('v15',expect_view=False)
         expect(p.locator('.migration-gate')).to_contain_text('mới hơn')
         assert raw(p)==before, 'old v15 code overwrote a v16 save'

@@ -47,7 +47,7 @@ test('Q07: local upgrade retains v15/16 metadata; private file restore strips it
     assert.equal(inspected.status,'known');
     const local=migrate(inspected.parsed);
     assert.ok(validState(local));
-    assert.equal(local.version,16);
+    assert.equal(local.version,17);
     assert.deepEqual(local.sync,profile.sync);
     assert.equal(local.storageRevision,8);
     assert.equal(local.lastDaily,profile.lastDaily??null);
@@ -64,7 +64,7 @@ test('Q07: local upgrade retains v15/16 metadata; private file restore strips it
     assert.deepEqual(await decryptState(await encryptState(local,encKey),encKey,x=>x),local);
     assert.doesNotMatch(JSON.stringify(local),/vuontoan-pilot|\.field\.|"steps"|"stamps"|"replaced"/);
     assert.equal(s.getItem(KEY),raw);
-    assert.equal(inspectStoredVersion(JSON.stringify({...profile,version:17})).status,'newer');
+    assert.equal(inspectStoredVersion(JSON.stringify({...profile,version:18})).status,'newer');
   }
 });
 

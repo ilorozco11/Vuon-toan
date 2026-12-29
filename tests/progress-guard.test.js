@@ -112,7 +112,7 @@ test('v15 → v16 and two reloads preserve unfinished sessions and awards',()=>{
    const state=migrate(checked.parsed);
    assert.ok(validSession(state.session,state),q.type);
    upgradeSession(state.session);assert.ok(validSession(state.session,state),q.type);
-   assert.equal(state.version,16);assert.deepEqual(state.rewards,['test:2']);
+   assert.equal(state.version,17);assert.deepEqual(state.rewards,['test:2']);
    assert.equal(state.session.questions[0].type,q.type);
    assert.deepEqual(state.session.matched,prior.session.matched);
    assert.equal(state.session.index,0);assert.equal(state.storageRevision,8);

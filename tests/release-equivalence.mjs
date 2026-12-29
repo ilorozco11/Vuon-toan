@@ -36,7 +36,7 @@ const baseline = await modules(values.rollback);
 const candidate = await modules(values.candidate);
 assert.equal(v15.state.CURRENT_VERSION,15);
 assert.equal(baseline.state.CURRENT_VERSION,16);
-assert.equal(candidate.state.CURRENT_VERSION,16);
+assert.equal(candidate.state.CURRENT_VERSION,17);
 assert.notEqual(candidate.state,baseline.state,'provide independent candidate and rollback trees');
 assert.deepEqual(candidate.activity.ACTIVITY_FAMILIES,baseline.activity.ACTIVITY_FAMILIES);
 for (const catalog of [o=>o.quests.worlds,o=>o.island.MISSIONS,o=>o.catalog.EXPLORATION_MISSIONS]) {

@@ -49,3 +49,21 @@ test('24-hour clock faces never read padded or evening times as division',()=>{
  assert.equal(cleanMathSpeech('10 : 2 = 5'),'10 chia 2 bằng 5');
  assert.equal(cleanMathSpeech('20:10 = 2'),'20 chia 10 bằng 2');
 });
+
+test('compact chains read every operator without changing explicit clock or division context',()=>{
+ const cases=[
+  ['2+3+4','2 cộng 3 cộng 4'],
+  ['8−3−2','8 trừ 3 trừ 2'],
+  ['9-3-1','9 trừ 3 trừ 1'],
+  ['2×3×4','2 nhân 3 nhân 4'],
+  ['4x2x3','4 nhân 2 nhân 3'],
+  ['24:6:2','24 chia 6 chia 2','division'],
+  ['2+2+2 = 2 × 3 = 6.','2 cộng 2 cộng 2 bằng 2 nhân 3 bằng 6.'],
+  ['2+3−1×2:4 = □','2 cộng 3 trừ 1 nhân 2 chia 4 bằng ô trống'],
+  ['13:15','13 giờ 15 phút'],
+  ['00:30','0 giờ 30 phút'],
+  ['12:30','12 chia 30','division'],
+  ['Bé đọc sách lúc 13:15.','Bé đọc sách lúc 13 giờ 15 phút.','time'],
+ ];
+ for(const [input,expected,context] of cases)assert.equal(cleanMathSpeech(input,{context}),expected,input);
+});

@@ -8,3 +8,4 @@
 - Add a regression test for every reproducible user-reported issue.
 - Open the app directly without a site password; keep encrypted backup authentication independent of app access.
 - Public cloud writes need durable service-wide admission and storage limits; Origin and self-selected backup tokens are not abuse controls. Test concurrent writes and quota rollback.
+- Keep read-aloud optional and Vietnamese-only; retain the visible fallback and read the prompt faithfully without revealing answers. Preserve explicit clock/division context where the lesson supplies it.
